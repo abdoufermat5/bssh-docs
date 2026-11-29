@@ -4,20 +4,56 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Daily, so https://bssh.abdoufermat.dev/install.sh follows new bayesian-ssh releases.
+  # The version in the install commands, /install.sh and the apt/dnf repository all
+  # come from the latest bayesian-ssh release at build time. Hourly, the freshness job
+  # rebuilds only when a newer release is out; daily, the site rebuilds anyway (star
+  # count, "last updated" dates).
   schedule:
     - cron: '17 4 * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Only pull requests cancel an older run: a scheduled check must never cancel a deploy.
 concurrency:
   group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Scheduled runs only: is the deployed site (its /release.txt) behind the latest release?
+  freshness:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      stale: ${{ steps.check.outputs.stale }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: abdoufermat5/bayesian-ssh
+          SITE: ${{ vars.DOCS_SITE }}
+          DAILY: ${{ github.event.schedule == '17 4 * * *' }}
+        run: |
+          latest=$(gh release view -R "$REPO" --json tagName -q .tagName)
+          deployed=""
+          if [ -n "$SITE" ]; then
+            # The query string skips the Pages CDN cache.
+            deployed=$(curl -fsS --max-time 15 "${SITE%/}/release.txt?t=$(date +%s)" 2>/dev/null | tr -d '[:space:]' || true)
+          fi
+          echo "latest release: $latest, deployed: ${deployed:-unknown}, daily run: $DAILY"
+          if [ "$DAILY" = true ] || [ "$latest" != "$deployed" ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: freshness
+    # Runs for every non-scheduled event (freshness is skipped then), and for a
+    # scheduled one only when the site is behind.
+    if: ${{ !cancelled() && !failure() && (github.event_name != 'schedule' || needs.freshness.outputs.stale == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +94,8 @@ jobs:
           fi
           bash -n "$tmp/install.sh"
           cp "$tmp/install.sh" dist/install.sh
+          # Read back by the hourly freshness job.
+          echo "$tag" > dist/release.txt
       # The apt and dnf repository (/apt, /rpm, /bssh.asc, /bssh.gpg), built and signed
       # by a bayesian-ssh release as bssh-repo.tar.gz. Each deploy replaces the whole
       # site, so it comes from the newest release that has one: a release built without

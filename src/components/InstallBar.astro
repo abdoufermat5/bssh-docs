@@ -1,0 +1,157 @@
+---
+// Compact one-line install bar with copy-to-clipboard button and localized confirmation.
+interface Props {
+	command?: string;
+	label?: string;
+	copiedLabel?: string;
+}
+
+const defaults = {
+	en: { label: 'Copy install command', copied: 'Copied' },
+	fr: { label: "Copier la commande d'installation", copied: 'Copié' },
+	es: { label: 'Copiar el comando de instalación', copied: 'Copiado' },
+	'zh-CN': { label: '复制安装命令', copied: '已复制' },
+};
+
+const lang = Astro.locals.starlightRoute?.lang as keyof typeof defaults | undefined;
+const t = (lang && defaults[lang]) ?? defaults.en;
+
+const {
+	command = 'curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash',
+	label = t.label,
+	copiedLabel = t.copied,
+} = Astro.props;
+---
+
+<div class="install-bar" data-install-bar>
+	<span class="install-prompt" aria-hidden="true">$</span>
+	<code class="install-cmd">{command}</code>
+	<button
+		type="button"
+		class="install-copy"
+		data-copy-text={command}
+		data-copied-label={copiedLabel}
+		aria-label={label}
+		title={label}
+	>
+		<svg class="icon-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+			<path
+				fill="currentColor"
+				d="M4 2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V2Zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H6ZM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1H8v1H2V6h1V5H2Z"
+			/>
+		</svg>
+		<svg class="icon-check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+			<path
+				fill="currentColor"
+				d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 1 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
+			/>
+		</svg>
+		<span class="copy-status" aria-live="polite"></span>
+	</button>
+</div>
+
+<script>
+	for (const bar of document.querySelectorAll<HTMLElement>('[data-install-bar]')) {
+		const btn = bar.querySelector<HTMLButtonElement>('.install-copy');
+		const status = bar.querySelector<HTMLElement>('.copy-status');
+		if (!btn || !status) continue;
+
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		btn.addEventListener('click', async () => {
+			const text = btn.dataset.copyText ?? '';
+			const copied = btn.dataset.copiedLabel ?? 'Copied';
+			try {
+				await navigator.clipboard.writeText(text);
+			} catch {
+				const range = document.createRange();
+				const cmd = bar.querySelector('.install-cmd');
+				if (cmd) {
+					range.selectNodeContents(cmd);
+					const sel = window.getSelection();
+					sel?.removeAllRanges();
+					sel?.addRange(range);
+					document.execCommand('copy');
+					sel?.removeAllRanges();
+				}
+			}
+			btn.classList.add('is-copied');
+			status.textContent = copied;
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				btn.classList.remove('is-copied');
+				status.textContent = '';
+			}, 2000);
+		});
+	}
+</script>
+
+<style>
+	.install-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		margin: 0 0 1.5rem;
+		padding: 0.55rem 0.625rem 0.55rem 0.9rem;
+		border-radius: 8px;
+		border: 1px solid var(--sl-color-hairline-light);
+		background: var(--bssh-surface-panel);
+		max-width: 100%;
+		overflow: hidden;
+	}
+	.install-prompt {
+		font-family: var(--sl-font-mono);
+		font-size: 0.8125rem;
+		color: var(--sl-color-accent);
+		user-select: none;
+		flex-shrink: 0;
+	}
+	.install-cmd {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow-x: auto;
+		white-space: nowrap;
+		font-family: var(--sl-font-mono);
+		font-size: 0.8125rem;
+		color: var(--sl-color-white);
+		background: transparent !important;
+		border: 0 !important;
+		padding: 0 !important;
+	}
+	.install-copy {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		flex-shrink: 0;
+		padding: 0.35rem 0.6rem;
+		border-radius: 6px;
+		border: 1px solid var(--sl-color-hairline-light);
+		background: var(--bssh-surface-raised);
+		color: var(--sl-color-gray-2);
+		font-family: var(--sl-font);
+		font-size: 0.75rem;
+		font-weight: 500;
+		cursor: pointer;
+		transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+	}
+	.install-copy:hover {
+		color: var(--sl-color-white);
+		border-color: var(--bssh-border-hover);
+	}
+	.install-copy .icon-check {
+		display: none;
+		color: var(--bssh-success);
+	}
+	.install-copy.is-copied {
+		border-color: color-mix(in srgb, var(--bssh-success) 55%, var(--sl-color-hairline-light));
+		color: var(--bssh-success);
+	}
+	.install-copy.is-copied .icon-copy {
+		display: none;
+	}
+	.install-copy.is-copied .icon-check {
+		display: block;
+	}
+	.copy-status:empty {
+		display: none;
+	}
+</style>

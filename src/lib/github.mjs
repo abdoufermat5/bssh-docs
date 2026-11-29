@@ -5,7 +5,7 @@
 
 const REPO = 'abdoufermat5/bayesian-ssh';
 /** Used only when GitHub can't be reached. */
-const LAST_KNOWN_VERSION = '2.13.2';
+const LAST_KNOWN_VERSION = '2.18.0';
 
 async function get(path) {
 	const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'bssh-docs' };

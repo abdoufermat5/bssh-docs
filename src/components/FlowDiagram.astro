@@ -100,9 +100,10 @@ nodes.forEach((node, i) => {
 		flex-direction: column;
 		justify-content: center;
 		gap: 0.3rem;
-		padding: 0.75rem 0.875rem;
+		padding: 0.8rem 0.9rem;
 		border: 1px solid var(--sl-color-hairline-light);
 		border-radius: 8px;
+		background: var(--bssh-surface-panel);
 	}
 	.fd-accent {
 		border-color: var(--sl-color-accent);
@@ -159,15 +160,17 @@ nodes.forEach((node, i) => {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-		padding: 0.625rem;
+		padding: 0.65rem;
 		border: 1px dashed var(--sl-color-gray-4);
 		border-radius: 10px;
+		background: color-mix(in srgb, var(--bssh-surface-panel) 50%, transparent);
 	}
 	.fd-group > .fd-row {
 		flex: 1;
 	}
 	.fd-group-label {
-		font-size: 0.75rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.72rem;
 		color: var(--sl-color-gray-3);
 	}
 	figcaption {

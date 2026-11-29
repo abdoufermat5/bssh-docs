@@ -12,10 +12,17 @@ const group = (label, translations, items) => ({ label, translations, items });
 export default defineConfig({
 	site,
 	devToolbar: { enabled: false },
+	redirects: {
+		'/guides/desktop/': '/desktop/console/',
+		'/fr/guides/desktop/': '/fr/desktop/console/',
+		'/es/guides/desktop/': '/es/desktop/console/',
+		'/zh-cn/guides/desktop/': '/zh-cn/desktop/console/',
+	},
 	integrations: [
 		starlight({
 			title: 'Bayesian SSH',
-			description: 'Documentation for Bayesian SSH, the keyboard-first SSH manager, and bssh Teams.',
+			description:
+				'Documentation for Bayesian SSH: CLI, Operator Console, bssh AI governance, and end-to-end encrypted bssh Teams.',
 			logo: { src: './src/assets/logo.svg' },
 			favicon: '/favicon.svg',
 			defaultLocale: 'root',
@@ -35,12 +42,18 @@ export default defineConfig({
 				styleOverrides: {
 					borderRadius: '8px',
 					borderColor: 'var(--sl-color-hairline-light)',
+					codeFontFamily: 'var(--sl-font-mono)',
 					codeFontSize: '0.8125rem',
-					frames: { shadowColor: 'transparent' },
+					codeLineHeight: '1.6',
+					frames: {
+						shadowColor: 'transparent',
+						frameBoxShadowCssValue: 'none',
+					},
 				},
 			},
 			customCss: [
-				'@fontsource-variable/inter',
+				'@fontsource-variable/ibm-plex-sans',
+				'@fontsource-variable/archivo',
 				'@fontsource-variable/jetbrains-mono',
 				'./src/styles/custom.css',
 			],
@@ -59,31 +72,38 @@ export default defineConfig({
 				group('bssh AI', { fr: 'bssh AI', es: 'bssh AI', 'zh-CN': 'bssh AI' }, [
 					'ai/overview',
 					'ai/quick-start',
+					'ai/tools-and-handoff',
 					'ai/policies',
 					'ai/approvals',
 					'ai/host-setup',
 					'ai/bastions',
+					'ai/reports-and-retention',
 					'ai/teams-agents',
 				]),
-				group('Security', { fr: 'Sécurité', es: 'Seguridad', 'zh-CN': '安全' }, [
-					'reference/security',
-					'ai/security',
-					'teams/security',
-				]),
+				group(
+					'Desktop app',
+					{ fr: 'Application de bureau', es: 'Aplicación de escritorio', 'zh-CN': '桌面应用' },
+					[
+						'desktop/console',
+						'desktop/terminals',
+						'desktop/files-and-keys',
+						'desktop/settings-and-ai',
+					],
+				),
 				group('Guides', { fr: 'Guides', es: 'Guías', 'zh-CN': '指南' }, [
 					'guides/connections',
 					'guides/search-and-ranking',
 					'guides/aliases',
-					'guides/environments',
 					'guides/bastions',
 					'guides/authentication',
 					'guides/tunnels',
+					'guides/snippets',
 					'guides/remote-commands',
+					'guides/environments',
+					'guides/inventory-sources',
 					'guides/sessions',
 					'guides/recording',
 					'guides/import-export',
-					'guides/inventory-sources',
-					'guides/desktop',
 				]),
 				group('Teams', { fr: 'Teams', es: 'Teams', 'zh-CN': 'Teams 团队版' }, [
 					'teams/overview',
@@ -95,13 +115,24 @@ export default defineConfig({
 					'teams/plans-and-billing',
 					'teams/self-hosting',
 				]),
+				group('Security', { fr: 'Sécurité', es: 'Seguridad', 'zh-CN': '安全' }, [
+					'reference/security',
+					'ai/security',
+					'teams/security',
+				]),
 				group('Reference', { fr: 'Référence', es: 'Referencia', 'zh-CN': '参考' }, [
 					'reference/cli',
+					'reference/cli-ai',
+					'reference/cli-teams',
 					'reference/configuration',
 					'reference/troubleshooting',
 					{
 						label: 'Changelog',
-						translations: { fr: 'Journal des modifications', es: 'Registro de cambios', 'zh-CN': '更新日志' },
+						translations: {
+							fr: 'Journal des modifications',
+							es: 'Registro de cambios',
+							'zh-CN': '更新日志',
+						},
 						link: 'https://github.com/abdoufermat5/bayesian-ssh/blob/main/CHANGELOG.md',
 						attrs: { target: '_blank', rel: 'noopener' },
 					},

@@ -1,210 +1,509 @@
-/* Bayesian SSH docs theme: the desktop app's palette (neutral graphite, one blue accent), Inter + JetBrains Mono. */
+/* Bayesian SSH docs theme — aligned with v2.18.0 Desktop Operator Console (tokens.css).
+ * Cool obsidian dark mode + crisp cool-neutral light mode, single signal indigo accent.
+ * Fonts: IBM Plex Sans (body/UI), Archivo (display/brand), JetBrains Mono (code/values).
+ */
 
 :root {
-	--sl-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-		'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-	--sl-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	--sl-font: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+		'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular',
+		Menlo, Consolas, 'Liberation Mono', monospace;
+	--bssh-font-display: 'Archivo Variable', 'Archivo', 'IBM Plex Sans Variable', system-ui,
+		-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
 
-	--sl-color-accent-low: #15213a;
-	--sl-color-accent: #5b8def;
-	--sl-color-accent-high: #c9d9fb;
+	/* Signal indigo accent (matches Desktop tokens.css) */
+	--sl-color-accent-low: rgba(94, 106, 210, 0.16);
+	--sl-color-accent: #818cf8;
+	--sl-color-accent-high: #c7d2fe;
 
-	--sl-color-white: #ececef;
-	--sl-color-gray-1: #d4d4d8;
-	--sl-color-gray-2: #a3a3ab;
-	--sl-color-gray-3: #96969e;
-	--sl-color-gray-4: #4b4b52;
-	--sl-color-gray-5: #242427;
-	--sl-color-gray-6: #161618;
-	--sl-color-black: #111113;
+	/* Cool obsidian surfaces and neutrals */
+	--sl-color-white: #f2f4f8;
+	--sl-color-gray-1: #d5dae5;
+	--sl-color-gray-2: #b4bac8;
+	--sl-color-gray-3: #969db0;
+	--sl-color-gray-4: #464d61;
+	--sl-color-gray-5: #22252e;
+	--sl-color-gray-6: #14161b;
+	--sl-color-black: #0e0f12;
 
-	--sl-color-bg-nav: #0c0c0e;
-	--sl-color-bg-sidebar: #0c0c0e;
-	--sl-color-hairline-light: #242427;
-	--sl-color-hairline: #1b1b1e;
-	--sl-color-hairline-shade: #0c0c0e;
+	--sl-color-bg: #0e0f12;
+	--sl-color-bg-nav: #09090b;
+	--sl-color-bg-sidebar: #09090b;
+	--sl-color-bg-inline-code: #14161b;
+	--sl-color-hairline-light: #22252e;
+	--sl-color-hairline: #1a1d24;
+	--sl-color-hairline-shade: #09090b;
+
+	/* Semantic & surface tokens */
+	--bssh-accent-strong: #5e6ad2;
+	--bssh-accent-strong-hover: #4f5bc2;
+	--bssh-accent-hover: #a5b4fc;
+	--bssh-on-accent: #ffffff;
+	--bssh-selected: rgba(129, 140, 248, 0.1);
+	--bssh-border-hover: #323746;
+	--bssh-border-floating: #454b5c;
+
+	--bssh-success: #5ad48a;
+	--bssh-warning: #eab308;
+	--bssh-danger: #f87171;
+	--bssh-terminal-bg: #0a0b0e;
+	--bssh-surface-panel: #14161b;
+	--bssh-surface-raised: #1c1f26;
+	--bssh-surface-hover: #1a1d24;
+	--bssh-shadow-frame: 0 16px 40px -12px rgba(0, 0, 0, 0.65),
+		0 0 0 1px rgba(242, 244, 248, 0.04),
+		inset 0 1px 0 rgba(242, 244, 248, 0.06);
 
 	--sl-text-h1: 2rem;
 	--sl-text-h2: 1.5rem;
 	--sl-text-h3: 1.1875rem;
 	--sl-text-h4: 1.0625rem;
-	--sl-line-height-headings: 1.25;
-	--sl-content-width: 46rem;
+	--sl-line-height-headings: 1.24;
+	--sl-content-width: 47rem;
 }
 
 :root[data-theme='light'] {
-	--sl-color-accent-low: #dbe6fd;
-	--sl-color-accent: #2563eb;
-	--sl-color-accent-high: #1e3a8a;
+	--sl-color-accent-low: rgba(79, 70, 229, 0.1);
+	--sl-color-accent: #4f46e5;
+	--sl-color-accent-high: #312e81;
 
-	--sl-color-white: #111827;
-	--sl-color-gray-1: #1f2937;
-	--sl-color-gray-2: #4b5563;
-	--sl-color-gray-3: #565d6b;
-	--sl-color-gray-4: #9ca3af;
-	--sl-color-gray-5: #dde0e5;
-	--sl-color-gray-6: #f1f2f4;
-	--sl-color-gray-7: #f7f8f9;
+	--sl-color-white: #111318;
+	--sl-color-gray-1: #232732;
+	--sl-color-gray-2: #3e4554;
+	--sl-color-gray-3: #525a6b;
+	--sl-color-gray-4: #9aa3b5;
+	--sl-color-gray-5: #d5dae3;
+	--sl-color-gray-6: #f1f3f6;
+	--sl-color-gray-7: #fafafa;
 	--sl-color-black: #ffffff;
 
-	--sl-color-bg-nav: #ffffff;
-	--sl-color-bg-sidebar: #fafafb;
-	--sl-color-hairline-light: #e7e9ed;
-	--sl-color-hairline: #dde0e5;
-	--sl-color-hairline-shade: #cdd1d8;
+	--sl-color-bg: #ffffff;
+	--sl-color-bg-nav: rgba(255, 255, 255, 0.92);
+	--sl-color-bg-sidebar: #f1f3f6;
+	--sl-color-bg-inline-code: #f1f3f6;
+	--sl-color-hairline-light: #d5dae3;
+	--sl-color-hairline: #e2e6ee;
+	--sl-color-hairline-shade: #bfc6d4;
+
+	--bssh-accent-strong: #4f46e5;
+	--bssh-accent-strong-hover: #4338ca;
+	--bssh-accent-hover: #4338ca;
+	--bssh-on-accent: #ffffff;
+	--bssh-selected: rgba(79, 70, 229, 0.08);
+	--bssh-border-hover: #bfc6d4;
+	--bssh-border-floating: #bcc3d1;
+
+	--bssh-success: #15803d;
+	--bssh-warning: #a16207;
+	--bssh-danger: #c81e1e;
+	--bssh-terminal-bg: #0a0b0e;
+	--bssh-surface-panel: #fafafa;
+	--bssh-surface-raised: #ffffff;
+	--bssh-surface-hover: #e4e7ee;
+	--bssh-shadow-frame: 0 12px 32px -8px rgba(15, 18, 26, 0.12),
+		0 2px 6px -1px rgba(15, 18, 26, 0.06);
 }
 
-/* Typography */
+/* ============================================================
+ * Typography
+ * ============================================================ */
 h1,
 h2,
 h3,
-h4,
-.site-title {
-	letter-spacing: -0.015em;
+h4 {
+	letter-spacing: -0.02em;
 }
+
 .sl-markdown-content h2 {
 	margin-top: 2.5rem;
 }
+
 .sl-markdown-content :is(h1, h2, h3, h4) {
 	font-weight: 600;
 }
+
 .site-title {
-	font-size: 1rem;
-	font-weight: 600;
-	gap: 0.625rem;
+	font-family: var(--bssh-font-display);
+	font-size: 1.025rem;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+	gap: 0.6rem;
 	color: var(--sl-color-white);
 }
+
 .site-title img {
 	height: 1.375rem;
 	width: auto;
 }
+
+/* Simplified Chinese typography */
 :lang(zh-CN) {
 	--sl-line-height: 1.8;
 }
+
 :lang(zh-CN) :is(h1, h2, h3, h4, .site-title) {
 	letter-spacing: 0;
 }
 
-/* Quiet chrome: thin hairlines, no heavy fills. */
+:lang(zh-CN)[data-has-hero] .hero h1,
+:lang(zh-CN) [data-has-hero] .hero h1 {
+	letter-spacing: -0.01em;
+	line-height: 1.22;
+}
+
+/* Selection */
+::selection {
+	background: rgba(129, 140, 248, 0.28);
+}
+
+:root[data-theme='light'] ::selection {
+	background: rgba(79, 70, 229, 0.18);
+}
+
+/* ============================================================
+ * Chrome: Glass/Hairline Header & Sidebar Rail
+ * ============================================================ */
 header.header {
-	border-bottom-color: var(--sl-color-hairline);
+	background: color-mix(in srgb, var(--sl-color-bg-nav) 86%, transparent);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	border-bottom: 1px solid var(--sl-color-hairline-light);
 }
+
 .sidebar-pane {
-	border-inline-end-color: var(--sl-color-hairline);
+	border-inline-end: 1px solid var(--sl-color-hairline-light);
 }
+
+nav.sidebar .top-level > li + li {
+	margin-top: 0.85rem;
+}
+
+nav.sidebar summary {
+	padding-block: 0.25rem;
+}
+
+nav.sidebar a {
+	border-radius: 5px;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+nav.sidebar a:hover {
+	background: var(--bssh-surface-hover);
+	color: var(--sl-color-white);
+}
+
 nav.sidebar a[aria-current='page'],
 nav.sidebar a[aria-current='page']:hover,
 nav.sidebar a[aria-current='page']:focus {
 	background: var(--sl-color-accent-low);
 	color: var(--sl-color-accent-high);
 	font-weight: 500;
+	border-radius: 0 5px 5px 0;
 	box-shadow: inset 2px 0 0 var(--sl-color-accent);
 }
-:root[data-theme='light'] nav.sidebar a[aria-current='page'] {
-	color: var(--sl-color-accent-high);
-}
 
-/* Inline code */
+/* ============================================================
+ * Inline Code, Keycaps (<kbd>), Tables & Code Blocks
+ * ============================================================ */
 .sl-markdown-content :not(pre) > code {
-	font-size: 0.85em;
-	padding: 0.1em 0.35em;
+	font-size: 0.84em;
+	padding: 0.12em 0.38em;
 	border-radius: 4px;
-	background: var(--sl-color-gray-6);
+	background: var(--bssh-surface-panel);
 	border: 1px solid var(--sl-color-hairline-light);
+	color: var(--sl-color-white);
 }
 
-/* Tables: data first, hairline rules, no zebra. */
+/* Refined hardware-inspired keycaps */
+kbd {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.45em;
+	padding: 0.1em 0.42em;
+	font-family: var(--sl-font-mono);
+	font-size: 0.76em;
+	font-weight: 500;
+	line-height: 1.35;
+	color: var(--sl-color-gray-1);
+	background: var(--bssh-surface-raised);
+	border: 1px solid var(--bssh-border-hover);
+	border-bottom-width: 2px;
+	border-radius: 5px;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+	vertical-align: 0.05em;
+}
+
+:root[data-theme='light'] kbd {
+	background: #ffffff;
+	border-color: #c7cdd9;
+	border-bottom-color: #adb6c7;
+	box-shadow: 0 1px 0 rgba(15, 18, 26, 0.05);
+}
+
+/* Tables: crisp hairlines, subtle hover, tabular numerals */
 .sl-markdown-content table {
 	font-size: var(--sl-text-sm);
+	font-variant-numeric: tabular-nums;
+	border-collapse: collapse;
 }
+
 .sl-markdown-content table :is(th, td) {
 	border-color: var(--sl-color-hairline-light);
+	padding: 0.55rem 0.75rem;
 }
+
+.sl-markdown-content table thead th {
+	font-weight: 600;
+	font-size: var(--sl-text-xs);
+	letter-spacing: 0.02em;
+	color: var(--sl-color-gray-2);
+	background: var(--bssh-surface-panel);
+	border-bottom: 1px solid var(--bssh-border-hover);
+}
+
 .sl-markdown-content table tr:nth-child(2n) {
 	background: transparent;
 }
-.sl-markdown-content table th {
-	font-weight: 600;
-	background: transparent;
+
+.sl-markdown-content table tbody tr {
+	transition: background-color 110ms ease;
 }
 
-/* Cards */
+.sl-markdown-content table tbody tr:hover {
+	background: var(--bssh-selected);
+}
+
+/* Expressive Code frames */
+.expressive-code {
+	margin-block: 1.25rem;
+}
+
+.expressive-code .frame {
+	box-shadow: none;
+}
+
+.expressive-code .frame.has-title pre,
+.expressive-code .frame.is-terminal pre {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+
+.expressive-code .frame.is-terminal .header {
+	background: var(--bssh-surface-panel);
+	border-bottom: 1px solid var(--sl-color-hairline-light);
+}
+
+/* ============================================================
+ * Cards, Link Cards & Buttons
+ * ============================================================ */
 .card {
 	--sl-card-border: var(--sl-color-hairline-light);
 	--sl-card-bg: var(--sl-color-accent-low);
 	border-radius: 8px;
-	border-color: var(--sl-color-hairline-light) !important;
-	background: transparent !important;
-}
-.card .icon {
-	color: var(--sl-color-accent);
-	border: none;
-	padding: 0.2em;
-	border-radius: 6px;
-}
-.sl-link-card {
-	border-radius: 8px;
-	border-color: var(--sl-color-hairline-light);
-	box-shadow: none;
-}
-.sl-link-card:hover {
-	border-color: var(--sl-color-accent);
-	background: transparent;
+	border: 1px solid var(--sl-color-hairline-light) !important;
+	background: var(--bssh-surface-panel) !important;
+	transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
-/* Buttons on the splash page */
+.card:hover {
+	border-color: var(--bssh-border-hover) !important;
+}
+
+.card .icon {
+	color: var(--sl-color-accent);
+	background: var(--sl-color-accent-low);
+	border: 1px solid color-mix(in srgb, var(--sl-color-accent) 26%, transparent);
+	padding: 0.28em;
+	border-radius: 6px;
+}
+
+.sl-link-card {
+	border-radius: 8px;
+	border: 1px solid var(--sl-color-hairline-light);
+	background: var(--bssh-surface-panel);
+	box-shadow: none;
+	transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.sl-link-card:hover {
+	border-color: var(--sl-color-accent);
+	background: var(--bssh-surface-raised);
+}
+
 .sl-link-button {
 	border-radius: 6px;
 	font-size: var(--sl-text-sm);
 	font-weight: 500;
-	padding: 0.5rem 1.125rem;
+	padding: 0.5625rem 1.15rem;
+	transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-/* Splash hero: left-aligned, quiet. */
+.sl-link-button.primary {
+	background: var(--bssh-accent-strong);
+	border-color: var(--bssh-accent-strong);
+	color: var(--bssh-on-accent);
+}
+
+.sl-link-button.primary:hover {
+	background: var(--bssh-accent-strong-hover);
+	border-color: var(--bssh-accent-strong-hover);
+	color: var(--bssh-on-accent);
+}
+
+.sl-link-button.minimal {
+	color: var(--sl-color-gray-1);
+	border: 1px solid var(--sl-color-hairline-light);
+	background: var(--bssh-surface-panel);
+}
+
+.sl-link-button.minimal:hover {
+	color: var(--sl-color-white);
+	border-color: var(--bssh-border-hover);
+	background: var(--bssh-surface-raised);
+}
+
+/* ============================================================
+ * Splash Hero & Bento Grid Utilities
+ * ============================================================ */
+[data-has-hero] .main-pane {
+	background: radial-gradient(
+			900px 420px at 18% -6%,
+			rgba(94, 106, 210, 0.14),
+			transparent 70%
+		),
+		var(--sl-color-bg);
+}
+
+:root[data-theme='light'] [data-has-hero] .main-pane {
+	background: radial-gradient(
+			900px 420px at 18% -6%,
+			rgba(79, 70, 229, 0.08),
+			transparent 70%
+		),
+		var(--sl-color-bg);
+}
+
 [data-has-hero] .hero {
-	padding-block: 3.5rem 2.5rem;
-	gap: 2rem;
+	padding-block: 3.25rem 2rem;
+	gap: 1.75rem;
 }
+
 [data-has-hero] .hero h1 {
-	font-size: clamp(2.25rem, 5vw, 3.25rem);
+	font-family: var(--bssh-font-display);
+	font-size: clamp(2.25rem, 4.8vw, 3.35rem);
 	font-weight: 650;
-	letter-spacing: -0.03em;
-	line-height: 1.1;
+	letter-spacing: -0.032em;
+	line-height: 1.08;
+	color: var(--sl-color-white);
 }
-:lang(zh-CN)[data-has-hero] .hero h1,
-:lang(zh-CN) [data-has-hero] .hero h1 {
-	letter-spacing: 0;
-}
+
 [data-has-hero] .hero .tagline {
 	color: var(--sl-color-gray-2);
-	font-size: clamp(1.0625rem, 2vw, 1.25rem);
-	max-width: 36rem;
+	font-size: clamp(1.025rem, 1.8vw, 1.1875rem);
+	line-height: 1.58;
+	max-width: 40rem;
 }
 
-/* Landing page screenshot */
+/* Bento grid utility for splash capability blocks */
+.bssh-bento {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.875rem;
+	margin-block: 1.5rem 2rem;
+}
+
+.bssh-bento-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	padding: 1.125rem 1.25rem;
+	border-radius: 8px;
+	border: 1px solid var(--sl-color-hairline-light);
+	background: var(--bssh-surface-panel);
+	transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.bssh-bento-card:hover {
+	border-color: var(--bssh-border-hover);
+}
+
+.bssh-bento-card h3 {
+	margin: 0;
+	font-size: 0.96875rem;
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.bssh-bento-card p {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.55;
+	color: var(--sl-color-gray-2);
+}
+
+.bssh-bento-wide {
+	grid-column: span 2;
+}
+
+@media (max-width: 56rem) {
+	.bssh-bento {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.bssh-bento-wide {
+		grid-column: span 2;
+	}
+}
+
+@media (max-width: 38rem) {
+	.bssh-bento {
+		grid-template-columns: 1fr;
+	}
+	.bssh-bento-wide {
+		grid-column: span 1;
+	}
+}
+
+/* ============================================================
+ * Media & Screenshots
+ * ============================================================ */
 .landing-shot {
 	display: block;
 	width: 100%;
 	height: auto;
-	margin-block: 2.5rem 1rem;
+	margin-block: 2rem 1rem;
 	border-radius: 10px;
 	border: 1px solid var(--sl-color-hairline-light);
+	box-shadow: var(--bssh-shadow-frame);
 }
 
-/* The demo right under the hero: its 16:9 box is reserved so the page doesn't jump
-   while it loads, on the video's own background color. */
 .landing-demo {
 	aspect-ratio: 16 / 9;
 	margin-block: 0 2rem;
-	background: #111113;
+	background: var(--bssh-terminal-bg);
 }
 
-/* Screenshots inside pages */
 .sl-markdown-content img {
 	border-radius: 8px;
 	border: 1px solid var(--sl-color-hairline-light);
 }
+
 .sl-markdown-content .card img,
 .sl-markdown-content .site-title img {
 	border: 0;
+}
+
+/* Focus visibility (WCAG AA) */
+:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
 }

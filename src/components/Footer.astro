@@ -1,11 +1,28 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
+import { latestVersion, repoUrl } from '../lib/github.mjs';
 
 const strings = {
-	en: { issues: 'Report an issue', license: 'Client released under the MIT license.' },
-	fr: { issues: 'Signaler un problème', license: 'Client publié sous licence MIT.' },
-	es: { issues: 'Informar de un problema', license: 'Cliente publicado bajo licencia MIT.' },
-	'zh-CN': { issues: '报告问题', license: '客户端以 MIT 许可证发布。' },
+	en: {
+		releases: 'Releases',
+		issues: 'Report an issue',
+		license: 'Client released under the MIT license.',
+	},
+	fr: {
+		releases: 'Versions',
+		issues: 'Signaler un problème',
+		license: 'Client publié sous licence MIT.',
+	},
+	es: {
+		releases: 'Versiones',
+		issues: 'Informar de un problema',
+		license: 'Cliente publicado bajo licencia MIT.',
+	},
+	'zh-CN': {
+		releases: '发布版本',
+		issues: '报告问题',
+		license: '客户端以 MIT 许可证发布。',
+	},
 };
 const t = strings[Astro.locals.starlightRoute.lang as keyof typeof strings] ?? strings.en;
 ---
@@ -13,10 +30,16 @@ const t = strings[Astro.locals.starlightRoute.lang as keyof typeof strings] ?? s
 <Default />
 <div class="site-footer">
 	<span>© {new Date().getFullYear()} Bayesian SSH</span>
-	<span aria-hidden="true">·</span>
-	<a href="https://github.com/abdoufermat5/bayesian-ssh">GitHub</a>
-	<span aria-hidden="true">·</span>
-	<a href="https://github.com/abdoufermat5/bayesian-ssh/issues">{t.issues}</a>
+	<span class="sep" aria-hidden="true">·</span>
+	<a href={`${repoUrl}/releases/tag/v${latestVersion}`} target="_blank" rel="noopener">
+		v{latestVersion}
+	</a>
+	<span class="sep" aria-hidden="true">·</span>
+	<a href={repoUrl} target="_blank" rel="noopener">GitHub</a>
+	<span class="sep" aria-hidden="true">·</span>
+	<a href={`${repoUrl}/releases`} target="_blank" rel="noopener">{t.releases}</a>
+	<span class="sep" aria-hidden="true">·</span>
+	<a href={`${repoUrl}/issues`} target="_blank" rel="noopener">{t.issues}</a>
 	<span class="license">{t.license}</span>
 </div>
 
@@ -24,21 +47,27 @@ const t = strings[Astro.locals.starlightRoute.lang as keyof typeof strings] ?? s
 	.site-footer {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0.25rem 0.5rem;
 		margin-top: 2.5rem;
 		padding-top: 1.25rem;
-		border-top: 1px solid var(--sl-color-hairline);
+		border-top: 1px solid var(--sl-color-hairline-light);
 		font-size: var(--sl-text-xs);
 		color: var(--sl-color-gray-3);
 	}
 	.site-footer a {
 		color: inherit;
 		text-decoration: none;
+		transition: color 120ms ease;
 	}
 	.site-footer a:hover {
 		color: var(--sl-color-white);
 	}
+	.sep {
+		color: var(--sl-color-gray-4);
+	}
 	.license {
 		flex-basis: 100%;
+		margin-top: 0.15rem;
 	}
 </style>

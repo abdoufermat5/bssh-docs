@@ -1,0 +1,46 @@
+---
+// Compact inline surface/version badges (e.g. CLI, Desktop, MCP, v2.18).
+interface Props {
+	items: string[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="surface-badges">
+	{
+		items.map((item) => {
+			const isVersion = /^v\d/.test(item);
+			return <span class:list={['surface-badge', { 'is-version': isVersion }]}>{item}</span>;
+		})
+	}
+</div>
+
+<style>
+	.surface-badges {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem;
+		margin: 0 0 1.25rem;
+	}
+	.surface-badge {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.14rem 0.5rem;
+		border-radius: 5px;
+		border: 1px solid var(--sl-color-hairline-light);
+		background: var(--bssh-surface-panel);
+		font-family: var(--sl-font-mono);
+		font-size: 0.72rem;
+		font-weight: 500;
+		line-height: 1.4;
+		letter-spacing: 0.01em;
+		color: var(--sl-color-gray-2);
+	}
+	.surface-badge.is-version {
+		border-color: color-mix(in srgb, var(--sl-color-accent) 40%, var(--sl-color-hairline-light));
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+	}
+</style>

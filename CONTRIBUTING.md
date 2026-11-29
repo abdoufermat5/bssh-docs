@@ -8,14 +8,17 @@ source of truth; French, Spanish and Simplified Chinese mirror it page for page.
 ```
 src/content/docs/
   index.mdx                 English landing page
-  start/ guides/ teams/ reference/
+  start/ ai/ desktop/ guides/ teams/ reference/
   fr/  es/  zh-cn/          same tree, same file names, translated
 src/assets/screenshots/     desktop app screenshots
-astro.config.mjs            sidebar (group labels translated there; page labels come from each page's title)
+public/demo/                recorded MP4 demos and poster JPGs
+astro.config.mjs            sidebar (7 groups, group labels translated there; page labels come from each page's title)
+scripts/check-locales.mjs   enforces 100% .mdx file parity across en, fr, es, zh-cn
 ```
 
 A page that exists in English but not yet in a language falls back to English with a notice.
-Every page is `.mdx`, even without components, so translations keep the same file name.
+Every page is `.mdx`, even without components, so translations keep the same file name. Run
+`npm run check:locales` to verify parity before merging.
 
 ## Voice
 
@@ -71,10 +74,21 @@ One or two sentences: what this is and when you need it.
   translated pages are one level deeper: `../../../../assets/screenshots/...`.
 - End a page with a short *Next steps* / related section only when there is an obvious next page.
 
+## Shared components
+
+Components live in `src/components/`:
+
+- `DemoVideo.astro`: recorded demo video (`label`, `src`, `poster`, `caption`, `loop`, `frame: 'desktop' | 'terminal' | 'none'`, `title`).
+- `HeroShowcase.astro`: accessible tabbed media switcher for the landing page (`label`, `tabs`).
+- `InstallBar.astro`: single-line copyable install command bar (`command`, `label`, `copiedLabel`).
+- `SurfaceBadge.astro`: compact inline availability badges (`items`, e.g. `['CLI', 'Desktop', 'MCP']`).
+- `AiFlow.astro`: numbered step flow for AI governance pipelines (`label`, `steps`).
+- `FlowDiagram.astro`: left-to-right architecture diagram with optional dashed group (`label`, `nodes`, `links`, `group`, `caption`).
+
 ## Links
 
-- Internal links are absolute, with a trailing slash: `/guides/bastions/`. In a translation, prefix
-  the locale: `/fr/guides/bastions/`, `/es/guides/bastions/`, `/zh-cn/guides/bastions/`.
+- Internal links are absolute, with a trailing slash: `/guides/bastions/`, `/desktop/console/`. In a
+  translation, prefix the locale: `/fr/guides/bastions/`, `/es/guides/bastions/`, `/zh-cn/guides/bastions/`.
 - Anchors use the heading slug of the same language.
 - External links: GitHub repository `https://github.com/abdoufermat5/bayesian-ssh`, issues
   `https://github.com/abdoufermat5/bayesian-ssh/issues`, releases
@@ -84,8 +98,8 @@ One or two sentences: what this is and when you need it.
 
 - Translate meaning, not words. Keep the same headings, order, code blocks, tables, components and
   links as the English page; a translated page must never add or drop information.
-- Never translate: product names (Bayesian SSH, bssh, bssh Teams), commands, flags, file paths,
-  environment variables, code, output, and desktop UI labels.
+- Never translate: product names (Bayesian SSH, bssh, bssh AI, bssh Teams), commands, flags, file
+  paths, environment variables, code, output, and desktop UI labels.
 - Translate `# comments` inside code blocks, image alt text, `title`, `description`, tab labels and
   card text.
 - Keep the frontmatter keys in English.
@@ -114,7 +128,21 @@ Use these terms everywhere. Add a row before introducing a new recurring term.
 | SOCKS proxy | proxy SOCKS | proxy SOCKS | SOCKS 代理 |
 | key (SSH) | clé | clave | 密钥 |
 | desktop app | application de bureau | aplicación de escritorio | 桌面应用 |
+| Operator Console | Operator Console | Operator Console | Operator Console |
 | command palette | palette de commandes | paleta de comandos | 命令面板 |
+| tab group | groupe d'onglets | grupo de pestañas | 标签页组 |
+| split screen | écran partagé | pantalla dividida | 分屏 |
+| workspace | espace de travail | espacio de trabajo | 工作区 |
+| snippet | extrait | fragmento | 代码片段 |
+| runbook | runbook | runbook | 运维手册 |
+| managed tunnel | tunnel géré | túnel gestionado | 托管隧道 |
+| cloud transport | transport cloud | transporte en la nube | 云传输 |
+| route chip | pastille de route | indicador de ruta | 路由标签 |
+| user certificate | certificat utilisateur | certificado de usuario | 用户证书 |
+| terminal handoff | transfert de terminal | traspaso de terminal | 终端接管 |
+| autonomous profile | profil autonome | perfil autónomo | 自主配置文件 |
+| prune | purger | depurar | 清理 |
+| audit anchor | ancre d'audit | ancla de auditoría | 审计锚点 |
 | team | équipe | equipo | 团队 |
 | vault | coffre | bóveda | 保险库 |
 | member | membre | miembro | 成员 |
@@ -142,8 +170,9 @@ Node 24 (`.nvmrc`).
 
 ```sh
 npm install
-npm run dev       # http://localhost:4321
-npm run build     # static site in dist/, with the search index
+npm run dev           # http://localhost:4321
+npm run check:locales # verify 100% locale parity
+npm run build         # static site in dist/, with the search index
 ```
 
 Set `DOCS_SITE` to the public URL when building for production (`DOCS_SITE=https://docs.example.com npm run build`).

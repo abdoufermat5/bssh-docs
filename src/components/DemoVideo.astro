@@ -1,55 +1,87 @@
 ---
 // A recorded demo: real bssh sessions against throwaway servers.
-// Homepage demos play muted in a loop; with reduced motion they stay on the poster and
+// Looping demos play muted in a loop; with reduced motion they stay on the poster and
 // show controls. Demos inside pages start on their poster and play when asked.
 interface Props {
 	/** What the video shows, for screen readers (in the page's language). */
 	label: string;
-	/** Defaults to the homepage demo. */
+	/** Defaults to the Operator Console overview demo. */
 	src?: string;
 	poster?: string;
 	/** Shown under a demo inside a page. */
 	caption?: string;
-	/** Play muted in a loop, as on the homepage. On by default for the homepage demo. */
+	/** Play muted in a loop. Defaults to true for the default overview demo. */
 	loop?: boolean;
+	/** Optional subtle window chrome frame around the video. */
+	frame?: 'desktop' | 'terminal' | 'none';
+	/** Optional monospace title shown in the window chrome bar. */
+	title?: string;
 }
+
 const {
 	label,
-	src = '/demo/bssh-demo.mp4',
-	poster = '/demo/bssh-demo.jpg',
+	src = '/demo/console-overview.mp4',
+	poster = '/demo/console-overview.jpg',
 	caption,
 	loop,
+	frame = 'none',
+	title,
 } = Astro.props;
-const hero = loop ?? src === '/demo/bssh-demo.mp4';
+
+const isLoop = loop ?? src === '/demo/console-overview.mp4';
+const framed = frame === 'desktop' || frame === 'terminal';
 ---
 
-{
-	hero ? (
-		<video
-			class="landing-shot landing-demo"
-			autoplay
-			muted
-			loop
-			playsinline
-			preload="metadata"
-			poster={poster}
-			aria-label={label}
-		>
-			<source src={src} type="video/mp4" />
-		</video>
-	) : (
-		<figure class="page-demo">
-			<video controls muted playsinline preload="none" poster={poster} aria-label={label}>
-				<source src={src} type="video/mp4" />
-			</video>
-			{caption && <figcaption>{caption}</figcaption>}
-		</figure>
-	)
-}
+<figure class:list={['demo-video', { 'is-loop': isLoop, 'is-framed': framed, [`frame-${frame}`]: framed }]}>
+	<div class="demo-stage">
+		{
+			framed && (
+				<div class="demo-chrome" aria-hidden="true">
+					<span class="demo-dots">
+						<span class="demo-dot" />
+						<span class="demo-dot" />
+						<span class="demo-dot" />
+					</span>
+					{title && <span class="demo-title">{title}</span>}
+				</div>
+			)
+		}
+		{
+			isLoop ? (
+				<video
+					class="demo-media"
+					data-demo-loop
+					autoplay
+					muted
+					loop
+					playsinline
+					preload="metadata"
+					poster={poster}
+					aria-label={label}
+				>
+					<source src={src} type="video/mp4" />
+				</video>
+			) : (
+				<video
+					class="demo-media"
+					controls
+					muted
+					playsinline
+					preload="none"
+					poster={poster}
+					aria-label={label}
+				>
+					<source src={src} type="video/mp4" />
+				</video>
+			)
+		}
+	</div>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
 
 <script>
 	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-		for (const video of document.querySelectorAll<HTMLVideoElement>('video.landing-demo')) {
+		for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-demo-loop]')) {
 			video.removeAttribute('autoplay');
 			video.pause();
 			video.controls = true;
@@ -58,19 +90,67 @@ const hero = loop ?? src === '/demo/bssh-demo.mp4';
 </script>
 
 <style>
-	.page-demo {
-		margin: 1.75rem 0 2rem;
+	.demo-video {
+		margin: 1.5rem 0 2rem;
 	}
-	.page-demo video {
+	.demo-video.is-loop {
+		margin-top: 0;
+	}
+	.demo-stage {
+		overflow: hidden;
+		border-radius: 10px;
+		border: 1px solid var(--sl-color-hairline-light);
+		background: var(--bssh-terminal-bg);
+		box-shadow: var(--bssh-shadow-frame);
+	}
+	.demo-chrome {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		height: 2.125rem;
+		padding: 0 0.875rem;
+		background: var(--bssh-surface-panel);
+		border-bottom: 1px solid var(--sl-color-hairline-light);
+	}
+	.frame-terminal .demo-chrome {
+		background: #0f1116;
+		border-bottom-color: #22252e;
+	}
+	.demo-dots {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		flex-shrink: 0;
+	}
+	.demo-dot {
+		width: 0.5625rem;
+		height: 0.5625rem;
+		border-radius: 999px;
+		background: var(--sl-color-gray-4);
+		opacity: 0.65;
+	}
+	.frame-terminal .demo-dot {
+		background: #464d61;
+	}
+	.demo-title {
+		font-family: var(--sl-font-mono);
+		font-size: 0.72rem;
+		color: var(--sl-color-gray-3);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.frame-terminal .demo-title {
+		color: #969db0;
+	}
+	.demo-media {
 		display: block;
 		width: 100%;
 		height: auto;
 		aspect-ratio: 16 / 9;
-		border-radius: 8px;
-		border: 1px solid var(--sl-color-hairline-light);
-		background: #111113;
+		background: var(--bssh-terminal-bg);
 	}
-	.page-demo figcaption {
+	.demo-video figcaption {
 		margin-top: 0.75rem;
 		font-size: 0.8125rem;
 		line-height: 1.5;

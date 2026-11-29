@@ -1,105 +1,142 @@
 ---
 title: Bayesian SSH
-description: 面向人与 AI 智能体的 SSH 管理器。智能体按照你看得懂的策略操作服务器，变更需等待你的审批，每次调用都记录在签名日志中。支持命令行与桌面应用，并提供端到端加密的团队共享。
+description: 键盘优先的 SSH 命令行、Operator Console 与受策略约束的 AI 代理 MCP 层，支持云传输和端到端加密团队保险库。
 template: splash
 hero:
-  title: 为人与 AI 智能体打造的 SSH。
-  tagline: 一款以键盘为先的 SSH 管理器，让 AI 智能体无需你的密钥即可操作服务器。读取立即执行，变更等待你的审批，每次调用都写入签名记录。
+  title: 面向个人、控制台与 AI 代理的 SSH。
+  tagline: 键盘优先的 SSH 命令行与 Operator Console，集云传输、策略化 AI 代理治理与加密团队保险库于一体。
   actions:
-    - text: 连接 AI 智能体
+    - text: 连接 AI 代理
       link: /zh-cn/ai/quick-start/
       icon: right-arrow
-    - text: 开始使用
+    - text: 快速开始
       link: /zh-cn/start/quick-start/
       variant: minimal
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
-import DemoVideo from '../../../components/DemoVideo.astro';
+import InstallBar from '../../../components/InstallBar.astro';
+import HeroShowcase from '../../../components/HeroShowcase.astro';
 
-<DemoVideo
-	loop
-	src="/demo/ai-desktop-approval.mp4"
-	poster="/demo/ai-desktop-approval.jpg"
-	label="演示：桌面应用跟踪 AI 智能体在服务器上的只读调用，随后在审批对话框中显示其清理计划，经审阅后批准。"
+<InstallBar />
+
+<HeroShowcase
+	label="产品功能演示"
+	tabs={[
+		{
+			id: 'ai',
+			label: 'bssh AI 与终端接管',
+			badge: '22 个 MCP 工具',
+			summary: '默认只读、按精确 diff 审批变更，并支持实时终端接管。',
+			src: '/demo/hero-ai-handoff.mp4',
+			poster: '/demo/hero-ai-handoff.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — AI agents',
+			videoLabel: '演示：Operator Console 跟踪 AI 代理执行只读检查，在审批对话框中展示待确认的变更，并完成实时终端接管。',
+		},
+		{
+			id: 'console',
+			label: 'Operator Console',
+			badge: '桌面端',
+			summary: '分屏终端、标签页组、已保存工作区、SFTP、隧道与代码片段尽在一窗。',
+			src: '/demo/console-overview.mp4',
+			poster: '/demo/console-overview.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — Console',
+			videoLabel: '演示：Operator Console 中的标签页组、分屏终端、已保存工作区、SFTP 文件浏览器与命令面板。',
+		},
+		{
+			id: 'cli',
+			label: 'CLI 与云传输',
+			badge: 'CLI',
+			summary: '按贝叶斯排序连接直连 SSH、跳板机、AWS SSM、GCP IAP、Cloudflare 与 Azure。',
+			src: '/demo/cli-overview.mp4',
+			poster: '/demo/cli-overview.jpg',
+			frame: 'terminal',
+			title: 'bssh — zsh',
+			videoLabel: '演示：导入 SSH 主机、按贝叶斯排序连接、通过云传输路由以及并行执行远程命令。',
+		},
+		{
+			id: 'teams',
+			label: 'bssh Teams',
+			badge: '端到端加密',
+			summary: '加密主机保险库、设备指纹核验与签名审计日志。',
+			src: '/demo/teams-share.mp4',
+			poster: '/demo/teams-share.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — Teams',
+			videoLabel: '演示：与团队共享加密主机保险库并查看带签名的会话审计日志。',
+		},
+	]}
 />
 
-## 先询问、再行动的 AI 智能体
+## 带终端接管的 AI 治理
 
-bssh AI 通过本地 MCP 服务器把 Claude Code、Codex、Cursor 等智能体连接到你的主机。智能体从不持有密钥，也不会打开 shell。读取操作立即在只读隔离环境中执行。任何会改动主机的操作都要等你批准，并严格按批准的内容执行。
+通过暴露 22 个结构化工具的本地 MCP 服务器接入 Claude Code、Codex、Cursor 或 Antigravity。代理始终无法获取 SSH 密钥：只读调用在隔离环境执行，变更等待审批，终端接管让你随时接手会话。
 
 ```text frame="terminal"
 $ bssh ai install claude-code
-$ bssh ai explain --host web-1 "journalctl -u nginx -n 50" | tail -1
+$ bssh ai explain --host web-prod "journalctl -u nginx -n 50" | tail -1
 decision: allow - analyzer: every command is read-only
-$ bssh ai explain --host web-1 "systemctl reload nginx" | tail -1
+$ bssh ai explain --host web-prod "systemctl reload nginx" | tail -1
 decision: deny - profile.observe: the observe profile cannot change anything
 ```
 
-默认情况下，智能体只能读取。添加一条策略即可允许它们提出变更，由你逐一批准。
-
 <CardGrid>
-	<LinkCard title="bssh AI" description="工作原理、强制执行的规则，以及一次使用 opencode 的真实运行。" href="/zh-cn/ai/overview/" />
-	<LinkCard title="连接智能体" description="两分钟内接入 Claude Code、Codex、Cursor 或 VS Code。" href="/zh-cn/ai/quick-start/" />
+	<LinkCard title="bssh AI 概述" description="策略引擎、审批队列与签名审计日志。" href="/zh-cn/ai/overview/" />
+	<LinkCard title="工具与终端接管" description="全部 22 个 MCP 工具与 Console 实时接管。" href="/zh-cn/ai/tools-and-handoff/" />
+	<LinkCard title="连接 AI 代理" description="配置 Claude Code、Codex、Cursor 或 Antigravity。" href="/zh-cn/ai/quick-start/" />
 </CardGrid>
 
-## 安全源于设计
+## 为日常运维而设计
 
-以下每一项都由 bssh 本身强制执行，而不是依赖良好习惯。
+终端中的 `bssh` 与桌面端 Operator Console 共享同一个本地 SQLite 数据库。
 
 <CardGrid>
-	<Card title="密钥始终属于你" icon="padlock">
-		bssh 直接使用你现有的 SSH 密钥和 agent。AI 智能体从不持有密钥，你和服务器之间也没有任何中转。
+	<Card title="云传输与跳板机" icon="server">
+		支持跳板机、Kerberos 堡垒机、`ssm://`、`iap://`、`cloudflared://` 与 `az-bastion://`。参见[跳板机与云传输](/zh-cn/guides/bastions/)。
 	</Card>
-	<Card title="看得懂的判定" icon="list-format">
-		由 shell 解析器和你的策略决定智能体能执行什么，没有模型参与，`bssh ai explain` 可以提前显示结果。
+	<Card title="托管隧道与代码片段" icon="rocket">
+		托管 `-L`、`-R`、`-D` 转发，并在主机群上运行带参数的代码片段。参见[隧道](/zh-cn/guides/tunnels/)与[代码片段](/zh-cn/guides/snippets/)。
 	</Card>
-	<Card title="变更由人审批" icon="approve-check">
-		变更需等待审批，并显示确切的命令和 diff。使用本地 CA 时，获批的命令以仅对该命令有效的证书执行。
+	<Card title="工作区与分屏终端" icon="laptop">
+		在 [Operator Console](/zh-cn/desktop/console/) 中分组标签页、分屏并保存完整会话布局。
 	</Card>
-	<Card title="可验证的记录" icon="document">
-		智能体的调用和团队会话都写入签名的哈希链日志，你可以在自己的机器上验证。
+	<Card title="OpenSSH 用户证书" icon="approve-check">
+		检查证书有效期，并通过统一的 `auth.agent_socket` 覆盖 SSH、SFTP 与隧道。参见[身份验证](/zh-cn/guides/authentication/)。
 	</Card>
-	<Card title="端到端加密共享" icon="link-alt">
-		bssh Teams 在你的设备上加密共享的连接。同步服务器永远看不到主机、用户名或密钥。
+	<Card title="贝叶斯搜索与排序" icon="magnifier">
+		结合频率、近期使用与上下文排序，让目标主机始终排在最前。参见[搜索与排序](/zh-cn/guides/search-and-ranking/)。
 	</Card>
-	<Card title="签名的发布版本" icon="approve-check-circle">
-		每个版本都经过签名并附带构建来源证明。安装脚本会校验校验和，安装了 cosign 时还会校验签名。
+	<Card title="端到端加密的 bssh Teams" icon="link-alt">
+		加密共享主机保险库与策略，服务器无法看到主机或密钥。参见 [bssh Teams](/zh-cn/teams/overview/)。
 	</Card>
 </CardGrid>
 
-<LinkCard title="安全" description="数据存放位置、bssh AI 与 Teams 的安全模型，以及如何报告漏洞。" href="/zh-cn/reference/security/" />
-
-## 日常 SSH，一键直达
-
-<DemoVideo label="演示：从 ~/.ssh/config 导入主机，模糊匹配连接，经堡垒机连接，在多台服务器上同时执行命令和上传文件，查看会话历史，然后在桌面应用中打开两个实时终端并使用命令面板。" />
-
-```sh frame="terminal"
-curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
-bssh add web-prod web-prod.example.com --tags prod,web
-bssh connect prod
-```
+## 由工具强制执行的安全边界
 
 <CardGrid>
-	<Card title="找到你想要的主机" icon="magnifier">
-		输入名称的一部分、一个标签或缩写即可。结果按你使用每台主机的频率和最近程度排序。
+	<Card title="密钥留在本地" icon="padlock">
+		bssh 直接使用本机 SSH 密钥与代理。AI 代理不接触私钥，数据路径中无中转服务。
 	</Card>
-	<Card title="内置跳板机与 Kerberos" icon="server">
-		跳板机、交互式堡垒机和 Kerberos 票据都会自动处理，可按连接设置，也可设为默认。
+	<Card title="确定性策略判定" icon="list-format">
+		由 shell 解析器与你的策略决定每次调用，可用 `bssh ai explain` 提前预览结果。
 	</Card>
-	<Card title="命令行与桌面" icon="laptop">
-		`bssh` 和桌面应用共用同一份主机列表，并提供终端、文件传输和会话历史。
+	<Card title="变更需人工审批" icon="approve-check">
+		写操作携带精确命令与 diff 等待确认，并可配合单命令 CA 证书执行。
 	</Card>
-	<Card title="会话有据可查" icon="notes">
-		每次会话都会记入历史，包括时长和退出码。开启录制后，还能回放和搜索当时发生的一切。
+	<Card title="签名日志与发布" icon="document">
+		哈希链签名审计日志、统一的 `strict_host_key_checking` 与 Sigstore 签名构建溯源。
 	</Card>
 </CardGrid>
+
+<LinkCard title="安全模型" description="数据边界、AI 与 Teams 威胁模型及发布校验。" href="/zh-cn/reference/security/" />
 
 ## 下一步
 
 <CardGrid>
-	<LinkCard title="快速开始" description="两分钟内保存一台主机并连接。" href="/zh-cn/start/quick-start/" />
-	<LinkCard title="指南" description="连接、跳板机、隧道、文件传输和桌面应用。" href="/zh-cn/guides/connections/" />
-	<LinkCard title="bssh Teams" description="以端到端加密共享连接，并审计每一次会话。" href="/zh-cn/teams/overview/" />
-	<LinkCard title="命令参考" description="所有命令和选项。" href="/zh-cn/reference/cli/" />
+	<LinkCard title="快速开始" description="安装 bssh 并打开首个会话。" href="/zh-cn/start/quick-start/" />
+	<LinkCard title="Operator Console" description="工作区、终端、SFTP 与 AI 审批。" href="/zh-cn/desktop/console/" />
+	<LinkCard title="使用指南" description="连接、跳板机、隧道、代码片段与清单源。" href="/zh-cn/guides/connections/" />
+	<LinkCard title="命令参考" description="核心 CLI、bssh AI 与 bssh Teams 命令。" href="/zh-cn/reference/cli/" />
 </CardGrid>

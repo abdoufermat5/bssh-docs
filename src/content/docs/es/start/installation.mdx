@@ -1,39 +1,38 @@
 ---
 title: Instalación
-description: Instala Bayesian SSH usando el script en una línea, paquetes Linux precompilados, Snap o desde fuentes.
+description: Instala Bayesian SSH con el script de una línea, repositorios de paquetes, paquetes de Linux, Snap o desde el código fuente, y activa el autocompletado dinámico.
 ---
 
 import { CardGrid, Code, LinkCard, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
 import { latestVersion } from '../../../../lib/github.mjs';
+import InstallBar from '../../../../components/InstallBar.astro';
 
-Bayesian SSH proporciona paquetes y binarios de Linux precompilados para `x86_64` (amd64) y `aarch64` (arm64), un script de instalación automatizado, un paquete Snap y compilación desde fuentes.
+Bayesian SSH ofrece paquetes y binarios precompilados de Linux para `x86_64` (amd64) y `aarch64` (arm64), un instalador automatizado, repositorios APT/RPM firmados, un paquete Snap y compilación desde el código fuente.
 
-## Instalador en una línea
+## Instalador de una línea
 
-El script de instalación descarga la última versión precompilada para tu arquitectura, verifica su suma de comprobación e instala `bayesian-ssh` y el alias `bssh` en `/usr/local/bin`.
+El script descarga la última versión precompilada para tu arquitectura, verifica su suma de comprobación (y la firma Sigstore si `cosign` está instalado) e instala `bayesian-ssh` y el alias `bssh` en `/usr/local/bin`.
 
-```sh
-curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
-```
+<InstallBar />
 
-Por defecto, el instalador configura tanto la interfaz de línea de comandos como la aplicación de escritorio, creando una entrada en el menú de aplicaciones e instalando el icono correspondiente.
+Por defecto, el instalador instala tanto la CLI como la Operator Console de escritorio, crea la entrada del menú de aplicaciones e instala el icono.
 
 ### Opciones del instalador
 
-Pasa argumentos al script usando `bash -s -- <opciones>`:
+Pasa argumentos al script mediante `bash -s -- <opciones>`:
 
 - **Solo CLI** (servidores y sistemas sin entorno gráfico):
   ```sh
   curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash -s -- --no-gui
   ```
-- **Modo interactivo** (solicita elegir entre paquetes precompilados o compilación desde fuentes, con o sin aplicación de escritorio):
+- **Modo interactivo** (pregunta si usar paquetes precompilados o compilar desde el código fuente, con o sin aplicación de escritorio):
   ```sh
   curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash -s -- --interactive
   ```
 
-### Dependencias de ejecución del escritorio
+### Dependencias de escritorio
 
-La aplicación de escritorio requiere WebKitGTK 4.1. Si ejecutas la interfaz en una instalación de escritorio mínima, instala las bibliotecas de ejecución necesarias:
+La Operator Console requiere WebKitGTK 4.1. En una instalación mínima de Linux de escritorio, instala las bibliotecas necesarias:
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -50,12 +49,12 @@ La aplicación de escritorio requiere WebKitGTK 4.1. Si ejecutas la interfaz en 
 
 ## Repositorios de paquetes
 
-Añada una vez el repositorio firmado de Bayesian SSH y después instale y actualice con su gestor de paquetes. Contiene la última versión.
+Añade una vez el repositorio firmado de Bayesian SSH y luego instala y actualiza con tu gestor de paquetes.
 
 | Paquete | Contenido | Arquitecturas |
 | --- | --- | --- |
-| `bayesian-ssh` | CLI y aplicación de escritorio | `x86_64` |
-| `bayesian-ssh-cli` | Solo la CLI, para servidores y equipos sin entorno gráfico | `x86_64`, `aarch64` |
+| `bayesian-ssh` | CLI y Operator Console de escritorio | `x86_64` |
+| `bayesian-ssh-cli` | Solo CLI, para servidores y equipos sin GUI | `x86_64`, `aarch64` |
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -82,11 +81,11 @@ Añada una vez el repositorio firmado de Bayesian SSH y después instale y actua
 	</TabItem>
 </Tabs>
 
-Las actualizaciones llegan después con `sudo apt upgrade`, `sudo dnf upgrade` o `sudo zypper update`. Los dos paquetes se sustituyen entre sí, así que cambiar de uno a otro es una instalación normal.
+Las actualizaciones llegan mediante `sudo apt upgrade`, `sudo dnf upgrade` o `sudo zypper update`. Ambos paquetes se reemplazan entre sí si cambias entre solo CLI y escritorio completo.
 
-## Paquetes Linux
+## Paquetes de Linux
 
-Se publican paquetes unificados `.deb` y `.rpm` que contienen tanto la CLI como la aplicación de escritorio con cada [versión de GitHub](https://github.com/abdoufermat5/bayesian-ssh/releases) para `x86_64` (el paquete `bayesian-ssh-cli`, solo la CLI, también existe para `aarch64`).
+Cada [versión de GitHub](https://github.com/abdoufermat5/bayesian-ssh/releases) publica paquetes `.deb` y `.rpm` unificados con la CLI y la aplicación de escritorio para `x86_64` (el paquete `bayesian-ssh-cli` solo CLI también está disponible para `aarch64`).
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -105,37 +104,37 @@ Instala el snap `bayesian-ssh` desde la Snap Store:
 sudo snap install bayesian-ssh
 ```
 
-### Configuración posterior a la instalación
+### Configuración posterior
 
-Debido a que el paquete se ejecuta bajo confinamiento estricto, concédele acceso de lectura a tu configuración SSH y a tus claves privadas:
+Como el paquete se ejecuta con confinamiento estricto, concede permiso de lectura a tu configuración SSH y claves privadas:
 
 ```sh
 sudo snap connect bayesian-ssh:ssh-keys
 ```
 
-Opcionalmente, activa el alias corto `bssh`:
+Opcionalmente activa el alias corto `bssh`:
 
 ```sh
 sudo snap alias bayesian-ssh bssh
 ```
 
-### Límites de confinamiento
+### Límites del confinamiento
 
-El confinamiento estricto impone ciertas restricciones operativas:
+El confinamiento de Snap introduce restricciones específicas:
 
-- `~/.ssh` se monta en modo de solo lectura. El snap no puede actualizar `known_hosts` ni escribir nuevas claves en `~/.ssh`.
-- Los archivos de configuración y base de datos se ubican en `~/snap/bayesian-ssh/current/.config/bayesian-ssh/` y están aislados de las instalaciones nativas.
-- El snap incluye sus propias copias internas de `ssh`, `kinit` y `klist`.
-- Credenciales Kerberos del host: Para reutilizar las memorias intermedias de tickets creadas en el host mediante `KRB5CCNAME=FILE:/tmp/krb5cc_*`, conecta la interfaz correspondiente:
+- `~/.ssh` se monta en solo lectura. El snap no puede actualizar `known_hosts` ni escribir nuevas claves en `~/.ssh`.
+- La configuración y la base de datos viven en `~/snap/bayesian-ssh/current/.config/bayesian-ssh/` y están aisladas de las instalaciones nativas.
+- El snap incluye copias internas de `ssh`, `kinit` y `klist`.
+- Credenciales Kerberos del host: para reutilizar cachés de tickets creadas en el host mediante `KRB5CCNAME=FILE:/tmp/krb5cc_*`, conecta el plug de tickets:
   ```sh
   sudo snap connect bayesian-ssh:kerberos-tickets
   ```
-  Las cachés KCM y KEYRING (estándar en Fedora moderno, RHEL y configuraciones con SSSD) no son accesibles bajo confinamiento estricto. Utiliza un paquete nativo o el script instalador en sistemas que usen esas cachés.
-- El actualizador integrado está desactivado en la compilación de Snap. La Snap Store gestiona todas las actualizaciones.
+  Las cachés KCM y KEYRING (estándar en Fedora, RHEL y SSSD modernos) no son accesibles en confinamiento estricto. Usa un paquete nativo o el script de instalación en esos sistemas.
+- El actualizador integrado está desactivado en el snap; la Snap Store entrega todas las actualizaciones.
 
-## Compilar desde fuentes
+## Compilar desde el código fuente
 
-Compilar desde el código fuente requiere Git y una cadena de herramientas de Rust (`cargo` en versión estable). La compilación de la aplicación de escritorio también requiere Make, Node.js (con `npm`) y las cabeceras de desarrollo para GTK 3 y WebKitGTK 4.1.
+Compilar desde el código fuente requiere Git y una cadena de herramientas Rust estable (`cargo`). Para la aplicación de escritorio también necesitas Make, Node.js (con `npm`) y cabeceras de desarrollo de GTK 3 y WebKitGTK 4.1.
 
 <Steps>
 1. Clona el repositorio:
@@ -150,7 +149,7 @@ Compilar desde el código fuente requiere Git y una cadena de herramientas de Ru
    ```
 </Steps>
 
-Para compilar únicamente el binario de la CLI sin dependencias gráficas:
+Para compilar solo el binario de CLI sin dependencias gráficas:
 
 ```sh
 cargo build --release --locked --package bayesian-ssh
@@ -158,9 +157,20 @@ sudo install -m 755 target/release/bayesian-ssh /usr/local/bin/bayesian-ssh
 sudo ln -sf /usr/local/bin/bayesian-ssh /usr/local/bin/bssh
 ```
 
-## Autocompletado de la shell
+## Verificar la instalación
 
-Genera scripts de autocompletado para tu shell con `bssh completions <SHELL>`:
+Comprueba la versión instalada y ejecuta el diagnóstico del entorno:
+
+```sh
+bssh --version
+bssh doctor
+```
+
+`bssh doctor` revisa tu cliente OpenSSH, el socket de `ssh-agent`, los permisos de las claves, la base de datos y las CLI opcionales de transporte en la nube (`aws`, `gcloud`, `cloudflared`, `az`).
+
+## Autocompletado dinámico del shell
+
+Genera los scripts de autocompletado con `bssh completions <SHELL>`:
 
 <Tabs syncKey="shell">
 	<TabItem label="Bash">
@@ -170,8 +180,10 @@ Genera scripts de autocompletado para tu shell con `bssh completions <SHELL>`:
 	</TabItem>
 	<TabItem label="Zsh">
 		```sh
+		mkdir -p ~/.zfunc
 		bssh completions zsh > ~/.zfunc/_bssh
 		```
+		Asegúrate de incluir `~/.zfunc` en tu `fpath` antes de ejecutar `compinit` en `~/.zshrc`.
 	</TabItem>
 	<TabItem label="Fish">
 		```sh
@@ -180,26 +192,30 @@ Genera scripts de autocompletado para tu shell con `bssh completions <SHELL>`:
 	</TabItem>
 </Tabs>
 
-Shells compatibles: `bash`, `elvish`, `fish`, `powershell` y `zsh`. Reinicia tu shell o recarga su archivo de configuración después de generar el script.
+Shells compatibles: `bash`, `elvish`, `fish`, `powershell` y `zsh`.
+
+En `bash`, `zsh` y `fish`, el script generado añade un gancho dinámico que invoca `bssh _complete <hosts|tags|envs>`. Al pulsar <kbd>Tab</kbd> tras `bssh connect`, `bssh exec`, `-t` / `--tag` o `bssh env use`, el shell muestra tus hosts, etiquetas y entornos en orden de clasificación bayesiana (con descripciones `user@host` en Zsh y Fish).
+
+Reinicia tu shell o recarga su configuración después de escribir el archivo.
 
 ## Actualización
 
-La forma de actualizar depende del método que hayas usado para instalar:
+La forma de actualizar depende de cómo lo instalaste:
 
-- **Repositorios de paquetes**: `sudo apt upgrade`, `sudo dnf upgrade` o `sudo zypper update`, como el resto del sistema.
-- **Actualizaciones integradas en la aplicación de escritorio**: Los paquetes independientes `.AppImage` y `bayesian-ssh-desktop` en `.deb`/`.rpm` comprueban actualizaciones automáticamente en **Settings** → **Updates** y las instalan directamente. Las sesiones abiertas se cierran al aplicar la actualización.
-- **Snap**: Las actualizaciones se entregan automáticamente mediante snapd, o manualmente ejecutando `sudo snap refresh bayesian-ssh`.
-- **Script instalador y paquetes del sistema**: Vuelve a ejecutar el script de instalación en una línea, instala el nuevo paquete `.deb`/`.rpm`, o descarga los cambios más recientes del repositorio y vuelve a ejecutar `make release && make install`.
+- **Repositorios de paquetes**: `sudo apt upgrade`, `sudo dnf upgrade` o `sudo zypper update`.
+- **Actualizaciones integradas de escritorio**: el `.AppImage` independiente y los paquetes `bayesian-ssh-desktop` `.deb`/`.rpm` comprueban actualizaciones en **Settings** → **Updates** y las aplican en el lugar. Las sesiones abiertas se cierran al actualizar.
+- **Snap**: las actualizaciones llegan automáticamente por `snapd`, o ejecuta `sudo snap refresh bayesian-ssh`.
+- **Instalador y paquetes manuales**: vuelve a ejecutar el instalador de una línea, instala el nuevo `.deb`/`.rpm` o actualiza el repositorio y ejecuta `make release && make install`.
 
-## Verificación de versiones
+## Verificar versiones
 
-Los artefactos de versión y las sumas de comprobación están firmados criptográficamente mediante flujos de trabajo de Sigstore sin claves. GitHub genera atestaciones de procedencia de compilación verificables para cada archivo publicado.
+Los artefactos y sumas de comprobación se firman con Sigstore sin clave, y GitHub genera atestaciones de procedencia verificables para cada archivo publicado.
 
-Para obtener instrucciones sobre cómo verificar `SHA256SUMS` con `cosign` y validar la procedencia de compilación con `gh attestation verify`, consulta la [referencia de seguridad](/es/reference/security/).
+Para verificar `SHA256SUMS` con `cosign` y la procedencia con `gh attestation verify`, consulta la [referencia de seguridad](/es/reference/security/).
 
 ## Desinstalación
 
-El script `install.sh` no incluye un comando de desinstalación. Para eliminar los binarios y recursos instalados por el script:
+Para eliminar los binarios y entradas de escritorio instalados por `install.sh`:
 
 ```sh
 sudo rm -f /usr/local/bin/bayesian-ssh /usr/local/bin/bssh /usr/local/bin/bayesian-ssh-desktop /usr/local/bin/bayesian-ssh-gui
@@ -207,7 +223,7 @@ sudo rm -f /usr/share/applications/bayesian-ssh-desktop.desktop
 sudo rm -f /usr/share/icons/hicolor/128x128/apps/bayesian-ssh-desktop.png
 ```
 
-Si instalaste desde fuentes usando el Makefile, ejecuta:
+Si compilaste desde el código fuente con el Makefile:
 
 ```sh
 make uninstall
@@ -233,9 +249,9 @@ Si instalaste mediante un gestor de paquetes:
 	</TabItem>
 </Tabs>
 
-## Siguientes pasos
+## Próximos pasos
 
 <CardGrid>
-	<LinkCard title="Inicio rápido" description="Añade tu primer host y conéctate." href="/es/start/quick-start/" />
-	<LinkCard title="Configuración" description="Configura usuarios, puertos y bastiones por defecto." href="/es/start/configuration/" />
+	<LinkCard title="Inicio rápido" description="Guarda tu primer host, conéctate y abre la Operator Console." href="/es/start/quick-start/" />
+	<LinkCard title="Configuración" description="Define usuario, puerto, bastión, política de claves de host y ssh-agent." href="/es/start/configuration/" />
 </CardGrid>

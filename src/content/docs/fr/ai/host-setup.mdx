@@ -1,37 +1,41 @@
 ---
 title: Préparer les hôtes
-description: Préparer des serveurs pour les agents bssh AI avec un utilisateur agent sans privilège, un bac à sable en lecture seule pour les lectures, et une autorité de certification locale pour que chaque commande approuvée s'exécute avec un certificat qui ne permet qu'elle.
+description: Préparez vos serveurs pour les agents bssh AI avec un utilisateur agent peu privilégié, un bac à sable en lecture seule Landlock V6 ou bubblewrap, et une CA locale pour que chaque étape approuvée tourne avec un certificat limité à cette seule commande.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-bssh AI fonctionne sur tout hôte que vous atteignez déjà : la politique, les approbations et le journal ne dépendent pas du serveur. Trois éléments sur l'hôte font tenir les limites même si bssh était contourné sur votre machine. Aucun n'est obligatoire, et `bssh ai doctor` indique lesquels un hôte possède.
+bssh AI fonctionne sur tout hôte que vous pouvez déjà joindre : la politique, les approbations et le journal d'audit signé ne dépendent pas du serveur. Trois couches facultatives côté hôte garantissent que ces limites tiennent même si bssh était contourné sur votre machine. `bssh ai doctor` indique celles dont dispose chaque hôte.
 
-| Sur l'hôte | Ce que vous y gagnez |
+| Sur l'hôte | Ce que cela apporte |
 | --- | --- |
-| Un bac à sable en lecture seule (Landlock ou bubblewrap) | Des lectures qui ne peuvent ni écrire ni ouvrir de connexion réseau, donc exécutées sans demander |
-| L'utilisateur `bssh-agent` | Un compte séparé et sans privilège pour les écritures des agents, sans mot de passe ni sudo |
-| La confiance dans votre autorité de certification locale | Les commandes approuvées s'exécutent avec un certificat de deux minutes qui ne permet qu'elles |
+| Un bac à sable en lecture seule (Landlock V6 ou bubblewrap) | Des lectures incapables d'écrire, d'ouvrir des sockets TCP ou d'envoyer des signaux hors du bac à sable |
+| L'utilisateur `bssh-agent` | Un compte séparé et non privilégié pour les commandes de l'agent, sans mot de passe ni sudo |
+| La confiance envers votre CA locale | Les étapes approuvées tournent avec un certificat valable deux minutes qui n'autorise que cette commande exacte |
 
 ## Le bac à sable en lecture seule
 
-bssh cherche un bac à sable la première fois qu'un agent utilise un hôte, et prend le meilleur disponible :
+bssh cherche un bac à sable la première fois qu'un agent utilise un hôte et choisit le plus solide disponible :
 
-1. **Landlock**, via `setpriv` d'util-linux 2.40 ou plus récent : aucune écriture nulle part, des lectures limitées aux `read_paths` de la politique, et aucune connexion TCP sur les noyaux dont Landlock le permet.
-2. **bubblewrap** (`bwrap`) : tout le système de fichiers monté en lecture seule, un `/tmp` privé, et pas de réseau.
+1. **Landlock**, via `setpriv --landlock-access` (util-linux 2.40 ou plus récent) ou l'assistant `bssh-jail` (`bssh-ai-jail`) installé sous `~bssh-agent/.local/bin` :
+   - vise **Landlock ABI V6** : aucune écriture sur le système de fichiers (sauf `/dev/null`), lectures limitées aux chemins système nécessaires aux programmes plus les `read_paths` de la politique, aucun bind ni connect TCP (ABI 4+), et **portées pour les sockets Unix abstraits et les signaux** (ABI 6) ;
+   - ferme les descripteurs de fichiers hérités (`>= 3`), vide l'environnement pour ne garder que `PATH=/usr/bin:/bin`, `HOME=/nonexistent` et `LC_ALL=C` ;
+   - valide strictement chaque chemin `--read` (absolu, sans `..`, jamais `/`) ;
+   - échoue fermé (code de sortie 126 sans lancer la commande) lorsque le noyau ne peut pas appliquer tout l'ensemble de règles, sauf demande explicite via `--allow-partial`.
+2. **bubblewrap** (`bwrap`) : monte le système de fichiers en lecture seule, fournit un `/tmp` privé, isole l'espace de noms réseau (`--unshare-net`) et masque les entrées littérales de `deny_paths`.
 
-Sur un hôte doté d'un bac à sable, `run_readonly` et `run_many` y exécutent tout ce que l'agent envoie, et la politique les autorise sans demander. Une commande qui se révèle écrire échoue, tout simplement. Sur un hôte sans bac à sable, bssh n'autorise que les commandes que son analyseur juge en lecture seule, et demande pour le reste.
+Lorsqu'un hôte dispose à la fois d'un bac à sable et d'une CA locale de confiance (afin que les lectures tournent dans le bac à sable sous le principal peu privilégié `bssh-agent`), `run_readonly` et `run_many` s'exécutent dans le bac à sable sans demander : toute commande qui tente d'écrire ou de se connecter échoue au niveau du noyau. Sur un hôte sans bac à sable — ou lorsque les lectures tournent encore sous votre utilisateur de connexion alors que Landlock ne peut pas exprimer des motifs glob dans `deny_paths` — bssh n'autorise que les commandes prouvées en lecture seule par son analyseur, et demande pour tout le reste.
 
-Installer `bwrap` (`apt install bubblewrap`, `dnf install bubblewrap`) est en général le moyen le plus rapide d'avoir un bac à sable sur un hôte.
+Installer `bwrap` (`apt install bubblewrap`, `dnf install bubblewrap`) est souvent le moyen le plus rapide d'ajouter un bac à sable sur un noyau ancien, tandis qu'un noyau Linux avec Landlock V6 accompagné de `bssh-jail` ou d'util-linux 2.40+ offre un confinement noyau natif sans enveloppe de conteneur.
 
 ## L'utilisateur agent
 
 ```sh
 bssh ai setup web-1          # un hôte
-bssh ai setup -t staging     # tous les hôtes d'un tag
+bssh ai setup -t staging     # tous les hôtes portant un tag
 ```
 
-`bssh ai setup` a besoin des droits root une fois, via sudo, et affiche le script exact avant d'exécuter quoi que ce soit :
+`bssh ai setup` a besoin des droits root une fois, via sudo, et affiche le script exact avant de lancer quoi que ce soit :
 
 ```text frame="terminal"
 $ bssh ai setup web-1 --dry-run
@@ -43,48 +47,48 @@ It does not change firewalls or sudoers.
 Dry run: nothing was changed.
 ```
 
-L'utilisateur fait partie des groupes `systemd-journal` et `adm` quand ils existent, pour pouvoir lire les journaux. bssh n'installe ni règle sudo ni règle de pare-feu : c'est à vous d'en décider. `bssh ai doctor` propose les lignes sudo les plus restreintes dont la politique a besoin, par exemple :
+L'utilisateur est ajouté aux groupes `systemd-journal` et `adm` lorsqu'ils existent afin de pouvoir lire les journaux. bssh n'installe jamais de règles sudoers ni de pare-feu automatiquement : c'est à vous d'en décider. `bssh ai doctor` suggère les lignes sudo les plus étroites dont votre politique a besoin, par exemple :
 
 ```text
 bssh-agent ALL=(root) NOPASSWD: /usr/bin/systemctl reload nginx
 ```
 
-et vous rappelle de limiter le trafic sortant de l'utilisateur agent sur votre pare-feu si vous le pouvez.
+et vous rappelle de restreindre le trafic sortant de l'utilisateur agent sur votre pare-feu lorsque c'est possible.
 
-## Des certificats liés à l'approbation
+## Certificats liés à l'approbation
 
-Avec une autorité de certification locale, une commande approuvée ne s'exécute pas avec une clé de longue durée. Pour chacune, issue de `run`, de `service` ou d'un plan de modification, bssh signe un nouveau certificat, valable pour cette commande uniquement :
+Avec une autorité de certification locale, une commande approuvée ne tourne pas avec une clé de longue durée. Pour chaque commande approuvée — issue de `run`, `service` ou d'un plan de modification — bssh signe un nouveau certificat valable pour cette seule commande :
 
-- principal `bssh-agent` : il ne permet de se connecter que comme l'utilisateur agent ;
-- la commande de l'étape comme commande forcée : le certificat ne peut rien exécuter d'autre ;
-- ni terminal, ni redirection de port ou d'agent ;
+- principal `bssh-agent`, pour qu'il ne puisse se connecter que sous l'utilisateur agent ;
+- la commande de l'étape en commande forcée, afin que le certificat ne puisse rien lancer d'autre ;
+- aucun terminal, aucune redirection de port ni transfert d'agent ;
 - valable deux minutes.
 
-Les modifications de fichiers sont écrites en SFTP avec les identifiants de votre connexion, après approbation et une fois l'original sauvegardé.
+Les modifications (`edit_file`) et téléversements (`push_file`) passent par SFTP avec les identifiants de votre connexion, après approbation et sauvegarde de toute cible existante.
 
 <Steps>
 
-1. Créez l'autorité de certification sur votre machine :
+1. Créez la CA sur votre machine :
 
    ```sh
    bssh ai ca init
    ```
 
-   La clé reste sur votre machine, dans un fichier 0600. Pour la protéger par une phrase secrète, définissez `BSSH_AI_CA_PASSPHRASE` en lançant `ca init`.
+   La clé reste sur votre machine dans un fichier en mode `0600`. Pour la protéger par une phrase secrète, définissez `BSSH_AI_CA_PASSPHRASE` au lancement de `ca init`.
 
-2. Faites-la accepter par les hôtes :
+2. Faites reconnaître la CA par vos hôtes :
 
    ```sh
    bssh ai ca trust web-1
    bssh ai ca trust -t staging
    ```
 
-   Cela ajoute l'autorité à `TrustedUserCAKeys` (à côté de celles que l'hôte accepte déjà), associe le principal `bssh-agent` à l'utilisateur `bssh-agent` seulement, et vérifie la nouvelle configuration avec `sshd -t` avant de recharger `sshd`. Si la vérification échoue, la configuration précédente est remise en place. Comme `setup`, la commande affiche d'abord le script, et `--dry-run` s'arrête là.
+   Cela ajoute la CA à `TrustedUserCAKeys` (à côté de toute CA déjà reconnue par l'hôte), associe le principal `bssh-agent` uniquement à l'utilisateur `bssh-agent`, et valide la configuration avec `sshd -t` avant de recharger `sshd`. En cas d'échec, la configuration précédente est restaurée. Comme `setup`, la commande affiche d'abord le script et `--dry-run` s'arrête là.
 
 </Steps>
 
 <Aside type="caution">
-Dès qu'une autorité locale existe, les commandes approuvées utilisent des certificats sur tous les hôtes. Lancez `bssh ai setup` et `bssh ai ca trust` sur les hôtes que les agents peuvent modifier, sinon ces commandes échouent. Elles échouent en sécurité : bssh ne se rabat jamais sur votre propre clé pour elles.
+Dès qu'une CA locale existe, les commandes approuvées utilisent des certificats sur tout hôte compatible. Lancez `bssh ai setup` et `bssh ai ca trust` sur les hôtes que les agents peuvent modifier, sans quoi ces commandes échouent en mode fermé : bssh ne se rabat jamais sur votre propre clé pour elles.
 </Aside>
 
 ## Vérifier un hôte
@@ -94,4 +98,6 @@ bssh ai doctor web-1
 bssh ai doctor -t staging
 ```
 
-Pour chaque hôte : s'il est joignable, si `bssh-agent` existe, quel bac à sable il propose, s'il accepte votre autorité de certification, et les règles sudo dont votre politique aurait besoin. La commande liste aussi les clients d'agent trouvés sur votre machine et s'ils sont configurés avec `bssh ai install`.
+Pour chaque hôte, `bssh ai doctor` indique s'il est joignable, quel itinéraire il emprunte (`direct`, `jump host <name>`, `Kerberos bastion <name>`, transport cloud ou `ssh_config ProxyJump <hop>`), si `bssh-agent` existe, quel bac à sable est disponible, s'il fait confiance à votre CA, et les règles sudo dont votre politique aurait besoin. Il liste aussi les clients MCP détectés sur votre machine et indique s'ils sont configurés avec `bssh ai install`.
+
+Un bastion Kerberos change ce qui est possible sur un hôte : les commandes tournent sous votre utilisateur, et les certificats comme l'utilisateur agent séparé ne sont pas disponibles. Voir [Bastions et hôtes de rebond](/fr/ai/bastions/).

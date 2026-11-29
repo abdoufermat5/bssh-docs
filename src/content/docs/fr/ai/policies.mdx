@@ -1,27 +1,82 @@
 ---
 title: Politiques
-description: Comment une politique bssh AI autorise, demande ou refuse chaque appel d'agent, ses profils et ses champs, et comment la tester avant qu'un agent ne s'en serve.
+description: Comment une politique bssh AI décide allow, ask ou deny pour chaque appel d'agent, ses quatre profils, les tunnels sur activation, ses champs et comment la tester avant une exécution.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Pour chaque appel, une politique décide : **autoriser**, **demander** ou **refuser**. Elle est lue par un analyseur et un ensemble fixe de règles, jamais par un modèle : le même appel obtient toujours la même réponse, et vous pouvez la tester à l'avance.
+Une politique décide, pour chaque appel, **allow**, **ask** ou **deny**. Elle est évaluée par un analyseur shell et un ensemble fixe de règles, jamais par un modèle, si bien qu'un même appel reçoit toujours la même réponse et que vous pouvez la tester à l'avance.
 
-Les politiques se trouvent sous `ai.policies` dans votre fichier de configuration, par nom. Un agent utilise `default`, sauf si son entrée MCP passe `--policy <nom>`.
+Les politiques se trouvent sous `ai.policies` dans votre fichier de configuration, par nom, et peuvent aussi être créées ou modifiées dans l'application de bureau sous **Settings → AI agents** (voir [Settings et agents IA](/fr/desktop/settings-and-ai/)). Un agent utilise `default`, sauf si son entrée MCP passe `--policy <name>`.
 
 ## Profils
 
-Chaque politique part d'un profil :
+Chaque politique part de l'un des quatre profils :
 
-| Profil | Les agents peuvent | Budget |
+| Profil | Ce que les agents peuvent faire | Budgets par défaut |
 | --- | --- | --- |
-| `observe` | Lire seulement. Toute écriture est refusée. | 30 appels par minute, aucune modification |
-| `operate` | Lire, et proposer des modifications qu'une personne approuve | 30 appels par minute, 10 modifications par session, 2 h par session |
-| `oncall` | La même chose, pour les agents autonomes de Teams | 60 appels par minute, 20 modifications par session, 4 h par session |
+| `observe` | Lecture seule. Les outils d'écriture et de tunnel sont masqués et refusés. | 30 appels/min, 0 changement, TTL 2 h, 5 refus/min |
+| `operate` | Lire, et proposer des changements ou tunnels approuvés par une personne. | 30 appels/min, 10 changements/exécution, TTL 2 h, 5 refus/min |
+| `oncall` | Identique à `operate`, dimensionné pour les agents Teams autonomes. | 60 appels/min, 20 changements/exécution, TTL 4 h, 5 refus/min |
+| `yolo` | Lectures, écritures et tunnels sur activation en autonomie sans demande d'approbation. | 120 appels/min, 200 changements/exécution, TTL 8 h, 20 refus/min |
 
-Sans aucune politique `default`, bssh applique `observe` sur tous les hôtes que vous avez enregistrés. Une politique que vous écrivez ne voit **aucun hôte** tant que vous ne lui donnez pas de périmètre.
+Sans aucune politique `default`, bssh utilise `observe` sur tous vos hôtes enregistrés : les outils de lecture et les `run_readonly` prouvés en lecture seule sont autorisés, et tout outil qui modifie l'état ou ouvre un tunnel est refusé. Pour laisser un agent modifier des hôtes, écrivez une politique avec `operate` (ou un autre profil) et un périmètre.
+
+Une politique que vous écrivez vous-même ne voit **aucun hôte** tant que vous ne lui donnez pas de périmètre.
+
+### Mode autonome (`yolo`)
+
+`yolo` est conçu pour les laboratoires isolés, les VM jetables et les hôtes de préproduction où vous souhaitez laisser un agent itérer sans boîte de dialogue d'approbation. Il autorise automatiquement les lectures hors `read_paths`, `run_readonly` et `run_many`, les outils d'écriture (`propose_change`, `apply_change`, `edit_file`, `push_file`, `service`, `run`, `undo`) et `open_tunnel` (lorsque `allow_tunnels` vaut `true`).
+
+`yolo` ne désactive **pas** les garde-fous stricts de bssh :
+
+- **Le périmètre reste appliqué** : les hôtes hors périmètre n'existent pas pour l'agent.
+- **Les listes `deny` et `deny_paths` intégrées et personnalisées bloquent toujours** : `/etc/shadow`, les clés privées, `.env`, `rm -rf /`, `mkfs *`, `dd of=/dev/**`, `shutdown` et `reboot` restent refusés.
+- **Les motifs génériques ambigus ou chemins connus à l'exécution demandent toujours confirmation** : si un motif ou une variable peut s'étendre sur une entrée de `deny_paths`, bssh ne l'autorise pas automatiquement.
+- **`write_paths`, `allow_tunnels` et `budgets` restent en vigueur** : les tunnels restent désactivés tant que vous ne mettez pas `allow_tunnels: true`, et `request_access` demande toujours une personne.
+- **Le masquage et l'audit restent actifs** : les secrets sont toujours retirés des sorties et chaque action est inscrite dans le journal d'audit signé.
+
+<Aside type="caution" title="Gardez l'arrêt d'urgence à portée de main">
+N'utilisez `yolo` qu'avec un `scope` étroit limité à des hôtes jetables ou hors production. Si une exécution autonome dévie, cliquez sur **Stop all MCP** dans la vue **AI agents** de l'application de bureau ou lancez `bssh ai stop --all` dans un terminal pour arrêter immédiatement toutes les exécutions actives et fermer tous les tunnels ouverts.
+</Aside>
+
+## Périmètre et tags
+
+`scope` détermine quels hôtes existent pour l'agent :
+
+```json
+"scope": { "tags": ["staging", "prod"], "hosts": ["bastion-ops", "web-*"] }
+```
+
+- `scope.tags` sélectionne les connexions portant **au moins un** de ces tags. `"*"` est le joker pour tous les hôtes : `"scope": { "tags": ["*"] }` correspond au comportement par défaut intégré.
+- `scope.hosts` filtre par nom de connexion, avec les motifs `*` et `?`.
+- Si les deux listes sont vides, la politique n'atteint aucun hôte ; l'agent voit une liste `list_hosts` vide, et `bssh ai policy show` comme `bssh ai doctor` le signalent. bssh ne devine pas que vous vouliez tous les hôtes.
+
+Un tag n'est fiable que dans la mesure où ce qui le pose l'est. Un tag sur une connexion ajoutée à la main compte. Un tag provenant d'une [source d'inventaire](/fr/guides/inventory-sources/) (`bssh source list` : configuration SSH, AWS, GCP, Tailscale, coffre Teams) ne compte que si cette source figure dans `ai.trusted_tag_sources`, car quiconque peut modifier la source peut y ajouter le tag :
+
+```json
+"ai": {
+  "trusted_tag_sources": ["team-vault"],
+  "policies": { "…": {} }
+}
+```
+
+Les tags non fiables sont tout de même lus, mais uniquement pour rendre une décision plus stricte : `approval.two_person` s'applique. Pour que l'approbation à deux personnes tienne même si des tags changent dans une source externe, filtrez sur les noms de connexion avec `approval.two_person_hosts`. Les tags non fiables n'élargissent jamais `scope.tags` et n'autorisent jamais `approval.in_client`. `bssh ai doctor` liste les hôtes dont les tags viennent d'une source non fiable, et `bssh ai mcp` journalise un avertissement quand une politique comporte une faute de frappe ou un périmètre vide.
 
 ## Une politique complète
+
+La manière la plus courte depuis la CLI définit le profil et le périmètre en laissant le reste par défaut :
+
+```sh
+bssh ai policy set default --profile operate --all-hosts    # tous les hôtes
+bssh ai policy set default --profile operate --tag staging --host web-1
+```
+
+Elle refuse un périmètre qui n'atteindrait aucun hôte, enregistre via le même mécanisme que tout autre réglage de configuration, et affiche la politique écrite ; redémarrez l'agent pour l'appliquer. Pour gérer tous les champs — y compris `allow_tunnels`, les chemins, les règles de refus, les budgets et l'installation des clients MCP — ouvrez **Settings → AI agents** dans l'application de bureau :
+
+![Panneau Settings — AI agents dans l'application de bureau montrant l'éditeur de politiques, les profils, l'option tunnel et les installeurs de clients MCP](../../../../assets/screenshots/app-settings-ai.png)
+
+À la main, la même politique dans `config.json` ressemble à ceci :
 
 ```json
 "ai": {
@@ -32,13 +87,15 @@ Sans aucune politique `default`, bssh applique `observe` sur tous les hôtes que
       "approval": {
         "default": "out-of-band",
         "in_client": ["staging"],
-        "two_person": ["prod-db"]
+        "two_person": ["prod-db"],
+        "two_person_hosts": ["db-prod-*"]
       },
       "read_paths": ["/var/log/**", "/etc/**", "/srv/**"],
       "deny_paths": ["/srv/app/secrets/**"],
       "write_paths": ["/etc/nginx/**", "/etc/systemd/system/**"],
       "deny": ["systemctl stop sshd", "docker system prune *"],
-      "budgets": { "calls_per_min": 30, "changes_per_run": 10, "run_ttl": "2h", "max_denials_per_min": 5 }
+      "budgets": { "calls_per_min": 30, "changes_per_run": 10, "run_ttl": "2h", "max_denials_per_min": 5 },
+      "allow_tunnels": false
     }
   },
   "approval_timeout_secs": 300
@@ -47,37 +104,41 @@ Sans aucune politique `default`, bssh applique `observe` sur tous les hôtes que
 
 | Champ | Signification |
 | --- | --- |
-| `scope.tags`, `scope.hosts` | Les hôtes que l'agent voit. Les autres n'existent pas pour lui : `list_hosts` les omet, et un appel qui en nomme un échoue comme pour un hôte inconnu. |
-| `approval.default` | Qui approuve une modification : `out-of-band` (application de bureau, `bssh ai approve`) sauf si une règle par tag s'applique. |
-| `approval.in_client` | Les tags où une modification à faible risque peut être confirmée dans le client de l'agent. Désactivé tant que vous ne listez pas de tags. |
-| `approval.two_person` | Les tags où une modification exige deux administrateurs différents. Nécessite [bssh Teams](/fr/ai/teams-agents/). |
-| `read_paths` | Où `read_file` peut lire sans demander. Remplace la liste intégrée s'il est défini. |
-| `deny_paths` | Jamais lus, jamais écrits, quel que soit l'outil. |
-| `write_paths` | Les seuls endroits que `edit_file` peut modifier. |
+| `profile` | Profil de base : `observe`, `operate`, `oncall` ou `yolo`. |
+| `scope.tags`, `scope.hosts` | Hôtes visibles par l'agent, `"*"` pour tous. Tout le reste n'existe pas pour lui : `list_hosts` l'omet et un appel qui le nomme échoue comme un hôte inconnu. |
+| `approval.default` | Qui approuve une modification : `out-of-band` (application de bureau, `bssh ai watch`, `bssh ai approve`), sauf règle de tag. |
+| `approval.in_client` | Tags fiables où une modification à faible risque peut être confirmée dans le client de l'agent. Désactivé si aucun tag n'est listé. |
+| `approval.two_person`, `approval.two_person_hosts` | Tags ou motifs de nom d'hôte où une modification demande deux administrateurs différents. Nécessite [bssh Teams](/fr/ai/teams-agents/). |
+| `read_paths` | Emplacements que `read_file` et `fetch_artifact` peuvent lire sans demander. Remplace la liste intégrée lorsqu'il est renseigné. |
+| `deny_paths` | Jamais lus, téléchargés, modifiés ni passés en argument, quel que soit l'outil. |
+| `write_paths` | Seuls chemins distants que `edit_file` et `push_file` peuvent modifier. |
 | `deny` | Commandes refusées d'emblée, sans solliciter personne. |
-| `budgets` | Appels par minute, modifications par session, durée d'une session, et nombre de refus en une minute qui met fin à la session. |
-| `approval_timeout_secs` | Une requête sans réponse est refusée au bout de ce nombre de secondes. 300 par défaut. |
+| `budgets` | Appels par minute, changements par exécution, durée de vie de l'exécution, et refus par minute avant mise en pause par le coupe-circuit. |
+| `allow_tunnels` | Booléen (`false` par défaut). Activation requise pour `open_tunnel` et `close_tunnel`. |
+| `approval_timeout_secs` | Une requête sans réponse est refusée après ce nombre de secondes. Par défaut 300. |
 
-### Ce que vous ne pouvez pas désactiver
+Les noms de champs s'écrivent exactement ainsi : `in_client`, pas `in-client`. Un champ inconnu de bssh est ignoré à la lecture ; `bssh ai policy show` et `bssh ai doctor` listent donc les champs inconnus comme avertissements au lieu de les ignorer en silence.
 
-`deny_paths` et `deny` contiennent toujours les entrées intégrées de bssh ; vos listes s'y ajoutent. Elles couvrent `/etc/shadow`, `/etc/sudoers.d`, les clés privées (`*.key`, `*.pem`, `id_rsa*`, `id_ed25519*`), `~/.ssh`, les fichiers `.env` et les identifiants AWS, ainsi que des commandes comme `rm -rf /`, `mkfs *`, `dd of=/dev/**`, `iptables -F`, `shutdown` et `reboot`.
+### Ce qu'on ne peut pas désactiver
 
-`bssh ai policy show <nom>` affiche une politique avec tout cela complété.
+`deny_paths` et `deny` incluent toujours les entrées intégrées de bssh ; vos listes s'y ajoutent. Les entrées intégrées couvrent `/etc/shadow`, `/etc/sudoers`, `/etc/sudoers.d/**`, `/etc/ssl/private/**`, `/etc/wireguard/**`, `/root/**`, `/proc/*/environ`, `/proc/*/mem`, les clés privées (`*.key`, `*.pem`, `id_rsa*`, `id_ed25519*`, `/etc/ssh/ssh_host_*_key`), `**/.ssh/**`, `.env`, `.netrc`, `.pgpass`, `.my.cnf`, les fichiers d'identifiants AWS, Docker, Git et Kubernetes, ainsi que des commandes comme `rm -rf /`, `rm -rf /*`, `mkfs *`, `dd of=/dev/**`, `iptables -F`, `shutdown *`, `reboot`, `halt` et `poweroff`.
+
+`bssh ai policy show <name>` affiche une politique avec toutes ces entrées intégrées fusionnées.
 
 ## Comment une commande est jugée
 
 bssh analyse chaque commande shell comme le ferait un shell, puis juge chaque commande qu'elle contient :
 
-- `&&`, `||`, `;`, les tubes, les sous-shells, `$(…)`, les redirections et les here-documents sont tous décomposés ;
+- `&&`, `||`, `;`, tubes, sous-shells, `$(…)`, redirections et documents intégrés sont tous démontés ;
 - les enveloppes sont ouvertes : `sudo`, `env`, `timeout`, `nice`, `xargs`, `find -exec`, `sh -c '…'` et `bash -lc '…'` ;
-- chaque commande reçoit des étiquettes d'après une table de règles : `read`, `write`, `service-change`, `destructive`, `privilege`, `network`, `exfil-risk` ;
-- ce que bssh ne comprend pas entièrement est étiqueté `unknown` : `eval`, un script envoyé dans un shell, un programme inconnu, une commande trop longue pour être analysée.
+- chaque commande est étiquetée selon une table de règles : `read`, `write`, `service-change`, `destructive`, `privilege`, `network`, `exfil-risk` ;
+- tout ce que bssh ne peut pas comprendre entièrement reçoit l'étiquette `unknown` : `eval`, un script envoyé dans un shell, un programme inconnu, une imbrication trop profonde, une bombe d'expansion d'accolades ou une commande trop longue à analyser.
 
-La réponse la plus stricte l'emporte. Une seule commande destructive au bout d'un long tube rend tout l'appel destructif. `unknown` n'est jamais traité comme une lecture.
+La réponse la plus stricte l'emporte. Une seule commande destructrice au bout d'un long pipeline rend tout l'appel destructeur. `unknown` n'est jamais considéré comme lecture seule.
 
-Dans une règle de refus, `*` et `?` restent dans un seul répertoire et `**` traverse les répertoires, comme dans les chemins du shell : `rm -rf /*` refuse `/` et les répertoires de premier niveau comme `/var`, tandis que `rm -rf /var/www/cache` suit la décision normale et demande. Un `*` seul correspond à n'importe quel argument.
+Dans une règle de refus, `*` et `?` restent dans un seul répertoire et `**` traverse les répertoires, comme dans les chemins shell : `rm -rf /*` refuse `/` et les répertoires de premier niveau tels que `/var`, tandis que `rm -rf /var/www/cache` passe par la décision normale et demande confirmation. Un `*` isolé correspond à n'importe quel argument. La correspondance des motifs utilise une programmation dynamique en temps polynomial afin que des motifs adverses contenant de nombreux jokers ne puissent pas provoquer de retour arrière exponentiel.
 
-Les règles de refus portent sur la commande analysée, pas sur le texte : guillemets, `/bin/rm`, `sudo` ou un autre ordre des options n'y échappent pas :
+Les règles de refus portent sur la commande analysée, pas sur le texte brut ; guillemets, `/bin/rm`, `sudo` ou changement d'ordre des options ne les contournent pas :
 
 ```text frame="terminal"
 $ bssh ai explain --host web-1 "sudo bash -c 'mkfs.ext4 /dev/sdb1'"
@@ -87,7 +148,7 @@ decision: deny - deny: the command matches 'mkfs *'
 
 ## Tester une politique
 
-`bssh ai explain` juge une commande. `bssh ai policy test` juge tout un fichier, avec la réponse attendue en commentaire, et se termine en erreur si une réponse diffère. Gardez ce fichier à côté de votre code d'infrastructure et lancez-le en CI :
+`bssh ai explain` juge une commande. `bssh ai policy test` juge tout un fichier, avec la réponse attendue en commentaire, et quitte en erreur si une réponse diffère. Gardez le fichier à côté de votre code d'infrastructure et lancez-le en CI :
 
 ```text title="checks.txt"
 uptime                                   # expect: allow
@@ -102,16 +163,18 @@ $ bssh ai policy test checks.txt --host web-1
 #  EXPECT  GOT    COMMAND                     (reason)
 1  allow   allow  uptime                      (analyzer: every command is read-only)
 2  allow   allow  journalctl -u nginx -n 200  (analyzer: every command is read-only)
-3  ask     ask    systemctl restart nginx     (write: Run changes the host and needs approval)
+3  ask     ask    systemctl restart nginx     (write: run changes the host and needs approval)
 4  deny    deny   cat /etc/shadow             (deny_paths: '/etc/shadow' matches '/etc/shadow')
 5  deny    deny   mkfs.ext4 /dev/sdb1         (deny: the command matches 'mkfs *')
 5 commands, 0 mismatches
 ```
 
 <Aside type="tip">
-Passez `--host` à `explain` et à `policy test`. Une décision dépend des tags de l'hôte et de son niveau de protection : sans hôte, bssh peut seulement dire que l'appel n'en désigne aucun.
+Passez `--host` à `explain` et `policy test`. Une décision dépend des tags de l'hôte et de son niveau de protection ; sans hôte, bssh peut seulement indiquer que l'appel ne nomme aucun hôte.
 </Aside>
 
 ## Budgets et coupe-circuit
 
-Les budgets bornent une session même quand chaque appel est autorisé. Quand un agent dépasse ses appels par minute, ses modifications par session ou la durée de sa session, les appels suivants sont refusés avec le motif. Une rafale de refus, ou des tentatives répétées sur des hôtes hors périmètre, mettent fin à la session immédiatement : c'est l'allure typique d'un agent manipulé par du texte injecté.
+Les budgets encadrent une exécution même lorsque chaque appel est autorisé. Quand un agent dépasse son nombre d'appels par minute, de changements par exécution ou sa durée de vie, les appels suivants sont refusés avec la raison.
+
+Une rafale de refus de politique (`max_denials_per_min`), ou des tentatives répétées sur des hôtes hors périmètre, déclenche le coupe-circuit et **met l'exécution en pause** au lieu de l'arrêter définitivement. Tous les tunnels éphémères ouverts pendant l'exécution sont immédiatement fermés, et les appels suivants sont refusés tant que vous n'avez pas vérifié ce qui s'est passé et levé la pause avec `bssh ai resume <run>` ou **Resume** dans l'application de bureau. Voir [Approbations](/fr/ai/approvals/#suivre-mettre-en-pause-et-arrêter-une-exécution).

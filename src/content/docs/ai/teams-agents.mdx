@@ -32,7 +32,7 @@ An agent on your laptop acts for you, and you approve its changes. An on-call ag
 
 <Steps>
 
-1. On an admin's machine, write the policy the agent will run, under `ai.policies` (see [Policies](/ai/policies/)), then create the agent:
+1. On an admin's machine, write the policy the agent will run under `ai.policies` (typically starting from the `oncall` profile; see [Policies](/ai/policies/)), then create the agent:
 
    ```sh
    bssh teams agent add platform oncall --policy oncall
@@ -40,7 +40,7 @@ An agent on your laptop acts for you, and you approve its changes. An on-call ag
 
    The agent takes a seat. bssh signs the policy and writes the agent's credential to `~/.config/bayesian-ssh/environments/default/ai/agents/platform.oncall.json`, readable only by you.
 
-2. Copy that file to the same place on the gateway machine, with mode 0600, and save there the hosts the agent may use, as you would for yourself (`bssh add`, or an [inventory source](/guides/inventory-sources/)).
+2. Copy that file to the same place on the gateway machine, with mode `0600`, and save there the hosts the agent may use, as you would for yourself (`bssh add`, or an [inventory source](/guides/inventory-sources/)).
 
 3. Start the gateway:
 
@@ -70,7 +70,7 @@ bssh teams agent approve platform <request> --reason "checked the diff"
 bssh teams agent deny platform <request> --reason "wait for the release"
 ```
 
-On hosts tagged in the policy's `approval.two_person`, a change runs only after **two different admins** approve it. The same admin approving twice still counts once. A request nobody answers is refused when it expires.
+On hosts matching the policy's `approval.two_person` tags or `approval.two_person_hosts` globs, a change runs only after **two different admins** approve it. The same admin approving twice still counts once. A request nobody answers is refused when it expires.
 
 ## Change or remove an agent
 
@@ -84,7 +84,7 @@ The gateway checks the agent's membership every minute and refuses every call on
 
 ## What the team sees, and what the server sees
 
-The agent's calls, decisions, approvals and changes join the team's [signed audit log](/teams/audit-log/), next to the members' sessions, with the agent named as the actor. Admins see who approved what and verify the log on their own machine with `bssh teams audit`.
+The agent's calls, decisions, approvals and changes join the team's [signed audit log](/teams/audit-log/), next to the members' sessions, with the agent named as the actor. Admins see who approved what and verify the log on their own machine with `bssh teams audit`. Local reports and retention on the gateway host work the same way as on a workstation; see [Reports and retention](/ai/reports-and-retention/).
 
 The server sees that agent X made a call at time T, and who approved it. It never sees the command, the host, the output or the policy: those are encrypted to the team before they leave the gateway.
 

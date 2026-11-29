@@ -1,0 +1,59 @@
+---
+title: 文件、密钥与安全检查
+description: 在桌面应用中使用 SFTP 传输文件、检查 SSH 密钥与 OpenSSH 用户证书、执行安全审计并回放历史会话。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+除了实时终端，桌面应用还提供远程文件管理、本地密钥与证书巡检、安全审计以及会话回放视图。
+
+## 文件管理（SFTP）
+
+从侧边栏打开 **Files**（<kbd>2</kbd>）——或在主机列表中选中主机按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>（macOS 为 <kbd>⌘</kbd><kbd>Enter</kbd>），或在终端右键菜单选择 **Browse files here**——即可通过 SFTP 浏览远程主机目录。
+
+![桌面应用 Files 视图通过 SFTP 浏览远程目录](../../../../assets/screenshots/app-files.png)
+
+**Files** 支持以下操作：
+
+- **支持波浪号展开的路径导航**：在路径栏中直接输入绝对路径或基于 `~` 的路径。
+- **目录与文件操作**：新建文件夹、重命名文件与目录、复制完整远程路径以及删除条目（删除时需核对目标名称）。
+- **视图布局切换**：通过工具栏在列表视图与网格视图之间切换。
+- **下载与拖拽上传**：直接下载单个文件，或从系统文件管理器将文件拖拽到视图中上传。拖拽路径通过 `AllowedPaths` 安全注册，且上传进行期间对话框处于保护状态，避免误关导致传输中断。
+
+如果你不需要 SFTP 浏览功能，可在 **Settings** → **Terminal & files** 中隐藏侧边栏的 **Files** 入口。
+
+## 密钥与 OpenSSH 用户证书
+
+打开 **Keys**（<kbd>4</kbd>）可查看 `~/.ssh/` 中的本地 SSH 密钥、管理 SSH agent，并监控 OpenSSH 用户证书的有效期。
+
+![桌面应用 Keys 视图展示本地 SSH 密钥、权限及 OpenSSH 用户证书到期状态](../../../../assets/screenshots/app-keys-certs.png)
+
+- **检查与复制 `.pub`**：查看每把密钥的类型、指纹、路径与文件权限。一键复制公钥内容（仅读取 `.pub` 公钥部分，绝不读取私钥）。若检测到私钥权限过于宽松，横幅会提供准确的 `chmod 600` 修复命令。
+- **生成与部署**：点击 **Generate key** 创建权限为 `0600` 的 Ed25519 或 RSA 4096 位密钥对；点击任意密钥上的 **Deploy** 将公钥安装到目标主机的 `~/.ssh/authorized_keys`。
+- **SSH agent**：点击侧边栏底部的 **SSH agent**，查看当前本地 agent 套接字中已加载的密钥。
+- **OpenSSH 用户证书**：当密钥旁存在配套的 `<key>-cert.pub` 证书时，**Keys** 会显示 **Certificate** 列，展示密钥 ID、允许的 principal 以及有效期标签（**Valid**、**Expiring soon** 或 **Expired**）。即将到期或已过期的证书还会在侧边栏的 **Keys** 上显示提醒标记。
+
+命令行密钥管理与证书说明详见 [身份验证](/zh-cn/guides/authentication/)。
+
+## 安全检查
+
+打开 **Security check**（<kbd>5</kbd>）可在桌面端直接运行与 `bssh audit` 等效的安全审计。它会检查当前配置与 `~/.ssh/` 目录中的私钥权限问题、证书过期风险、弱密钥算法以及不安全的 `strict_host_key_checking` 选项，并为每项问题列出可执行的修复建议。
+
+## 会话历史与回放
+
+打开 **History**（<kbd>7</kbd>）可查看当前环境下的全部历史 SSH 会话。
+
+![桌面应用 History 视图展示历史会话、筛选条件与录制状态](../../../../assets/screenshots/app-history.png)
+
+- 支持按主机名称、清单源或退出状态筛选会话。
+- 即使对应主机日后被删除或在清单同步中被移除，历史会话记录与录制文件依然会保留，列表行会回退显示已记录的 `user@host:port` 目标。
+- 点击带有录制图标的会话即可启动内置 asciicast 回放器，支持播放/暂停、时间轴拖动以及多倍速播放（1x、2x、4x）。
+
+保留策略与命令行检索说明详见 [会话历史与活动会话](/zh-cn/guides/sessions/) 和 [会话录制与回放](/zh-cn/guides/recording/)。
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="设置、外观与 AI 代理" description="主题、密度、AI 策略、MCP 安装器与软件更新。" href="/zh-cn/desktop/settings-and-ai/" />
+	<LinkCard title="身份验证" description="SSH 密钥、OpenSSH 证书、ssh-agent 与 Kerberos。" href="/zh-cn/guides/authentication/" />
+</CardGrid>

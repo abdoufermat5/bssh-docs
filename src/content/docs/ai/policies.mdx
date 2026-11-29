@@ -1,27 +1,44 @@
 ---
 title: Policies
-description: How a bssh AI policy decides allow, ask or deny for each agent call, its profiles and fields, and how to test it before an agent runs.
+description: How a bssh AI policy decides allow, ask or deny for each agent call, its four profiles, opt-in tunnels, fields and how to test a policy before an agent runs.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-A policy decides, for each call, **allow**, **ask** or **deny**. It is read by a parser and a fixed set of rules, never by a model, so the same call always gets the same answer and you can test it in advance.
+A policy decides, for each call, **allow**, **ask** or **deny**. It is evaluated by a shell parser and a fixed set of rules, never by a model, so the same call always gets the same answer and you can test it in advance.
 
-Policies live under `ai.policies` in your configuration file, by name. An agent uses `default` unless its MCP entry passes `--policy <name>`.
+Policies live under `ai.policies` in your configuration file by name, and can also be created or edited in the desktop app under **Settings → AI agents** (see [Settings and AI agents](/desktop/settings-and-ai/)). An agent uses `default` unless its MCP entry passes `--policy <name>`.
 
 ## Profiles
 
-Every policy starts from a profile:
+Every policy starts from one of four profiles:
 
-| Profile | Agents can | Budget |
+| Profile | Agents can | Default budgets |
 | --- | --- | --- |
-| `observe` | Read only. Every write is refused. | 30 calls per minute, no changes |
-| `operate` | Read, and propose changes that a person approves | 30 calls per minute, 10 changes per run, 2 h per run |
-| `oncall` | The same, for unattended Teams agents | 60 calls per minute, 20 changes per run, 4 h per run |
+| `observe` | Read only. Write and tunnel tools are hidden and refused. | 30 calls/min, 0 changes, 2 h TTL, 5 denials/min |
+| `operate` | Read, and propose changes or tunnels that a person approves. | 30 calls/min, 10 changes/run, 2 h TTL, 5 denials/min |
+| `oncall` | Same as `operate`, sized for unattended Teams agents. | 60 calls/min, 20 changes/run, 4 h TTL, 5 denials/min |
+| `yolo` | Autonomous reads, writes and opt-in tunnels without approval prompts. | 120 calls/min, 200 changes/run, 8 h TTL, 20 denials/min |
 
-With no `default` policy at all, bssh uses `observe` on every host you have saved: `list_hosts`, `host_info`, `observe`, `read_file`, `search_logs` and provably read-only `run_readonly` are allowed, and every tool that changes something is refused. To let an agent change hosts, write a policy with the `operate` profile and a scope, as in [A complete policy](#a-complete-policy) below.
+With no `default` policy at all, bssh uses `observe` on every host you have saved: read tools and provably read-only `run_readonly` calls are allowed, and every tool that changes state or opens a tunnel is refused. To let an agent change hosts, write a policy with `operate` (or another profile) and a scope.
 
 A policy you write yourself sees **no host** until you give it a scope.
+
+### Autonomous mode (`yolo`)
+
+`yolo` is designed for isolated labs, throwaway VMs and staging hosts where you want an agent to iterate without approval dialogs. It automatically allows reads outside `read_paths`, `run_readonly` and `run_many`, write tools (`propose_change`, `apply_change`, `edit_file`, `push_file`, `service`, `run`, `undo`) and `open_tunnel` (when `allow_tunnels` is `true`).
+
+`yolo` does **not** disable bssh's hard safety boundaries:
+
+- **Scope still applies**: out-of-scope hosts do not exist for the agent.
+- **Built-in and custom `deny` and `deny_paths` still block**: `/etc/shadow`, private keys, `.env`, `rm -rf /`, `mkfs *`, `dd of=/dev/**`, `shutdown` and `reboot` remain denied.
+- **Ambiguous globs or runtime paths still ask**: if a glob or variable could expand to a `deny_paths` entry, bssh will not allow it automatically.
+- **`write_paths`, `allow_tunnels` and `budgets` still apply**: tunnels remain off until you set `allow_tunnels: true`, and `request_access` always requires a human.
+- **Redaction and audit stay active**: secrets are still stripped from output and every action is recorded in the signed audit log.
+
+<Aside type="caution" title="Keep the kill switch within reach">
+Use `yolo` only with a narrow `scope` limited to disposable or non-production hosts. If an autonomous run goes off track, click **Stop all MCP** in the desktop app's **AI agents** view or run `bssh ai stop --all` in a terminal to end every active run immediately and tear down any open tunnels.
+</Aside>
 
 ## Scope and tags
 
@@ -35,7 +52,7 @@ A policy you write yourself sees **no host** until you give it a scope.
 - `scope.hosts` matches connection names, with `*` and `?` globs.
 - Both empty means the policy reaches no host; the agent sees an empty `list_hosts`, and `bssh ai policy show` and `bssh ai doctor` say so. bssh does not guess that you meant every host.
 
-Tags are only as trustworthy as the thing that sets them. A tag on a connection you added by hand counts. A tag from an inventory source (`bssh source list`: ssh config, AWS, GCP, Tailscale, a Teams vault) counts only when that source is listed in `ai.trusted_tag_sources`, because anyone who can edit the source can add the tag:
+Tags are only as trustworthy as the thing that sets them. A tag on a connection you added by hand counts. A tag from an [inventory source](/guides/inventory-sources/) (`bssh source list`: ssh config, AWS, GCP, Tailscale, a Teams vault) counts only when that source is listed in `ai.trusted_tag_sources`, because anyone who can edit the source can add the tag:
 
 ```json
 "ai": {
@@ -44,20 +61,22 @@ Tags are only as trustworthy as the thing that sets them. A tag on a connection 
 }
 ```
 
-Untrusted tags are still read, but only to make a decision stricter: `approval.two_person` and `approval.two_person_hosts` apply. They never widen `scope.tags` or allow `approval.in_client`. `bssh ai doctor` lists hosts whose tags come from an untrusted source, and `bssh ai mcp` prints the same warning to its log when a policy has a typo or an empty scope.
+Untrusted tags are still read, but only to make a decision stricter: `approval.two_person` applies. To make two-person approval stick even if tags change in an external source, match connection names with `approval.two_person_hosts`. Untrusted tags never widen `scope.tags` or allow `approval.in_client`. `bssh ai doctor` lists hosts whose tags come from an untrusted source, and `bssh ai mcp` logs a warning when a policy has a typo or an empty scope.
 
 ## A complete policy
 
-The shortest way is the CLI, which sets the profile and the scope and leaves everything else at its defaults:
+The shortest way from the CLI sets the profile and scope and leaves everything else at its defaults:
 
 ```sh
 bssh ai policy set default --profile operate --all-hosts    # every host
 bssh ai policy set default --profile operate --tag staging --host web-1
 ```
 
-It refuses a scope that would reach no host, saves through the same path as every other config change, and prints the policy it wrote; restart the agent to apply it. Add approval rules, paths and budgets by editing the file when you need them.
+It refuses a scope that would reach no host, saves through the same path as every other config change, and prints the policy it wrote; restart the agent to apply it. For full CRUD over every field — including `allow_tunnels`, paths, deny rules, budgets and MCP client installation — open **Settings → AI agents** in the desktop app:
 
-By hand, the same policy looks like this:
+![Settings — AI agents panel in the desktop app showing policy editor, profiles, tunnel toggle and MCP client installers](../../../assets/screenshots/app-settings-ai.png)
+
+By hand, the same policy in `config.json` looks like this:
 
 ```json
 "ai": {
@@ -68,13 +87,15 @@ By hand, the same policy looks like this:
       "approval": {
         "default": "out-of-band",
         "in_client": ["staging"],
-        "two_person": ["prod-db"]
+        "two_person": ["prod-db"],
+        "two_person_hosts": ["db-prod-*"]
       },
       "read_paths": ["/var/log/**", "/etc/**", "/srv/**"],
       "deny_paths": ["/srv/app/secrets/**"],
       "write_paths": ["/etc/nginx/**", "/etc/systemd/system/**"],
       "deny": ["systemctl stop sshd", "docker system prune *"],
-      "budgets": { "calls_per_min": 30, "changes_per_run": 10, "run_ttl": "2h", "max_denials_per_min": 5 }
+      "budgets": { "calls_per_min": 30, "changes_per_run": 10, "run_ttl": "2h", "max_denials_per_min": 5 },
+      "allow_tunnels": false
     }
   },
   "approval_timeout_secs": 300
@@ -83,24 +104,26 @@ By hand, the same policy looks like this:
 
 | Field | Meaning |
 | --- | --- |
+| `profile` | Base profile: `observe`, `operate`, `oncall` or `yolo`. |
 | `scope.tags`, `scope.hosts` | Hosts the agent can see, `"*"` for all of them. Anything else doesn't exist for it: `list_hosts` leaves it out and calls naming it fail like an unknown host. |
 | `approval.default` | Who approves a change: `out-of-band` (desktop app, `bssh ai watch`, `bssh ai approve`) unless a tag rule applies. |
-| `approval.in_client` | Tags where a low-risk change can be confirmed in the agent's own client. Off unless you list tags. |
-| `approval.two_person` | Tags where a change needs two different admins. Needs [bssh Teams](/ai/teams-agents/). |
-| `read_paths` | Where `read_file` may read without asking. Replaces the built-in list when set. |
-| `deny_paths` | Never read, never written, whatever the tool. |
-| `write_paths` | The only places `edit_file` may change. |
+| `approval.in_client` | Trusted tags where a low-risk change can be confirmed in the agent's own client. Off unless you list tags. |
+| `approval.two_person`, `approval.two_person_hosts` | Tags or host-name globs where a change needs two different admins. Needs [bssh Teams](/ai/teams-agents/). |
+| `read_paths` | Where `read_file` and `fetch_artifact` may read without asking. Replaces the built-in list when set. |
+| `deny_paths` | Never read, fetched, edited or passed as arguments, whatever the tool. |
+| `write_paths` | The only remote paths `edit_file` and `push_file` may modify. |
 | `deny` | Commands refused outright, without asking anyone. |
-| `budgets` | Calls per minute, changes per run, run lifetime, and how many denials in a minute end the run. |
+| `budgets` | Calls per minute, changes per run, run lifetime, and denials per minute before the circuit breaker pauses the run. |
+| `allow_tunnels` | Boolean (`false` by default). Opt-in required for `open_tunnel` and `close_tunnel`. |
 | `approval_timeout_secs` | A request nobody answers is refused after this many seconds. Default 300. |
 
 Field names are exactly as written here: `in_client`, not `in-client`. A field bssh does not know is ignored by the config reader, so `bssh ai policy show` and `bssh ai doctor` list unknown fields as warnings rather than silently dropping them.
 
 ### What you can't switch off
 
-`deny_paths` and `deny` always include bssh's built-in entries; your lists add to them. The built-ins cover `/etc/shadow`, `/etc/sudoers.d`, private keys (`*.key`, `*.pem`, `id_rsa*`, `id_ed25519*`), `~/.ssh`, `.env` files and AWS credentials, and commands such as `rm -rf /`, `mkfs *`, `dd of=/dev/**`, `iptables -F`, `shutdown` and `reboot`.
+`deny_paths` and `deny` always include bssh's built-in entries; your lists add to them. The built-ins cover `/etc/shadow`, `/etc/sudoers`, `/etc/sudoers.d/**`, `/etc/ssl/private/**`, `/etc/wireguard/**`, `/root/**`, `/proc/*/environ`, `/proc/*/mem`, private keys (`*.key`, `*.pem`, `id_rsa*`, `id_ed25519*`, `/etc/ssh/ssh_host_*_key`), `**/.ssh/**`, `.env`, `.netrc`, `.pgpass`, `.my.cnf`, AWS, Docker, Git and Kubernetes credential files, and commands such as `rm -rf /`, `rm -rf /*`, `mkfs *`, `dd of=/dev/**`, `iptables -F`, `shutdown *`, `reboot`, `halt` and `poweroff`.
 
-`bssh ai policy show <name>` prints a policy with all of this filled in.
+`bssh ai policy show <name>` prints a policy with all built-ins merged in.
 
 ## How a command is judged
 
@@ -109,11 +132,11 @@ bssh parses each shell command the way a shell would, then judges every command 
 - `&&`, `||`, `;`, pipes, subshells, `$(…)`, redirections and here-documents are all taken apart;
 - wrappers are opened: `sudo`, `env`, `timeout`, `nice`, `xargs`, `find -exec`, `sh -c '…'` and `bash -lc '…'`;
 - each command is tagged from a rule table: `read`, `write`, `service-change`, `destructive`, `privilege`, `network`, `exfil-risk`;
-- anything bssh can't fully understand is tagged `unknown`: `eval`, a script piped into a shell, an unknown program, a command too long to parse.
+- anything bssh can't fully understand is tagged `unknown`: `eval`, a script piped into a shell, an unknown program, deeply nested expressions, brace-expansion bombs or a command too long to parse.
 
 The strictest answer wins. One destructive command at the end of a long pipeline makes the whole call destructive. `unknown` is never treated as read-only.
 
-In a deny rule, `*` and `?` stay within one directory and `**` crosses directories, as in shell paths: `rm -rf /*` refuses `/` and top-level directories such as `/var`, while `rm -rf /var/www/cache` goes through the normal decision and asks. A lone `*` matches any argument.
+In a deny rule, `*` and `?` stay within one directory and `**` crosses directories, as in shell paths: `rm -rf /*` refuses `/` and top-level directories such as `/var`, while `rm -rf /var/www/cache` goes through the normal decision and asks. A lone `*` matches any argument. Glob matching uses polynomial-time dynamic programming so adversarial patterns with many wildcards cannot trigger exponential backtracking.
 
 Deny rules match on the parsed command, not the text, so quoting, `/bin/rm`, `sudo` or a different flag order don't get around them:
 
@@ -152,4 +175,6 @@ Pass `--host` to `explain` and `policy test`. A decision depends on the host's t
 
 ## Budgets and the circuit breaker
 
-Budgets bound a run even when every call is allowed. When an agent goes past its calls per minute, its changes per run or its run lifetime, further calls are refused with the reason. A burst of denials, or repeated attempts at hosts outside its scope, ends the run at once: that is what an agent being steered by injected text tends to look like.
+Budgets bound a run even when every call is allowed. When an agent goes past its calls per minute, its changes per run or its run lifetime, further calls are refused with the reason.
+
+A burst of policy denials (`max_denials_per_min`), or repeated probes at hosts outside scope, trips the circuit breaker and **pauses** the run instead of terminating it. Any ephemeral tunnels opened during the run are torn down immediately, and further tool calls are refused until you inspect what happened and clear the pause with `bssh ai resume <run>` or **Resume** in the desktop app. See [Approvals](/ai/approvals/#follow-pause-and-stop-a-run).

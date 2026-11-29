@@ -1,48 +1,65 @@
 ---
 title: 什么是 Bayesian SSH？
-description: 一款以键盘为先的 SSH 管理器，支持命令行与桌面应用，让 AI 智能体在你的策略和审批下操作服务器，并提供可选的端到端加密团队共享。
+description: 键盘优先的 SSH 命令行、Operator Console 与 AI 治理层，支持云传输、托管隧道和端到端加密团队共享。
 ---
 
 import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import SurfaceBadge from '../../../../components/SurfaceBadge.astro';
 
-Bayesian SSH 将你的所有 SSH 主机集中管理，只需敲击几次键盘即可连接到正确的主机。它既可以作为命令行工具 `bssh` 运行，也提供了桌面应用。两者共用同一个本地数据库。
+<SurfaceBadge items={['CLI', 'Desktop', 'MCP', 'Teams']} />
+
+Bayesian SSH 将你的 SSH 主机统一保存在本地数据库中，只需几次按键即可连上目标主机。它提供命令行客户端（`bssh`）、原生桌面端 Operator Console（`bayesian-ssh-desktop`）、面向编程代理的本地 MCP 服务器（`bssh ai`），以及可选的端到端加密团队同步功能（`bssh teams`）。
 
 ```sh
 bssh connect prod
 ```
 
-你无需输入完整的精确名称。`bssh` 会匹配名称、别名、标签和主机名，并自动忽略连字符等分隔符（例如 `webprod` 能匹配到 `web-prod-server`），然后根据你对每台主机的使用频率和最近使用时间对结果进行排序。你真正想要连接的主机通常排在第一位。
+你不需要输入完整准确的主机名。`bssh` 会匹配名称、别名、标签和主机名，忽略分隔符（输入 `webprod` 可匹配 `web-prod-server`），并结合使用频率、近期使用记录与当前工作目录上下文对候选结果排序。
 
-## 核心功能
+## 四大入口，共用同一本地数据库
 
-- **让 AI 智能体操作服务器**：无需交出密钥，读取在只读隔离环境中执行，变更等待你的审批，每次调用都有记录。
-- **保存连接**：记录用户名、端口、密钥、跳板机、Kerberos 设置和标签。
-- **快速查找主机**：通过模糊匹配和根据历史记录不断学习的排序算法快速定位。
-- **路由处理**：支持默认或针对单台主机的跳板机、交互式堡垒机以及 Kerberos 票据。
-- **超越传统终端**：跨多台主机批量执行命令、传输文件、开启隧道以及 SOCKS 代理。
-- **记录会话**：会话历史、使用统计，以及可选的可回放和搜索的会话录制。
-- **导入已有配置**：导入你的 `~/.ssh/config`，并支持清单源自动保持主机列表同步。
+### 命令行（`bssh`）
+
+在终端中使用 `bssh` 完成日常连接与自动化操作：
+
+- **模糊搜索与贝叶斯排序**：快速建立连接，用 `bssh why` 查看排序依据，并启用按贝叶斯顺序返回候选的动态 shell 补全。
+- **直连、跳板机与云传输**：支持直连、多级跳板机、交互式堡垒机、Kerberos 票据，以及 `ssm://`、`iap://`、`cloudflared://` 和 `az-bastion://` 云传输。
+- **超越交互式 shell**：在多台主机上并行执行命令（`bssh exec`）、传输文件、运行带参数的代码片段与运维手册、管理托管隧道或 SOCKS 代理，以及回放录制的会话。
+- **兼容 OpenSSH**：导入 `~/.ssh/config`，查看 OpenSSH 用户证书，并通过云端或文件清单源保持主机列表同步。
+
+### Operator Console（`bssh desktop`）
+
+桌面应用与命令行共用同一个本地 SQLite 数据库，适合同时管理多台活跃主机：
+
+- **终端与工作区**：使用标签页组与分屏整理会话，保存并重新打开命名工作区，通过命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）快速切换主机。
+- **文件、隧道与代码片段**：通过 SFTP 浏览远程目录，监控托管隧道状态，检查 SSH 密钥与用户证书，在同一窗口中运行代码片段。
+- **AI 监督**：实时观察代理调用，在审批对话框中核对精确 diff，并随时接管或交还终端会话。
+
+参见 [Operator Console 指南](/zh-cn/desktop/console/)。
+
+### bssh AI
+
+bssh AI 通过本地 MCP 服务器将 Claude Code、Codex、Cursor、VS Code 等 MCP 客户端接入你的服务器，共暴露 22 个工具。代理始终不会持有你的 SSH 密钥。只读调用在只读隔离环境中运行，写操作携带精确命令和 diff 等待人工审批，终端接管允许你随时切入活跃会话。每次调用都会写入带签名、哈希链保护的日志。
+
+bssh AI 包含在免费客户端中。参见 [bssh AI](/zh-cn/ai/overview/)、[工具与终端接管](/zh-cn/ai/tools-and-handoff/)以及[安全模型](/zh-cn/ai/security/)。
+
+### bssh Teams
+
+bssh Teams 为团队提供端到端加密的主机保险库与共享代理策略。连接信息会在同步前于本地设备加密，同步服务器始终无法读取主机名、用户名或备注。每次连接共享主机都会写入签名审计日志。3 个席位以内的团队可免费使用。参见 [bssh Teams](/zh-cn/teams/overview/)。
 
 ## 本地优先
 
-所有数据均保存在你的本地计算机上。Bayesian SSH 绝不会作为中间人介入你与服务器之间：连接直接从你的计算机发往目标主机，与原生 `ssh` 完全一致。
-
-## bssh AI
-
-bssh AI 通过本地 MCP 服务器把 Claude Code、Codex、Cursor 等编程智能体连接到你的主机。智能体从不持有密钥，也不会打开 shell。由 shell 解析器和你的策略决定它能执行什么，任何会改动主机的操作都要等人审批，每次调用都写入签名的哈希链日志。它包含在免费产品中。参见 [bssh AI](/zh-cn/ai/overview/) 及其[安全模型](/zh-cn/ai/security/)。
-
-## bssh Teams
-
-bssh Teams 是面向团队共享连接的付费方案。共享的连接在设备端完成加密后再进行同步，因此同步服务器永远无法获取主机名、用户名或备注。每次对共享主机的连接都会记录在带有签名的审计日志中。支持最多 3 个席位的团队免费使用。
+你的主机清单、历史记录、代码片段、工作区和会话录制全部保存在本地机器上。Bayesian SSH 不会在你与服务器之间设置任何中转节点：所有连接均从本机直连目标主机，或经由你配置的跳板机与云传输路由。
 
 <Aside type="tip">
-`bssh` 是 `bayesian-ssh` 命令的简写。两者均已安装且功能完全一致；本文档统一使用 `bssh`。
+`bssh` 是 `bayesian-ssh` 命令的简短别名。两者同时安装且行为完全一致；本文档统一使用 `bssh`。
 </Aside>
 
 ## 下一步
 
 <CardGrid>
-	<LinkCard title="安装" description="单行安装脚本、Linux 软件包、Snap 或源码编译。" href="/zh-cn/start/installation/" />
-	<LinkCard title="快速开始" description="保存一台主机并连接。" href="/zh-cn/start/quick-start/" />
-	<LinkCard title="连接 AI 智能体" description="两分钟内接入 Claude Code、Codex、Cursor 或 VS Code。" href="/zh-cn/ai/quick-start/" />
+	<LinkCard title="安装" description="一键安装脚本、Linux 软件包、Snap 或从源码构建。" href="/zh-cn/start/installation/" />
+	<LinkCard title="快速开始" description="保存一台主机、建立连接并打开 Operator Console。" href="/zh-cn/start/quick-start/" />
+	<LinkCard title="Operator Console" description="工作区、分屏终端、SFTP 与实时 AI 监督。" href="/zh-cn/desktop/console/" />
+	<LinkCard title="连接 AI 代理" description="两分钟内接入 Claude Code、Codex、Cursor 或 VS Code。" href="/zh-cn/ai/quick-start/" />
 </CardGrid>

@@ -1,0 +1,349 @@
+---
+title: Comandos de Teams y organizaciones
+description: Todos los subcomandos de bssh teams y bssh org para bóvedas de equipo cifradas de extremo a extremo, miembros, dispositivos, registros de auditoría, agentes desatendidos y facturación.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+`bssh teams` y `bssh org` gestionan bóvedas de equipo cifradas de extremo a extremo, identidades de dispositivos, registros de auditoría firmados, identidades de agentes de IA desatendidos, organizaciones y facturación. Todos los comandos aceptan la opción global `--env <ENV_NAME>`.
+
+Las claves de tu dispositivo están protegidas por una frase de contraseña, solicitada de forma interactiva o leída desde `BSSH_TEAMS_PASSPHRASE` para scripts. Para guías paso a paso, empieza con [Descripción general de Teams](/es/teams/overview/). Para los comandos principales y los comandos de IA, consulta [Referencia de comandos](/es/reference/cli/) y [Comandos de bssh AI](/es/reference/cli-ai/).
+
+## Teams
+
+Comparte conexiones con tu equipo mediante una bóveda cifrada de extremo a extremo. El servidor de sincronización solo almacena texto cifrado. Las conexiones del equipo aparecen en `bssh list` y `bssh connect` como cualquier otro host, y conectarte a una registra un evento firmado en el registro de auditoría del equipo en la siguiente sincronización.
+
+### bssh teams
+
+```text
+Usage: bssh teams [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `init` | Configurar esta máquina: crear tu cuenta y las claves de este dispositivo (verifica el correo cuando es necesario). |
+| `whoami` | Mostrar la cuenta, el ID de dispositivo y la huella de esta máquina. |
+| `create` | Crear un equipo; pasas a ser su administrador. |
+| `list` | Listar los equipos en esta máquina. |
+| `invite` | Invitar a alguien por correo electrónico (administrador). |
+| `uninvite` | Revocar una invitación pendiente (administrador): su token deja de funcionar y su puesto queda libre de nuevo. |
+| `join` | Unirse a un equipo con un token de invitación y la huella del dispositivo del administrador. |
+| `grant` | Conceder la clave del equipo a un dispositivo en espera (administrador); lista los dispositivos en espera sin `--fingerprint`. |
+| `sync` | Sincronizar un equipo, o todos los equipos. |
+| `share` | Compartir una conexión guardada con un equipo, o subir cambios a una conexión de equipo. |
+| `unshare` | Eliminar una conexión de equipo para todos en el equipo. |
+| `members` | Listar los miembros de un equipo, sus dispositivos y las invitaciones pendientes. |
+| `billing` | Mostrar el plan y los puestos de la organización de un equipo; suscribirse o gestionar la suscripción (propietario). |
+| `remove` | Quitar a un miembro y rotar la clave del equipo (administrador). |
+| `audit` | Mostrar y verificar todo el registro de auditoría del equipo (administrador). |
+| `device` | Revocar un dispositivo de tu cuenta o de un miembro del equipo (administrador). |
+| `agent` | Gestionar identidades de agentes de IA desatendidos y sus solicitudes de aprobación (administrador). |
+
+### bssh teams init
+
+Configura esta máquina: crea tu cuenta y las claves de este dispositivo.
+
+```text
+Usage: bssh teams init [OPTIONS] --server <URL> --email <EMAIL>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `--server <URL>` | URL del servidor de sincronización (`https`; `http` solo se acepta para localhost). |
+| `--email <EMAIL>` | Tu dirección de correo electrónico (las invitaciones se envían a ella). |
+| `--device-name <NAME>` | Nombre para este dispositivo, mostrado a los administradores del equipo (por defecto: nombre de host). |
+| `--invite <TOKEN>` | Token de invitación de tu administrador (obligatorio en servidores solo por invitación). |
+| `--email-code <CODE>` | Código de verificación enviado por correo por el servidor cuando la verificación de correo está activa. |
+
+### bssh teams whoami
+
+Muestra la cuenta, el ID de dispositivo y la huella `SHA256:...` de esta máquina.
+
+```text
+Usage: bssh teams whoami [OPTIONS]
+```
+
+### bssh teams create
+
+Crea un equipo; pasas a ser su administrador.
+
+```text
+Usage: bssh teams create [OPTIONS] <NAME>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre del equipo, usado también como su nombre de fuente en `bssh list`. |
+| `--org <ORG>` | Organización en la que crearlo: un prefijo de ID o uno de los nombres de sus equipos (por defecto: la organización más antigua que posees, o una nueva). |
+
+### bssh teams list
+
+Lista los equipos en esta máquina.
+
+```text
+Usage: bssh teams list [OPTIONS]
+```
+
+### bssh teams invite
+
+Invita a alguien por correo electrónico (administrador). El servidor envía el token por correo cuando está configurado para hacerlo e imprime el mensaje de invitación.
+
+```text
+Usage: bssh teams invite [OPTIONS] <TEAM> <EMAIL>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+| `<EMAIL>` | Dirección de correo electrónico de la persona a invitar. |
+| `--admin` | Hacerla administradora en lugar de miembro normal. |
+
+### bssh teams uninvite
+
+Revoca una invitación pendiente (administrador): su token deja de funcionar y su puesto queda libre de nuevo.
+
+```text
+Usage: bssh teams uninvite [OPTIONS] <TEAM> <EMAIL>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+| `<EMAIL>` | Dirección de correo electrónico a la que se envió la invitación. |
+
+### bssh teams join
+
+Únete a un equipo con un token de invitación y la huella del dispositivo del administrador.
+
+```text
+Usage: bssh teams join [OPTIONS] --fingerprint <SHA256:...> [TOKEN]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `[TOKEN]` | Token de invitación de un solo uso (obligatorio salvo que se pase `--team`). |
+| `--team <TEAM_ID>` | Terminar una unión cuya comprobación de huella falló, mediante el UUID del equipo. |
+| `--fingerprint <SHA256:...>` | La huella del administrador, recibida por otro canal junto con la invitación. |
+
+### bssh teams grant
+
+Entrega la clave del equipo a un dispositivo en espera (administrador). Sin `--fingerprint`, lista los dispositivos que esperan la clave.
+
+```text
+Usage: bssh teams grant [OPTIONS] <TEAM>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+| `--fingerprint <SHA256:...>` | Huella que el miembro te envió después de unirse. |
+
+### bssh teams sync
+
+Descarga actualizaciones de la bóveda, sube las ediciones y eventos de auditoría en cola y ejecuta cualquier rotación pendiente de la clave del equipo.
+
+```text
+Usage: bssh teams sync [OPTIONS] [TEAM]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `[TEAM]` | Equipo a sincronizar (por defecto: todos los equipos en esta máquina). |
+
+### bssh teams share
+
+Comparte una conexión guardada con un equipo o sube tus cambios locales a una conexión de equipo existente.
+
+```text
+Usage: bssh teams share [OPTIONS] --team <TEAM> <CONNECTION>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<CONNECTION>` | Nombre de conexión o alias. |
+| `--team <TEAM>` | Equipo con el que compartir la conexión. |
+
+### bssh teams unshare
+
+Elimina una conexión de equipo para todos en el equipo.
+
+```text
+Usage: bssh teams unshare [OPTIONS] <CONNECTION>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<CONNECTION>` | Nombre de conexión o alias. |
+
+### bssh teams members
+
+Lista los miembros de un equipo y sus dispositivos. Cada dispositivo muestra su nombre, huella y UUID completo (para `bssh teams device revoke`); los dispositivos revocados permanecen listados, marcados como `revoked <date>`.
+
+```text
+Usage: bssh teams members [OPTIONS] <TEAM>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+
+### bssh teams billing
+
+Muestra el plan y los puestos de la organización de un equipo, o abre la página de pago / portal de facturación como propietario de la organización. Consulta [`bssh org billing`](#bssh-org-billing).
+
+```text
+Usage: bssh teams billing [OPTIONS] <TEAM>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+| `--checkout` | Abrir una página de pago para suscribir la organización del equipo (propietario). |
+| `--seats <SEATS>` | Puestos a contratar (requiere `--checkout`; por defecto: puestos en uso, al menos uno por encima del plan gratuito). |
+| `--yearly` | Pagar anualmente en lugar de mensualmente (requiere `--checkout`). |
+| `--manage` | Abrir el portal de facturación para tarjeta, facturas, puestos y cancelación (propietario). |
+
+### bssh teams remove
+
+Quita a un miembro y rota la clave del equipo (administrador).
+
+```text
+Usage: bssh teams remove [OPTIONS] <TEAM> <EMAIL>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+| `<EMAIL>` | Dirección de correo electrónico del miembro a quitar. |
+
+### bssh teams audit
+
+Muestra y verifica el registro de auditoría del equipo (administrador). Lee el registro página por página y verifica cada firma y cadena de hashes por dispositivo desde el inicio. Devuelve un código distinto de cero si algo falla en la verificación.
+
+```text
+Usage: bssh teams audit [OPTIONS] <TEAM>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TEAM>` | Nombre del equipo. |
+| `--host <CONNECTION>` | Mostrar solo eventos de esta conexión de equipo. |
+| `--member <EMAIL>` | Mostrar solo eventos de este miembro. |
+| `--since <DATE>` | Mostrar solo eventos recibidos desde esta fecha (`YYYY-MM-DD` o RFC 3339). |
+| `--limit <N>` | Número de eventos coincidentes más recientes a mostrar (por defecto: `100`). La verificación siempre abarca todo el registro. |
+| `--all` | Mostrar todos los eventos coincidentes en lugar de los más recientes (entra en conflicto con `--limit`). |
+
+### bssh teams device
+
+Revoca un dispositivo de tu propia cuenta, o de cualquier miembro en un equipo donde eres administrador.
+
+```text
+Usage: bssh teams device [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `revoke <DEVICE_ID>` | Revocar permanentemente un dispositivo por su UUID completo, invalidando sus tokens de inmediato y programando la rotación de clave en todos los equipos a los que pertenece su cuenta. |
+
+#### bssh teams device revoke
+
+```text
+Usage: bssh teams device revoke [OPTIONS] <DEVICE_ID>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<DEVICE_ID>` | UUID completo del dispositivo (mostrado por `bssh teams whoami` y `bssh teams members <TEAM>`). |
+
+Ejecuta `bssh teams sync` como administrador después para publicar la clave del equipo rotada. Consulta [Revocar un dispositivo](/es/teams/members/#revocar-un-dispositivo).
+
+### bssh teams agent
+
+Gestiona identidades de agentes de IA desatendidos para un equipo (administrador). Los agentes se ejecutan mediante `bssh ai serve`. Consulta [Agentes Teams](/es/ai/teams-agents/).
+
+```text
+Usage: bssh teams agent [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `add <TEAM> <NAME> [--policy <NAME>]` | Crear un agente (claves de dispositivo propias, un puesto, política firmada de `ai.policies`, por defecto `default`) y escribir su archivo de credenciales. |
+| `list <TEAM>` | Listar los agentes del equipo. |
+| `remove <TEAM> <NAME>` | Eliminar un agente, liberar su puesto y rotar la clave del equipo. |
+| `policy <TEAM> <NAME> [--policy <NAME>]` | Volver a firmar la política de un agente desde `config.json` (por defecto: `default`). |
+| `pending <TEAM>` | Listar solicitudes de aprobación pendientes de los agentes del equipo. |
+| `approve <TEAM> <REQUEST> [--reason <REASON>]` | Aprobar una solicitud pendiente (basta un prefijo de ID único). |
+| `deny <TEAM> <REQUEST> [--reason <REASON>]` | Denegar una solicitud pendiente. |
+
+## Organizaciones
+
+Una organización es propietaria de equipos y, en servidores con facturación, de su suscripción y puestos. Los puestos se cuentan por organización: alguien que está en varios de sus equipos ocupa un puesto, y una invitación pendiente reserva uno. Consulta [Organizaciones](/es/teams/organizations/).
+
+### bssh org
+
+```text
+Usage: bssh org [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `list` | Listar las organizaciones que puedes ver. |
+| `show [ORG]` | Mostrar los propietarios, equipos y puestos de una organización. |
+| `create` | Crear una organización vacía (una es gratuita por cuenta). |
+| `owners` | Añadir o quitar propietarios de la organización (propietario). |
+| `billing [ORG]` | Mostrar plan y puestos, o abrir la página de pago / portal de facturación (propietario). |
+
+### bssh org list
+
+```text
+Usage: bssh org list [OPTIONS]
+```
+
+### bssh org show
+
+```text
+Usage: bssh org show [OPTIONS] [ORG]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `[ORG]` | Prefijo de ID de la organización o uno de los nombres de sus equipos (por defecto: tu única organización). |
+
+### bssh org create
+
+```text
+Usage: bssh org create [OPTIONS]
+```
+
+### bssh org owners
+
+```text
+Usage: bssh org owners [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `add <ORG> <EMAIL>` | Hacer propietario a un miembro de uno de los equipos de la organización (propietario). |
+| `remove <ORG> <EMAIL>` | Quitar a un propietario (propietario; el último propietario no se puede quitar). |
+
+### bssh org billing
+
+```text
+Usage: bssh org billing [OPTIONS] [ORG]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `[ORG]` | Prefijo de ID de la organización o uno de los nombres de sus equipos (por defecto: tu única organización). |
+| `--checkout` | Abrir una página de pago para suscribir la organización (propietario). |
+| `--seats <SEATS>` | Puestos a contratar (requiere `--checkout`; por defecto: puestos en uso, al menos uno por encima del plan gratuito). |
+| `--yearly` | Pagar anualmente en lugar de mensualmente (requiere `--checkout`). |
+| `--manage` | Abrir el portal de facturación: tarjeta, facturas, puestos y cancelación (propietario). |
+
+## Siguientes pasos
+
+<CardGrid>
+	<LinkCard title="Referencia de comandos principales" description="Conexiones, exec, transferencias, fragmentos, túneles y diagnóstico." href="/es/reference/cli/" />
+	<LinkCard title="Comandos de bssh AI" description="Servidor MCP, políticas, aprobaciones, registros de auditoría y pasarelas." href="/es/reference/cli-ai/" />
+	<LinkCard title="Seguridad de Teams" description="Perímetro de confianza de conocimiento cero, criptografía y reglas de recuperación." href="/es/teams/security/" />
+</CardGrid>

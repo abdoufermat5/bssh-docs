@@ -1,0 +1,106 @@
+---
+title: Herramientas y traspaso
+description: Las 22 herramientas MCP expuestas por bssh AI, incluidas transferencias de archivos, snippets guardados, túneles locales opcionales y traspaso al operador en la Console de escritorio.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+
+`bssh ai mcp` publica 22 herramientas por MCP, agrupadas en cuatro categorías: lectura y observación de hosts, modificación de hosts, apertura de túneles efímeros locales, y coordinación de traspaso y aprobaciones. Bajo el perfil `observe`, las herramientas de escritura y túneles se ocultan de la lista para que el agente no pierda turnos intentándolas.
+
+## Herramientas de lectura y observación
+
+Las herramientas de lectura inspeccionan tu inventario y recogen pruebas de los hosts dentro del alcance. La salida del servidor se devuelve marcada como datos no confiables y se censuran los secretos antes de que el modelo la vea.
+
+| Herramienta | Qué hace | Comportamiento de la política |
+| --- | --- | --- |
+| `list_hosts` | Lista los hosts guardados dentro del alcance de la política (nombre, dirección, etiquetas). Los hosts fuera de alcance se omiten. | Siempre permitida |
+| `host_info` | Devuelve etiquetas, kernel, tiempo activo y estado de protección de un host (jaula, certificados, `bssh-agent`). | Siempre permitida en alcance |
+| `observe` | Recoge datos estructurados sin comandos de shell: `services`, `failed_units`, `disk`, `memory`, `ports`, `processes`, `containers`, `packages`. | Siempre permitida en alcance |
+| `read_file` | Lee un archivo de texto remoto con límite de tamaño y rango de bytes opcional. | Permitida dentro de `read_paths`; pregunta fuera; deniega `deny_paths` |
+| `search_logs` | Busca en el diario de una unidad systemd o en un archivo de registro remoto, filtrado en el host. | Siempre permitida en alcance; deniega `deny_paths` |
+| `run_readonly` | Ejecuta un comando de shell de solo lectura en un host, dentro de la jaula de solo lectura cuando el host tiene una. | Permitida si es demostrablemente de solo lectura o en jaula como `bssh-agent`; pregunta en otro caso |
+| `run_many` | Ejecuta un comando de solo lectura en paralelo en todos los hosts dentro de alcance con una etiqueta. | Igual que `run_readonly`, evaluado por host |
+| `list_snippets` | Lista [snippets](/es/guides/snippets/) y runbooks guardados en solo lectura (filtro opcional por etiqueta o búsqueda). Los secretos en el cuerpo se censuran. | Siempre permitida |
+| `fetch_artifact` | Descarga un archivo remoto al directorio local de artefactos de la ejecución para inspeccionarlo. | Aplica `read_paths` y `deny_paths` |
+
+`fetch_artifact` impone un límite estricto de **25 MiB** en streaming, resuelve los enlaces simbólicos remotos antes de comprobar `read_paths` y `deny_paths`, y devuelve la ruta local del artefacto, el tamaño en bytes y el resumen SHA-256.
+
+## Herramientas de escritura y cambio
+
+Las herramientas de escritura modifican el estado remoto. Todas quedan ocultas en `observe`, requieren aprobación humana en `operate` y `oncall`, y consumen el presupuesto `changes_per_run` de la ejecución.
+
+| Herramienta | Qué hace | Mecanismo de seguridad |
+| --- | --- | --- |
+| `propose_change` | Envía un plan de cambios estructurado (`steps`, `verify`, `rollback`) para una única aprobación. | La política revisa cada paso primero; la aprobación firma el hash SHA-256 del plan |
+| `apply_change` | Ejecuta un plan aprobado en orden, se detiene al primer fallo y corre los pasos `verify`. | Rechaza cualquier plan cuyo hash haya cambiado; en planes multihost ejecuta el primer host como canario |
+| `edit_file` | Aplica un diff unificado a un archivo de texto remoto. | Quien aprueba ve el diff exacto; aplica `write_paths` y `deny_paths`; respalda el original en remoto y local |
+| `push_file` | Sube un archivo local a un host remoto (límite estricto de 25 MiB). | Rechaza rutas locales sensibles; aplica `write_paths` y `deny_paths` en remoto; respalda el destino existente para deshacer |
+| `service` | Ejecuta `start`, `stop`, `restart` o `reload` en una unidad systemd y comprueba que quede activa. | Requiere aprobación; usa un certificado de comando forzado cuando la CA local está configurada |
+| `run` | Ejecuta un comando arbitrario fuera de la jaula. Último recurso cuando no encaja un plan de cambios. | Analizado, etiquetado y comprobado contra `deny` y `deny_paths`; requiere aprobación |
+| `undo` | Restaura los archivos respaldados de un cambio anterior y ejecuta los pasos `rollback` del plan. | Requiere aprobación como cualquier otro cambio |
+
+## Túneles efímeros
+
+Dos herramientas permiten a un agente alcanzar un servicio enlazado solo a loopback en un host remoto (como un endpoint de salud local, un puerto de métricas o un socket de administración de base de datos) sin exponerlo a la red:
+
+| Herramienta | Qué hace |
+| --- | --- |
+| `open_tunnel` | Abre un reenvío de puertos local efímero limitado a loopback (`127.0.0.1:0`) a través de un host SSH en alcance y devuelve el puerto local asignado y el `tunnel_id`. |
+| `close_tunnel` | Cierra un túnel activo abierto durante la ejecución actual mediante su `tunnel_id`. |
+
+Los túneles están **desactivados por defecto** en los cuatro perfiles, incluido `yolo`. Para permitirlos, actívalos de forma explícita en la política (`"allow_tunnels": true` en `config.json` o en **Settings → AI agents**). Incluso si está activado en una política `observe`, `observe` sigue rechazando túneles.
+
+Cada túnel de agente tiene límites estrictos:
+
+- se enlaza exclusivamente a `127.0.0.1` en un puerto efímero asignado por el sistema (`127.0.0.1:0`);
+- requiere aprobación humana al abrirse (salvo en el perfil `yolo`);
+- tope de **4 túneles activos** por ejecución;
+- se cierra automáticamente cuando la ejecución se detiene, alcanza su `run_ttl` o se pausa al saltar el disyuntor.
+
+Para túneles persistentes y proxies SOCKS gestionados por el operador, consulta [Túneles y reenvío de puertos](/es/guides/tunnels/).
+
+## Traspaso al operador
+
+Algunas tareas pertenecen a un terminal humano: migraciones interactivas, peticiones de contraseña, depuración en varios pasos o cambios en producción que prefieres ejecutar tú mismo. En lugar de detenerse con un muro de texto, el agente puede llamar a `handoff_session`.
+
+`handoff_session` envía a la aplicación de escritorio un host, un resumen de lo encontrado por el agente, un directorio de trabajo opcional (`cwd`) y un `suggested_command` opcional:
+
+- bssh escribe un evento de traspaso firmado en el registro de auditoría de la ejecución;
+- si la aplicación de escritorio está conectada por IPC de IA, aparecen al instante una notificación y una tarjeta en **AI agents** bajo **Operator handoffs**;
+- hacer clic en **Take over in Console** abre una pestaña SSH interactiva hacia ese host en la [Console](/es/desktop/console/) de la aplicación de escritorio y pre-rellena `suggested_command` en el prompt sin ejecutarlo;
+- hacer clic en **Dismiss** descarta la tarjeta pendiente.
+
+<Aside type="note">
+`handoff_session` nunca ejecuta `suggested_command` de forma automática. Revisas el comando en tu propio terminal y pulsas <kbd>Enter</kbd> solo si decides ejecutarlo.
+</Aside>
+
+<DemoVideo
+	label="Demo: Claude Code abre un túnel local opcional para inspeccionar un servicio interno y luego llama a handoff_session para pasar el host y un comando sugerido al operador en la Console de la aplicación de escritorio bssh."
+	src="/demo/ai-claude-tunnels-handoff.mp4"
+	poster="/demo/ai-claude-tunnels-handoff.jpg"
+	frame="terminal"
+	title="Claude Code + bssh AI"
+	caption="Túnel local y traspaso al operador en una misma ejecución: open_tunnel reenvía un puerto interno a 127.0.0.1 y handoff_session envía el contexto a la Console."
+/>
+
+![Vista en directo AI agents en la aplicación de escritorio mostrando ejecuciones activas, cronología de llamadas y traspasos al operador pendientes](../../../../assets/screenshots/app-ai-live.png)
+
+## Herramientas de control y aprobación
+
+Tres herramientas permiten al agente conocer sus límites, pedir un alcance mayor y esperar limpiamente las decisiones humanas:
+
+| Herramienta | Qué hace |
+| --- | --- |
+| `status` | Devuelve el alcance de la ejecución, los presupuestos restantes, las aprobaciones pendientes, los permisos activos, los túneles abiertos y los cambios registrados. |
+| `request_access` | Pide a una persona ampliar temporalmente el alcance (más hosts o etiquetas) en lugar de fallar en silencio. Siempre requiere aprobación humana, incluso en `yolo`. |
+| `wait_approval` | Recoge el resultado de cualquier llamada que devolvió `{status: "pending"}`. Pasa el `request_id`; bloquea hasta 50 segundos y devuelve de nuevo `pending` si nadie ha decidido aún, o el resultado final una vez aprobado. |
+
+La acción aprobada se ejecuta **exactamente una vez**. El agente debe llamar a `wait_approval` repetidamente hasta obtener un resultado final en lugar de reenviar la llamada de escritura original.
+
+## Siguientes pasos
+
+- [Políticas](/es/ai/policies/): configurar `read_paths`, `write_paths`, `deny_paths`, `allow_tunnels` y perfiles.
+- [Aprobaciones](/es/ai/approvals/): cómo funcionan los planes de cambios, niveles y permisos temporales.
+- [Console](/es/desktop/console/): usar el terminal de escritorio tras asumir un traspaso.
+- [Referencia CLI de IA](/es/reference/cli-ai/): cada subcomando y opción de `bssh ai`.

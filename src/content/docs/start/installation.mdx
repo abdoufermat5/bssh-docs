@@ -1,22 +1,21 @@
 ---
 title: Installation
-description: Install Bayesian SSH using the one-line script, pre-built Linux packages, Snap, or from source.
+description: Install Bayesian SSH using the one-line script, package repositories, Linux packages, Snap, or from source, and enable dynamic shell completions.
 ---
 
 import { CardGrid, Code, LinkCard, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
 import { latestVersion } from '../../../lib/github.mjs';
+import InstallBar from '../../../components/InstallBar.astro';
 
-Bayesian SSH provides pre-built Linux packages and binaries for `x86_64` (amd64) and `aarch64` (arm64), an automated installer script, a Snap package, and source builds.
+Bayesian SSH provides pre-built Linux packages and binaries for `x86_64` (amd64) and `aarch64` (arm64), an automated installer script, signed APT/RPM repositories, a Snap package, and source builds.
 
 ## One-line installer
 
-The installer script downloads the latest pre-built release for your architecture, verifies its checksum, and installs `bayesian-ssh` and the `bssh` alias into `/usr/local/bin`.
+The installer script downloads the latest pre-built release for your architecture, verifies its checksum (and Sigstore signature when `cosign` is installed), and installs `bayesian-ssh` and the `bssh` alias into `/usr/local/bin`.
 
-```sh
-curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
-```
+<InstallBar />
 
-By default, the installer sets up both the CLI and the desktop app, creating an application menu entry and installing the desktop icon.
+By default, the installer sets up both the CLI and the desktop Operator Console, creating an application menu entry and installing the desktop icon.
 
 ### Installer options
 
@@ -33,7 +32,7 @@ Pass arguments to the script using `bash -s -- <flags>`:
 
 ### Desktop runtime dependencies
 
-The desktop app requires WebKitGTK 4.1. If you run the GUI on a minimal desktop installation, install the required runtime libraries:
+The desktop Operator Console requires WebKitGTK 4.1. On a minimal Linux desktop installation, install the required runtime libraries:
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -50,11 +49,11 @@ The desktop app requires WebKitGTK 4.1. If you run the GUI on a minimal desktop 
 
 ## Package repositories
 
-Add the signed Bayesian SSH repository once, then install and update with your package manager. It carries the latest release.
+Add the signed Bayesian SSH repository once, then install and update with your package manager.
 
 | Package | Contents | Architectures |
 | --- | --- | --- |
-| `bayesian-ssh` | CLI and desktop app | `x86_64` |
+| `bayesian-ssh` | CLI and desktop Operator Console | `x86_64` |
 | `bayesian-ssh-cli` | CLI only, for servers and headless machines | `x86_64`, `aarch64` |
 
 <Tabs syncKey="os">
@@ -82,11 +81,11 @@ Add the signed Bayesian SSH repository once, then install and update with your p
 	</TabItem>
 </Tabs>
 
-Updates then come with `sudo apt upgrade`, `sudo dnf upgrade` or `sudo zypper update`. The two packages replace each other, so switching is a plain install.
+Updates come through `sudo apt upgrade`, `sudo dnf upgrade`, or `sudo zypper update`. The two packages replace each other cleanly if you switch between CLI-only and full desktop builds.
 
 ## Linux packages
 
-Unified `.deb` and `.rpm` packages containing both the CLI and the desktop app are published with each [GitHub release](https://github.com/abdoufermat5/bayesian-ssh/releases) for `x86_64` (the CLI-only `bayesian-ssh-cli` is also built for `aarch64`).
+Unified `.deb` and `.rpm` packages containing both the CLI and the desktop app are published with each [GitHub release](https://github.com/abdoufermat5/bayesian-ssh/releases) for `x86_64` (the CLI-only `bayesian-ssh-cli` package is also built for `aarch64`).
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -107,7 +106,7 @@ sudo snap install bayesian-ssh
 
 ### Post-install configuration
 
-Because the package runs under strict confinement, grant read access to your SSH configuration and private keys:
+Because the snap runs under strict confinement, grant read access to your SSH configuration and private keys:
 
 ```sh
 sudo snap connect bayesian-ssh:ssh-keys
@@ -126,7 +125,7 @@ Snap confinement introduces specific operational constraints:
 - `~/.ssh` is mounted read-only. The snap cannot update `known_hosts` or write new keys into `~/.ssh`.
 - Configuration and database files live under `~/snap/bayesian-ssh/current/.config/bayesian-ssh/` and are isolated from native installations.
 - The snap bundles internal copies of `ssh`, `kinit`, and `klist`.
-- Host Kerberos credentials: To reuse ticket caches created on the host via `KRB5CCNAME=FILE:/tmp/krb5cc_*`, connect the tickets plug:
+- Host Kerberos credentials: to reuse ticket caches created on the host via `KRB5CCNAME=FILE:/tmp/krb5cc_*`, connect the tickets plug:
   ```sh
   sudo snap connect bayesian-ssh:kerberos-tickets
   ```
@@ -158,9 +157,20 @@ sudo install -m 755 target/release/bayesian-ssh /usr/local/bin/bayesian-ssh
 sudo ln -sf /usr/local/bin/bayesian-ssh /usr/local/bin/bssh
 ```
 
-## Shell completions
+## Verify the installation
 
-Generate shell completion scripts for tab-completion using `bssh completions <SHELL>`:
+Check the installed version and run diagnostics on your environment:
+
+```sh
+bssh --version
+bssh doctor
+```
+
+`bssh doctor` checks your OpenSSH client, `ssh-agent` socket, key permissions, database health, and optional cloud transport CLIs (`aws`, `gcloud`, `cloudflared`, `az`).
+
+## Dynamic shell completions
+
+Generate shell completions with `bssh completions <SHELL>`:
 
 <Tabs syncKey="shell">
 	<TabItem label="Bash">
@@ -170,8 +180,10 @@ Generate shell completion scripts for tab-completion using `bssh completions <SH
 	</TabItem>
 	<TabItem label="Zsh">
 		```sh
+		mkdir -p ~/.zfunc
 		bssh completions zsh > ~/.zfunc/_bssh
 		```
+		Ensure `~/.zfunc` is in your `fpath` before calling `compinit` in `~/.zshrc`.
 	</TabItem>
 	<TabItem label="Fish">
 		```sh
@@ -180,26 +192,30 @@ Generate shell completion scripts for tab-completion using `bssh completions <SH
 	</TabItem>
 </Tabs>
 
-Supported shells: `bash`, `elvish`, `fish`, `powershell`, and `zsh`. Restart your shell or reload its configuration file after writing the completion script.
+Supported shells: `bash`, `elvish`, `fish`, `powershell`, and `zsh`.
+
+For `bash`, `zsh`, and `fish`, the generated script appends a dynamic completion hook that calls `bssh _complete <hosts|tags|envs>`. Pressing <kbd>Tab</kbd> after `bssh connect`, `bssh exec`, `-t` / `--tag`, or `bssh env use` returns your saved hosts, tags, and environments in Bayesian rank order (with `user@host` descriptions in Zsh and Fish).
+
+Restart your shell or reload its configuration file after writing the completion script.
 
 ## Updating
 
 How you update depends on how you installed:
 
-- **Package repositories**: `sudo apt upgrade`, `sudo dnf upgrade` or `sudo zypper update`, like the rest of the system.
-- **Desktop in-app updates**: The standalone `.AppImage` and `bayesian-ssh-desktop` `.deb`/`.rpm` packages check for updates automatically under **Settings** → **Updates** and install them in place. Open sessions close when applying an update.
-- **Snap**: Updates are delivered automatically by snapd, or manually by running `sudo snap refresh bayesian-ssh`.
-- **Installer script and packages**: Re-run the one-line installer, install the new `.deb`/`.rpm` package, or pull the latest repository changes and re-run `make release && make install`.
+- **Package repositories**: `sudo apt upgrade`, `sudo dnf upgrade`, or `sudo zypper update`.
+- **Desktop in-app updates**: the standalone `.AppImage` and `bayesian-ssh-desktop` `.deb`/`.rpm` packages check for updates under **Settings** → **Updates** and install them in place. Open sessions close when applying an update.
+- **Snap**: updates arrive automatically through `snapd`, or run `sudo snap refresh bayesian-ssh`.
+- **Installer script and packages**: re-run the one-line installer, install the new `.deb`/`.rpm` package, or pull the latest repository changes and re-run `make release && make install`.
 
 ## Verifying releases
 
-Release artifacts and checksums are cryptographically signed using keyless Sigstore workflows. GitHub produces verifiable build provenance attestations for every release asset.
+Release artifacts and checksums are signed with keyless Sigstore workflows, and GitHub produces verifiable build provenance attestations for every release asset.
 
-For instructions on verifying `SHA256SUMS` with `cosign` and verifying build provenance with `gh attestation verify`, see the [security reference](/reference/security/).
+For commands to verify `SHA256SUMS` with `cosign` and build provenance with `gh attestation verify`, see the [security reference](/reference/security/).
 
 ## Uninstalling
 
-The `install.sh` script does not include an uninstall command. To remove binaries and assets placed by the installer:
+To remove binaries and desktop entries placed by `install.sh`:
 
 ```sh
 sudo rm -f /usr/local/bin/bayesian-ssh /usr/local/bin/bssh /usr/local/bin/bayesian-ssh-desktop /usr/local/bin/bayesian-ssh-gui
@@ -207,7 +223,7 @@ sudo rm -f /usr/share/applications/bayesian-ssh-desktop.desktop
 sudo rm -f /usr/share/icons/hicolor/128x128/apps/bayesian-ssh-desktop.png
 ```
 
-If you installed from source using the Makefile, run:
+If you built from source with the Makefile:
 
 ```sh
 make uninstall
@@ -236,6 +252,6 @@ If you installed via a package manager:
 ## Next steps
 
 <CardGrid>
-	<LinkCard title="Quick start" description="Add your first host and connect." href="/start/quick-start/" />
-	<LinkCard title="Configuration" description="Configure default users, ports, and bastions." href="/start/configuration/" />
+	<LinkCard title="Quick start" description="Save your first host, connect, and launch the Operator Console." href="/start/quick-start/" />
+	<LinkCard title="Configuration" description="Configure default users, ports, bastions, host-key policy, and ssh-agent." href="/start/configuration/" />
 </CardGrid>

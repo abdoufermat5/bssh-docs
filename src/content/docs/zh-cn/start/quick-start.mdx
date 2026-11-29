@@ -1,61 +1,70 @@
 ---
 title: 快速开始
-description: 保存你的第一台 SSH 主机，使用模糊匹配连接，导入已有的 SSH 配置，并启动桌面应用。
+description: 安装 Bayesian SSH，保存带跳板机或云传输的主机，通过模糊搜索连接，导入 ~/.ssh/config 并启动 Operator Console。
 ---
 
 import { Steps, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import InstallBar from '../../../../components/InstallBar.astro';
 
-使用 Bayesian SSH，在两分钟内完成你的首次服务器连接。
+在两分钟内安装 Bayesian SSH 并连接到你的第一台服务器。
 
-## 从零开始完成连接
+<InstallBar />
+
+## 从零到连上主机
 
 <Steps>
-1. ### 保存主机
+1. ### 保存一台主机
 
-   使用 `bssh add` 向本地数据库添加一条连接记录。提供一个便于记忆的名称以及目标主机名或 IP 地址：
+   使用 `bssh add` 向本地数据库添加一条连接记录，指定易记的名称与目标主机名或 IP 地址：
 
    ```sh
    bssh add web-prod web-prod.example.com -u deploy --tags prod,web
    ```
 
-   你还可以选择指定端口（`-p 2222`）、SSH 密钥（`-i ~/.ssh/id_ed25519`）或跳板机（`-b bastion.example.com`）。
+   你也可以指定端口（`-p 2222`）、SSH 密钥（`-i ~/.ssh/id_ed25519`）、跳板机（`-b bastion.example.com`）或云传输 URI：
 
-2. ### 使用模糊匹配连接
+   ```sh
+   bssh add api-eu i-0123456789abcdef0 -u ec2-user -b ssm://eu-west-1 --tags prod,aws
+   ```
 
-   使用 `bssh connect` 连接到已保存的主机：
+   支持的云传输包括 `ssm://`、`iap://`、`cloudflared://` 和 `az-bastion://`。参见[跳板机与云传输](/zh-cn/guides/bastions/)。
+
+2. ### 使用模糊搜索连接
+
+   运行 `bssh connect` 连接到已保存的主机：
 
    ```sh
    bssh connect prod
    ```
 
-   你无需输入完整或精确的主机名称。`bssh` 支持匹配名称、别名、主机名或标签的一部分。连接名中的分隔符会被自动忽略，因此 `webprod` 即可命中 `web-prod`。当命中多台主机时，贝叶斯排序算法会根据你的使用频率和最近连接时间，将最可能的主机排在首位。
+   不需要输入完整名称。`bssh` 会匹配名称、别名、主机名与标签片段，并忽略分隔符（输入 `webprod` 可匹配 `web-prod`）。当多台主机同时匹配时，贝叶斯排序会将你最常使用或最近使用的主机排在最前面。
 
-3. ### 导入已有 SSH 配置
+3. ### 导入现有 SSH 配置
 
-   如果你已经在 OpenSSH 配置文件中配置过主机，可以直接导入 Bayesian SSH：
+   如果你已在 OpenSSH 配置文件中维护了主机列表，可直接导入 Bayesian SSH：
 
    ```sh
    bssh import
    ```
 
-   `bssh import` 默认读取 `~/.ssh/config` 文件。它会自动解析 `Host`、`HostName`、`User`、`Port` 与 `IdentityFile` 指令（跳过 `Match` 块），并批量创建对应的连接。
+   `bssh import` 默认读取 `~/.ssh/config`，解析 `Host`、`HostName`、`User`、`Port`、`IdentityFile` 和 `ProxyJump` 指令，跳过 `Match` 块，并自动创建对应连接。
 
-4. ### 打开桌面应用
+4. ### 启动 Operator Console
 
-   在后台启动图形化桌面应用：
+   在后台打开原生桌面应用：
 
    ```sh
    bssh desktop
    ```
 
-   桌面应用与命令行工具共用同一个本地数据库。你可以在界面中浏览主机列表、按标签筛选、打开内置终端标签页、传输文件，并使用 <kbd>Ctrl</kbd>+<kbd>K</kbd> 呼出命令面板。
+   Operator Console 与命令行共享同一个本地数据库。你可以在其中使用标签页组与分屏终端、保存工作区、通过 SFTP 浏览远程文件、监控托管隧道，并使用命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）快速跳转到任意主机。
 </Steps>
 
 ## 下一步
 
 <CardGrid>
-	<LinkCard title="管理连接" description="编辑、复制、删除连接以及使用标签进行分类整理。" href="/zh-cn/guides/connections/" />
-	<LinkCard title="搜索与排序" description="了解模糊匹配与贝叶斯排序如何精准挑选目标主机。" href="/zh-cn/guides/search-and-ranking/" />
-	<LinkCard title="首次配置" description="设置默认用户名、端口以及跳板机。" href="/zh-cn/start/configuration/" />
-	<LinkCard title="bssh Teams" description="通过端到端加密与团队成员安全共享连接。" href="/zh-cn/teams/overview/" />
+	<LinkCard title="Operator Console" description="了解工作区、分屏终端、SFTP 与 AI 审批。" href="/zh-cn/desktop/console/" />
+	<LinkCard title="连接 AI 代理" description="通过 bssh AI 接入 Claude Code、Codex、Cursor 或 VS Code。" href="/zh-cn/ai/quick-start/" />
+	<LinkCard title="首次配置" description="设置默认用户、跳板机、主机密钥策略与 ssh-agent。" href="/zh-cn/start/configuration/" />
+	<LinkCard title="管理连接" description="编辑、复制、标记和整理你的主机清单。" href="/zh-cn/guides/connections/" />
 </CardGrid>

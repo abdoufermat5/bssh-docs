@@ -1,48 +1,46 @@
 ---
 title: Inventory sources
-description: Connect dynamic cloud providers, Ansible inventories, and SSH configs to synchronize hosts automatically.
+description: Discover and synchronize hosts automatically from 10 infrastructure providers plus bssh Teams vaults.
 ---
 
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Inventory sources allow Bayesian SSH to discover and synchronize hosts from external infrastructure providers, such as AWS, Google Cloud, Tailscale, Ansible, and OpenSSH config files.
-
-Instead of manually adding individual servers, you configure a source once and sync its hosts whenever your infrastructure changes.
+Inventory sources discover and synchronize hosts from external infrastructure providers into your local Bayesian SSH database. Register a source once and run `bssh source sync`—or sync from **Settings** → **Sources** in the desktop app—whenever your infrastructure changes.
 
 ## How inventory sources work
 
-1. **Register**: Add an inventory source configuration using `bssh source add`. Registering a source stores the connection parameters but does not import hosts immediately.
-2. **Sync**: Run `bssh source sync` to discover remote instances, map them into Bayesian SSH connections, and update changes.
-3. **Track**: Each synced host receives an `external_id` (such as an EC2 instance ID or Tailscale node ID). When instance IP addresses or attributes change, `bssh` updates the existing connection rather than creating a duplicate.
+1. **Register**: Add a source with `bssh source add`. Registering stores the provider configuration without importing hosts immediately.
+2. **Sync**: Run `bssh source sync <name>` (or `--all`) to fetch instances, map them to connections, and apply updates.
+3. **Track**: Every discovered host receives a stable `external_id` (such as an EC2 instance ID, Kubernetes node UID, or Tailscale node ID). IP address changes update the existing connection instead of creating duplicates.
 
-## Supported source kinds
+## Supported providers
 
-Bayesian SSH supports five standard inventory source kinds, plus team vaults:
+Bayesian SSH supports 10 inventory providers plus end-to-end encrypted team vaults:
 
-| Kind | Command argument | Prerequisites | Description |
+| Provider | Kind (and alias) | Local prerequisite | Allowed flags |
 | --- | --- | --- | --- |
-| OpenSSH | `ssh-config` | Config file path | Reads hosts from an OpenSSH configuration file. |
-| Ansible | `ansible` | `ansible-inventory` | Queries an Ansible inventory file or dynamic inventory script. |
-| Tailscale | `tailscale` | `tailscale` CLI | Discovers devices across your Tailscale tailnet. |
-| AWS EC2 | `aws` | `aws` CLI & credentials | Scans running EC2 instances across one or more regions. |
-| Google Cloud | `gcp` | `gcloud` CLI & auth | Discovers running Compute Engine instances in a project. |
-| Teams vault | `team` | bssh Teams account | Synchronized through [bssh Teams](/teams/overview/) via `bssh teams sync`. |
+| OpenSSH config | `ssh-config` | Config file | `--path` |
+| Ansible | `ansible` | `ansible-inventory` | `--inventory` (required) |
+| Tailscale | `tailscale` | `tailscale` CLI | `--include-offline` |
+| AWS EC2 | `aws` | `aws` CLI & credentials | `--region` (required), `--profile`, `--address`, `--user`, `--bastion`, `--bastion-user` |
+| Google Cloud | `gcp` | `gcloud` CLI & auth | `--project` (required), `--address`, `--user`, `--bastion`, `--bastion-user` |
+| Terraform | `terraform` (`tf`) | `.tfstate` file or `terraform` CLI | `--path`, `--address`, `--user`, `--bastion`, `--bastion-user` |
+| Kubernetes | `kubernetes` (`k8s`) | `kubectl` | `--profile` (kube context), `--address`, `--user`, `--bastion`, `--bastion-user` |
+| Azure VMs | `azure` | `az` CLI & auth | `--address`, `--user`, `--bastion`, `--bastion-user` |
+| Hetzner Cloud | `hetzner` (`hcloud`) | `hcloud` CLI & context | `--address`, `--user`, `--bastion`, `--bastion-user` |
+| DigitalOcean | `digitalocean` (`do`) | `doctl` CLI & auth | `--address`, `--user`, `--bastion`, `--bastion-user` |
+| Teams vault | `team` | bssh Teams account | Managed via `bssh teams create` / `join` / `sync` |
 
 ### OpenSSH config
 
-To sync hosts continuously from an OpenSSH configuration file:
-
 ```sh
-# Sync from default ~/.ssh/config
 bssh source add local-config ssh-config
-
-# Sync from a custom path
 bssh source add office-hosts ssh-config --path ~/.ssh/config.d/office
 ```
 
-### Ansible inventory
+### Ansible
 
-The `ansible` source kind calls `ansible-inventory -i <file> --list` to parse host variables and group memberships. Ansible groups are automatically mapped to Bayesian SSH tags:
+Calls `ansible-inventory -i <file> --list` and maps Ansible groups into tags:
 
 ```sh
 bssh source add prod-infra ansible --inventory ~/infra/hosts.ini
@@ -50,19 +48,16 @@ bssh source add prod-infra ansible --inventory ~/infra/hosts.ini
 
 ### Tailscale
 
-The `tailscale` source kind runs `tailscale status --json` to discover active machines on your private network:
+Calls `tailscale status --json` to discover peers on your tailnet:
 
 ```sh
-# Discover active Tailscale peers
 bssh source add my-tailnet tailscale
-
-# Include offline peers as well
 bssh source add my-tailnet tailscale --include-offline
 ```
 
-### Amazon Web Services (AWS EC2)
+### AWS EC2
 
-The `aws` source kind calls `aws ec2 describe-instances` to discover running EC2 instances. You must provide at least one `--region`:
+Calls `aws ec2 describe-instances` across one or more regions (`--address` accepts `private`, `public`, or `dns`; default `private`):
 
 ```sh
 bssh source add aws-prod aws \
@@ -73,15 +68,9 @@ bssh source add aws-prod aws \
   --bastion bastion.example.com
 ```
 
-- `--region <REGION>`: One or more AWS regions (comma-separated or repeated).
-- `--profile <PROFILE>`: Optional AWS CLI credential profile name.
-- `--address <private|public|dns>`: Network address to connect to (default: `private`).
-- `--user <USER>`: Default SSH user for discovered instances.
-- `--bastion <HOST>` and `--bastion-user <USER>`: Optional jump host applied to all discovered instances.
-
 ### Google Cloud Platform (GCP)
 
-The `gcp` source kind calls `gcloud compute instances list` to discover running instances in a specific project:
+Calls `gcloud compute instances list` (`--address` accepts `internal` or `external`; default `internal`):
 
 ```sh
 bssh source add gcp-prod gcp \
@@ -90,126 +79,125 @@ bssh source add gcp-prod gcp \
   --user debian
 ```
 
-- `--project <PROJECT>`: GCP project ID (required).
-- `--address <internal|external>`: Network address to connect to (default: `internal`).
-- `--user <USER>`: Default SSH user for discovered instances.
-- `--bastion <HOST>` and `--bastion-user <USER>`: Optional jump host applied to all discovered instances.
+### Terraform
+
+Reads a local `.tfstate` JSON file via `--path` or runs `terraform show -json` in the current directory. Supports `aws_instance`, `google_compute_instance`, `azurerm_linux_virtual_machine`, `hcloud_server`, and `digitalocean_droplet` resources (`--address` defaults to `private`; pass `public` for public IPs):
+
+```sh
+# Read a local state file
+bssh source add infra-tf terraform --path ./terraform.tfstate --user ubuntu
+
+# Or query the active Terraform workspace via `terraform show -json`
+bssh source add infra-tf tf --address public --user ubuntu
+```
+
+### Kubernetes nodes
+
+Calls `kubectl get nodes -o json` and maps `node-role.kubernetes.io/*` labels to `role:<name>` tags. Pass `--profile` to target a specific `kubectl` context (`--address` defaults to `internal`; pass `external` or `public` for external node IPs):
+
+```sh
+bssh source add prod-k8s k8s --profile prod-eu --address internal --user core
+```
+
+### Azure VMs
+
+Calls `az vm list -d --output json` for running VMs (`--address` defaults to `private`; pass `public` for public IPs):
+
+```sh
+bssh source add azure-prod azure --address private --user azureuser --bastion "az-bastion://rg-prod/bastion-eu"
+```
+
+### Hetzner Cloud
+
+Calls `hcloud server list -o json` (`--address` defaults to `public`; pass `private` for private network IPs):
+
+```sh
+bssh source add hetzner-eu hcloud --address public --user root
+```
+
+### DigitalOcean
+
+Calls `doctl compute droplet list --output json` (`--address` defaults to `public`; pass `private` for VPC private IPs):
+
+```sh
+bssh source add do-prod do --address public --user root
+```
 
 ### Teams vaults
 
-When you create or join a team in bssh Teams, a source of kind `team` is registered automatically. Team vaults are encrypted end-to-end and reconciled using `bssh teams sync` rather than `bssh source sync`. For full details, see the [bssh Teams overview](/teams/overview/).
+Creating or joining a team registers a `team` source automatically. Team vaults are encrypted end-to-end and synchronized with `bssh teams sync`. See [bssh Teams overview](/teams/overview/).
 
-## List configured sources
+## Desktop cloud inventory sources
 
-Run `bssh source list` to inspect all configured inventory sources, total host counts, stale host numbers, and last synchronization status:
+<Tabs syncKey="surface">
+<TabItem label="Command line">
+
+Use `bssh source add`, `bssh source list`, `bssh source sync`, and `bssh source remove`.
+
+</TabItem>
+<TabItem label="Desktop app">
+
+Open **Settings** → **Sources** to register, inspect, and sync inventory sources directly in the desktop app. Synced hosts carry source badges in **Console** and can be filtered with the source filter in both **Hosts** and **History**.
+
+</TabItem>
+</Tabs>
+
+## List and synchronize sources
+
+Inspect configured sources, host counts, stale counts, and last sync status:
 
 ```sh
 bssh source list
 ```
 
 ```text
-📦 Inventory sources
+Inventory sources
 NAME                 KIND          HOSTS STALE  LAST SYNC        ERROR
-aws-prod             aws              42     2  15m ago          
-my-tailnet           tailscale        18     0  2h ago           
-prod-infra           ansible          25     1  1d ago           
-team-core            team             12     0  10m ago          
+aws-prod             aws              42     2  15m ago
+prod-k8s             kubernetes       12     0  5m ago
+my-tailnet           tailscale        18     0  2h ago
+team-core            team             12     0  10m ago
 ```
 
-## Synchronize sources
-
-Run `bssh source sync` followed by the source name to reconcile its remote hosts with your local database:
+Synchronize one source, preview changes with `--dry-run`, or synchronize every configured source with `--all`:
 
 ```sh
 bssh source sync aws-prod
+bssh source sync aws-prod --dry-run
+bssh source sync --all
 ```
 
 ```text
 Syncing 'aws-prod' (aws):
 + added web-api-1 (10.0.4.12)
 + added web-api-2 (10.0.4.13)
-~ updated worker-01 (host 10.0.4.50 → 10.0.4.55)
+~ updated worker-01 (host 10.0.4.50 -> 10.0.4.55)
 - stale legacy-cache
 Added 2, updated 1, marked 1 stale, restored 0.
 ```
 
-### Preview changes with a dry run
+With `--all`, if one provider fails due to network or auth errors, `bssh` continues syncing the remaining sources and reports failures at the end.
 
-To inspect the changes a sync would make without writing them to your database, pass `--dry-run`:
+## Stale hosts, pruning, and customizing
 
-```sh
-bssh source sync aws-prod --dry-run
-```
-
-### Sync all sources
-
-To update every configured source sequentially:
-
-```sh
-bssh source sync --all
-```
-
-If one source encounters a network or authentication error, `bssh` continues synchronizing the remaining sources and reports all failures at the end.
-
-## How synced hosts appear
-
-Synced hosts are fully integrated into Bayesian SSH workflows:
-
-- **List view**: In `bssh list`, synced hosts display a source indicator in brackets (such as `[aws-prod]`) in the info column.
-- **Detailed view**: Running `bssh list -d` displays the source name on the `│ source:` line.
-- **Stable naming**: When a host is first discovered, `bssh` assigns a unique name. If an existing connection shares that name, the new host is scoped with an `@source` suffix (for example, `web-01@aws-prod`). Names are assigned once and preserved across subsequent syncs.
-- **IP updates**: Because hosts are identified by their immutable `external_id`, dynamic IP reassignments in AWS or GCP automatically update the existing connection instead of generating duplicates.
-
-## Stale hosts and pruning
-
-When an instance is stopped, terminated, or removed from your cloud account, it is not immediately deleted from Bayesian SSH.
-
-1. **Marked stale**: On the next sync, the missing host is flagged as `stale` and assigned a `stale_since` timestamp.
-2. **Identification**: In `bssh list`, the host appears with `(stale)` appended to its name (for example, `legacy-cache (stale)`).
-3. **Connection notice**: You can still connect to a stale host. When you run `bssh connect legacy-cache`, `bssh` prints a warning before connecting:
-   ```text
-   ⚠️  not seen in the last sync of aws-prod (since 2026-10-15)
-   ```
-4. **Automatic restoration**: If the instance comes back online in a future sync, `bssh` automatically clears the stale flag (`↺ back legacy-cache`).
-
-### Prune expired stale hosts
-
-To remove hosts that have been stale for an extended period, pass `--prune`:
-
-```sh
-# Prune hosts stale for longer than the default 30 days
-bssh source sync aws-prod --prune
-
-# Custom stale threshold (for example, 14 days)
-bssh source sync aws-prod --prune --prune-after 14
-```
-
-## Read-only vs editable connections
-
-- **Provider precedence**: Synced connections are managed by their external inventory provider. While you can modify a connection using `bssh edit`, any subsequent `bssh source sync` will overwrite fields owned by the provider (such as host address, port, user, key, and tags) with upstream data.
-- **Customizing a host**: To create a persistent, custom configuration based on a synced host, clone it with `bssh duplicate`:
+- **Stable naming**: If a newly discovered host collides with an existing local connection name, `bssh` appends `@<source>` (for example, `web-01@aws-prod`).
+- **Stale marking**: Hosts missing from an upstream sync are marked `(stale)` instead of deleted immediately, and restored automatically if they reappear. Past session history and recordings remain intact even if a host is later pruned.
+- **Pruning**: Delete hosts stale for longer than 30 days (or a custom threshold):
   ```sh
-  bssh duplicate web-api-1 my-custom-api
+  bssh source sync aws-prod --prune
+  bssh source sync aws-prod --prune --prune-after 14
   ```
-  The duplicated connection is an independent local host without a source attachment and will not be overwritten by future syncs.
+- **Local customization**: Upstream syncs overwrite provider-owned fields. To customize a synced host permanently without overwrites, clone it into a standalone local entry with `bssh duplicate web-api-1 my-custom-api`.
 
-## Remove an inventory source
+## Remove a source
 
-To remove a configured inventory source, use `bssh source remove`:
+By default, removing a source detaches its hosts so they remain editable local connections:
 
 ```sh
 bssh source remove aws-prod
 ```
 
-```text
-⚠️  WARNING: Remove source 'aws-prod' (aws), 42 host connection(s) will be detached.
-Remove source 'aws-prod'? [y/N] y
-✅ Source 'aws-prod' removed.
-```
-
-By default, removing a source **detaches** its connections. The connections remain in your database as standard, fully editable local hosts, and their source link and stale state are removed.
-
-To delete both the source configuration and all connections discovered through it, pass `--delete-hosts`:
+To delete both the source and all connections owned by it:
 
 ```sh
 bssh source remove aws-prod --delete-hosts -f
@@ -218,6 +206,6 @@ bssh source remove aws-prod --delete-hosts -f
 ## Next steps
 
 <CardGrid>
-	<LinkCard title="Saved connections" description="Connect to, search, and manage your saved connections." href="/guides/connections/" />
-	<LinkCard title="bssh Teams overview" description="Share encrypted connection vaults across your team." href="/teams/overview/" />
+	<LinkCard title="Connections" description="Save, edit, duplicate, and organize SSH host entries." href="/guides/connections/" />
+	<LinkCard title="Bastions and cloud transports" description="Pair cloud inventory sources with SSM, IAP, Cloudflare, or Azure Bastion." href="/guides/bastions/" />
 </CardGrid>

@@ -1,19 +1,17 @@
 ---
-title: 认证
-description: 管理 SSH 密钥、ssh-agent 套接字、Kerberos 票据及主机密钥验证。
+title: 身份验证
+description: 管理 SSH 密钥、OpenSSH 用户证书、ssh-agent 套接字、Kerberos 票据以及主机密钥验证。
 ---
 
 import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Bayesian SSH 支持公钥认证、自动发现 ssh-agent 套接字、Kerberos 单点登录以及严格的主机密钥验证。认证可以按全局配置、按单条连接设置，也可以在运行时动态覆盖。
+Bayesian SSH 支持公钥认证、OpenSSH 用户证书、可配置且可自动发现的 `ssh-agent` 套接字、Kerberos 单点登录以及严格的主机密钥验证。
 
 ## 管理 SSH 密钥
 
-`bssh key` 子命令用于管理 `~/.ssh/` 中的本地 SSH 密钥，并将公钥分发至远程服务器。
+`bssh key` 子命令用于查看 `~/.ssh/` 中的本地密钥、生成新密钥对以及向远程服务器部署公钥。
 
-### 查看本地密钥
-
-查看本地密钥列表及其文件权限：
+### 列出本地密钥
 
 ```sh
 bssh key list
@@ -30,147 +28,114 @@ Key: id_ed25519
   Permission:  0600 (SECURE)
 ```
 
-`bssh` 会检查私钥是否具备安全的文件权限（`0600`）。若私钥可被本地其他用户读取，`bssh` 会发出警告。
+`bssh` 会核查私钥是否具有 `0600` 权限，若其他本地用户可读则会发出警告。
 
-### 生成密钥对
-
-直接在 `~/.ssh/` 中生成新的密钥对：
+### 生成与部署密钥对
 
 ```sh
+# 生成 Ed25519 密钥对（默认）
 bssh key generate --name id_ed25519_prod
-```
 
-默认情况下，`bssh` 会生成 Ed25519 密钥对。如需生成 4096 位的 RSA 密钥，请传入 `-t rsa`：
-
-```sh
+# 生成 RSA 4096 位密钥对
 bssh key generate --name id_rsa_legacy -t rsa
-```
 
-生成密钥时，`bssh` 会自动确保 `~/.ssh/` 目录权限为 `0700`，且私钥文件权限为 `0600`。
-
-### 将公钥复制到远程服务器
-
-将公钥写入远程主机的 `~/.ssh/authorized_keys` 中：
-
-```sh
+# 将公钥部署到目标主机的 ~/.ssh/authorized_keys
 bssh key copy web-prod
-```
-
-`bssh key copy` 会自动查找 `~/.ssh/id_ed25519.pub`，其次查找 `~/.ssh/id_rsa.pub`，或直接使用该连接配置的密钥。你也可以指定明确的公钥文件路径：
-
-```sh
 bssh key copy web-prod -k ~/.ssh/id_ed25519_prod.pub
 ```
 
-该命令会连接到目标主机（支持通过已配置的跳板机路由），对密钥内容转义以防止 shell 注入，在必要时以 `0700` 权限创建 `~/.ssh` 目录，并将公钥追加到 `~/.ssh/authorized_keys`，同时将其权限设置为 `0600`。
+`bssh key generate` 会确保 `~/.ssh/` 权限为 `0700` 且私钥权限为 `0600`。`bssh key copy` 会自动经由已配置的跳板机路由、安全转义公钥内容，并将远程 `~/.ssh` 设为 `0700`、`authorized_keys` 设为 `0600`。
 
 <Tabs syncKey="surface">
 <TabItem label="命令行">
 
-在终端中使用 `bssh key list`、`bssh key generate` 和 `bssh key copy`。
+在终端中运行 `bssh key list`、`bssh key generate` 与 `bssh key copy`。
 
 </TabItem>
 <TabItem label="桌面应用">
 
-在桌面应用中，切换到侧边栏的 **Keys** 视图。该视图列出了检测到的所有密钥、指纹、算法类型以及权限安全状态。
-
-- 点击 **Generate key** 生成 Ed25519 或 RSA 密钥对。
-- 点击任意密钥上的 **Deploy** 选择目标服务器并复制公钥。
-- 如果存在权限不安全的私钥，界面会弹出提示横幅，并附带一键修复命令。
+在桌面侧边栏打开 **Keys**（<kbd>4</kbd>）可查看本地密钥、一键复制 `.pub` 公钥、生成 Ed25519 或 RSA 密钥对、部署公钥至已保存主机并修复不安全的密钥权限。详见 [文件、密钥与安全检查](/zh-cn/desktop/files-and-keys/)。
 
 </TabItem>
 </Tabs>
 
-## 为单条连接配置私钥
+## OpenSSH 用户证书
 
-你可以为任意保存的主机指定专用的私钥文件。
+Bayesian SSH 会自动检查 `~/.ssh/` 中与密钥同目录存放的配套 OpenSSH 用户证书（`<key>-cert.pub`）——例如由 HashiCorp Vault、Smallstep、Teleport 或内部 SSH CA 签发的短期证书。
 
-- **添加连接时**：
-  ```sh
-  bssh add db-prod 10.0.4.12 -i ~/.ssh/id_ed25519_db
-  ```
-- **编辑连接时**：
-  ```sh
-  bssh edit db-prod --key ~/.ssh/id_ed25519_db
-  ```
-- **发起连接时**：在单次会话中临时覆盖私钥：
-  ```sh
-  bssh connect db-prod -i ~/.ssh/id_ed25519_temp
-  ```
+- **密钥清单（`bssh key list`）**：在对应密钥旁显示证书状态、密钥 ID、允许的 principal 以及剩余有效期。
+- **健康与安全检查（`bssh doctor`、`bssh audit`）**：在证书失效导致连不上服务器前提前报告即将到期或已过期的证书。
+- **桌面 Keys 视图**：展示 **Certificate** 列，包含 **Valid**、**Expiring soon**、**Expired** 状态标签、密钥 ID 与 principal，并在存在到期或将到期证书时于侧边栏 **Keys** 上显示提醒。
+- **子进程传输**：检测到配套证书时自动传递 `CertificateFile=<key>-cert.pub`。
 
-如果连接未显式指定私钥，`bssh` 会依赖系统当前运行的 SSH agent 或 OpenSSH 默认的身份文件。
+## 为连接指定密钥
+
+```sh
+# 添加或编辑连接时指定私钥
+bssh add db-prod 10.0.4.12 -i ~/.ssh/id_ed25519_db
+bssh edit db-prod --key ~/.ssh/id_ed25519_db
+
+# 仅对单次会话覆盖私钥
+bssh connect db-prod -i ~/.ssh/id_ed25519_temp
+```
+
+若连接未显式设置密钥，`bssh` 会使用你的 SSH agent 或 OpenSSH 默认身份文件。
 
 ## 使用 ssh-agent
 
-`bssh` 会自动探测系统上活跃的 SSH agent 套接字，无需手动指定环境变量。
+### 显式配置套接字（`auth.agent_socket`）
 
-为防御套接字劫持攻击（恶意本地用户在 `/tmp` 下创建未授权套接字以拦截签名请求），`bssh` 在连接前会严格验证套接字文件的 UID 归属。
+如需固定使用特定的 agent 套接字（如 1Password、YubiKey 或自定义 systemd 套接字），请在当前环境的 `config.json` 中设置 `auth.agent_socket`——或在桌面应用的 **Settings** → **Connection** 中配置。
 
-探测顺序如下：
+`auth.agent_socket` 的优先级高于 `SSH_AUTH_SOCK`，并统一作用于所有 SSH 系列操作：交互式 `ssh` 会话、`scp`/SFTP 传输、桌面端 **Files** 与 **Console** 终端、`bssh ping`、`bssh forward`/`tunnel` 以及 `bssh key copy`。
 
-1. **标准 OpenSSH 临时目录**：`/tmp/ssh-*/agent.*`
-2. **用户运行目录及桌面 agent**：
-   - `/run/user/<uid>/ssh-agent.socket`（systemd 用户服务）
-   - `/run/user/<uid>/gcr/ssh`（GNOME Keyring）
-   - `/run/user/<uid>/keyring/ssh`
+### 自动发现套接字
+
+当 `auth.agent_socket` 与 `SSH_AUTH_SOCK` 均未设置时，`bssh` 会按顺序探测归属于当前 UID 的本地套接字（拒绝其他用户拥有的套接字，防止套接字劫持攻击）：
+
+1. `/tmp/ssh-*/agent.*`
+2. 用户运行时目录与桌面 agent：
+   - `/run/user/<uid>/ssh-agent.socket`
+   - `/run/user/<uid>/gcr/ssh` 与 `/run/user/<uid>/keyring/ssh`（GNOME Keyring）
    - `/run/user/<uid>/openssh_agent`
-   - `/run/user/<uid>/1password/t/agent.sock` 与 `~/.1password/agent.sock`（1Password SSH agent）
-3. **进程环境变量**：扫描 `/proc/*/environ` 中归属于当前用户 UID 的 `SSH_AUTH_SOCK` 值。
-4. **GPG agent SSH 桥接套接字**：`/run/user/<uid>/gnupg/S.gpg-agent.ssh` 与 `~/.gnupg/S.gpg-agent.ssh`。
+   - `/run/user/<uid>/1password/t/agent.sock` 与 `~/.1password/agent.sock`
+3. 归属于当前 UID 的进程环境中的 `SSH_AUTH_SOCK`。
+4. GPG agent 的 SSH 桥接（`/run/user/<uid>/gnupg/S.gpg-agent.ssh` 与 `~/.gnupg/S.gpg-agent.ssh`）。
 
-## Kerberos 认证
+## Kerberos 身份验证
 
-Bayesian SSH 原生支持 Kerberos（GSSAPI）认证。
+支持在全局、单个连接或单次会话级别启用 Kerberos（GSSAPI）：
 
-### 启用 Kerberos
+```sh
+bssh config --use-kerberos true
+bssh add krb-srv krb.example.com -k true
+bssh edit krb-srv --kerberos true
+bssh connect krb-srv -k true
+bssh connect krb-srv -k false
+```
 
-- **全局默认启用**：
-  ```sh
-  bssh config --use-kerberos true
-  ```
-- **按单条连接设置**：
-  ```sh
-  bssh add krb-srv krb.example.com -k true
-  bssh edit krb-srv --kerberos true
-  ```
-- **单次会话覆盖**：
-  ```sh
-  bssh connect krb-srv -k true
-  bssh connect krb-srv -k false
-  ```
+连接启用 Kerberos 的主机前，`bssh` 会检查本地凭据缓存（`KRB5CCNAME` 或 `/etc/krb5.conf` 中的默认缓存）是否存在有效的 Ticket Granting Ticket（TGT），过期时会提前提示。
 
-### 票据检查机制
-
-在连接支持 Kerberos 的主机之前，`bssh` 会检查本地凭据缓存（解析 `KRB5CCNAME` 或 `/etc/krb5.conf` 中的默认缓存）。它会验证你是否持有有效的票据授予票据（TGT）、核对主体名称，并在票据过期时给出告警。
-
-在桌面应用中，侧边栏会显示 Kerberos 状态指示器。点击可以查看票据到期详情，或打开票据获取弹窗执行 `kinit`。
+在桌面应用中，Kerberos 票据到期监控以及侧边栏的 **Kerberos** 状态指示器均限定在当前激活的环境范围内：仅当当前环境至少有一条连接使用 Kerberos 时才会显示。点击该指示器可查看到期详情或执行 `kinit`。
 
 ## 主机密钥验证
 
-主机密钥用于防止中间人攻击。`bssh` 对照 `~/.ssh/known_hosts` 验证远程主机密钥，支持标准明文条目与 OpenSSH 哈希条目（`|1|salt|hash`）。
+`bssh` 会对照 `~/.ssh/known_hosts` 验证主机密钥，同时支持明文条目和 OpenSSH 哈希条目（`|1|salt|hash`）。
 
-### 验证结果分类
+- **KnownGood**：密钥与 `known_hosts` 一致，正常继续连接。
+- **Unknown**：主机尚未记录在 `known_hosts` 中。
+- **Mismatch**：服务器提供的密钥与记录不符，可能表示主机密钥已更换或存在中间人攻击。
+- **Revoked**：密钥在 `known_hosts` 中标记为 `@revoked`，立即拒绝连接。
 
-在核对远程主机密钥时，`bssh` 会得出四种可能的状态：
+验证策略由 `strict_host_key_checking` 控制：
 
-- **KnownGood**：主机与公钥匹配 `known_hosts` 中的记录，正常建立连接。
-- **Unknown**：该主机尚未记录在 `known_hosts` 中。
-- **Mismatch**：`known_hosts` 存在该主机的记录，但提供的密钥不匹配。这表明主机更换了密钥或存在潜在的中间人攻击。
-- **Revoked**：该密钥在 `known_hosts` 中被标记为 `@revoked`，`bssh` 会立即拒绝连接。
-
-### 校验策略
-
-主机密钥验证由传输配置参数 `strict_host_key_checking` 控制：
-
-- `accept-new`（默认）：首次连接未知主机时自动信任并将公钥追加到 `~/.ssh/known_hosts`（首次使用时信任，TOFU）。拒绝不匹配或已被吊销的密钥。
-- `strict`：拒绝连接未在 `known_hosts` 中预先登记的任何主机。
-- `off`：忽略主机密钥不匹配的情况。
-
-运行 `bssh audit` 可以检查安全配置隐患。若 `strict_host_key_checking` 设置为 `off`，审计命令将输出严重风险警报。
+- `accept-new`（默认）：首次连接未知主机时信任并写入记录；拒绝不匹配或已吊销的密钥。
+- `strict`：拒绝连接任何尚未出现在 `known_hosts` 中的主机。
+- `off`：忽略主机密钥不匹配（会被 `bssh audit` 与 **Security check** 标记为严重风险）。
 
 ## 下一步
 
 <CardGrid>
-	<LinkCard title="跳板机" description="通过跳板机和交互式堡垒机路由连接。" href="/zh-cn/guides/bastions/" />
-	<LinkCard title="安全参考" description="安全架构、权限模型及凭据存储机制。" href="/zh-cn/reference/security/" />
+	<LinkCard title="跳板机与云传输" description="跳板机、交互式 Kerberos 堡垒机与云原生传输。" href="/zh-cn/guides/bastions/" />
+	<LinkCard title="文件、密钥与安全检查" description="在桌面应用中检查证书与安全审计结果。" href="/zh-cn/desktop/files-and-keys/" />
 </CardGrid>

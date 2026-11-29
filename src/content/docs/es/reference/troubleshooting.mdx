@@ -1,76 +1,134 @@
 ---
 title: Solución de problemas
-description: Diagnostica bssh con doctor y audit, y corrige fallos comunes de conexión, Kerberos y Teams.
+description: Diagnostica bssh con doctor y audit, interpreta los errores estructurados de la CLI y resuelve fallos de conexión, transporte en la nube, certificados de usuario, Kerberos, SFTP, IA y Teams.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Empieza por las dos comprobaciones integradas: `bssh doctor` para la instalación local y `bssh audit` para permisos e higiene de conexiones. Muchos fallos aparecen en una de las dos.
+Empieza con las dos comprobaciones integradas: `bssh doctor` para la configuración local y `bssh audit` para los permisos y la higiene de las conexiones. Para agentes de IA, ejecuta `bssh ai doctor`.
 
-## Ejecutar las comprobaciones
+## Leer errores de la CLI
 
-`bssh doctor` inspecciona seis cosas, en este orden:
-
-- **Configuration**: el entorno activo y la ruta de su base de datos.
-- **Database**: abre e inicializa el archivo de base de datos.
-- **SSH client**: `ssh` está en `PATH`.
-- **SSH config**: existe la ruta configurada del archivo de configuración SSH.
-- **SSH agent**: cuando `auth.use_agent` está activo, existe el socket de agente de `auth.agent_socket` o `SSH_AUTH_SOCK`.
-- **Kerberos**: cuando Kerberos está activo por defecto, `klist` y `kinit` están en `PATH`.
-
-Cada comprobación imprime `[OK]`, `[WARN]` o `[FAILED]`, una línea de detalle y, salvo que haya pasado, una línea `Suggestion:`. La ejecución termina con `Summary: no blocking problems found.` o `Summary: N blocking problem(s) found.`, y el comando devuelve un código distinto de cero si alguna comprobación ha fallado. Un `WARN` no hace fallar la ejecución.
-
-`bssh audit` informa sobre la seguridad de la misma máquina: la política de claves de host del transporte, los permisos del directorio de configuración y del archivo de base de datos, las claves privadas en `~/.ssh` (incluidas las claves DSA débiles), las conexiones que dependen de una contraseña y las usadas por última vez hace más de 90 días. Muestra una puntuación sobre 100 y luego una entrada por hallazgo, con descripción y remedio.
+Los fallos de la CLI siguen un formato en tres partes en stderr:
 
 ```text
-==================================================
-        Bayesian SSH Security Audit Report        
-==================================================
-Environment: default
-
-Security Score: 100/100 (Grade: A+, Rating: EXCELLENT)
-
-Audit Breakdown (Total Findings: 0)
-
-No security issues found! Your SSH environment is cleanly configured.
+error: could not open database
+  caused by: Database file does not exist at /home/ana/.config/bayesian-ssh/environments/default/history.db
+  hint: run `bssh doctor` to initialize and inspect the active environment
 ```
 
-`bssh audit --fix` repara los permisos demasiado abiertos del directorio de configuración, la base de datos, `~/.ssh` y las claves privadas. Nunca relaja un archivo más estricto y omite los enlaces simbólicos dentro de `~/.ssh`.
+- `error:` nombra la operación que falló.
+- `caused by:` muestra cada error subyacente en la cadena de causas.
+- `hint:` sugiere un comando concreto como siguiente paso cuando `bssh` reconoce el fallo (como bases de datos faltantes, ejecuciones no interactivas que necesitan `--force`, conexiones rechazadas, hosts inalcanzables, claves de host cambiadas, frases de contraseña de copia de seguridad incorrectas o tickets Kerberos caducados).
 
-## Kerberos: falta el ticket o ha caducado
+## Ejecutar las comprobaciones de estado
 
-Una conexión Kerberos comprueba primero `klist -s`. Sin un ticket válido, `bssh` ejecuta `kinit -f` en tu terminal y espera la contraseña. Cuando eso falla, el comando se detiene con `Failed to create Kerberos ticket:` seguido del mensaje del cliente Kerberos.
+`bssh doctor` inspecciona seis elementos, en orden:
+
+- **Configuration**: el entorno activo y su ruta de base de datos.
+- **Database**: abre e inicializa el archivo de base de datos.
+- **SSH client**: `ssh` está en `PATH`.
+- **SSH config**: la ruta de configuración SSH configurada existe.
+- **SSH agent**: cuando `auth.use_agent` está activo, el socket del agente de `auth.agent_socket` o `SSH_AUTH_SOCK` existe.
+- **Kerberos**: cuando Kerberos está activado por defecto, `klist` y `kinit` están en `PATH`.
+
+Cada comprobación muestra `[OK]`, `[WARN]` o `[FAILED]`, una línea de detalle y, salvo que haya pasado, una línea `Suggestion:`. La ejecución termina con `Summary: no blocking problems found.` o `Summary: N blocking problem(s) found.`, y sale con código distinto de cero cuando alguna comprobación falla. `WARN` no hace fallar la ejecución.
+
+`bssh audit` informa sobre la política de claves de host, los permisos del directorio de configuración y de la base de datos, las claves privadas en `~/.ssh` (incluidas las claves DSA débiles), las conexiones que dependen de contraseñas y las conexiones usadas por última vez hace más de 90 días. Muestra una puntuación sobre 100 y un hallazgo por problema. `bssh audit --fix` repara los permisos demasiado abiertos en el directorio de configuración, la base de datos, `~/.ssh` y las claves privadas (sin relajar nunca archivos más estrictos, y omitiendo enlaces simbólicos dentro de `~/.ssh`).
+
+## Requisitos previos del transporte en la nube
+
+Las conexiones que usan una URI de transporte en la nube en `bastion` (`ssm://`, `iap://`, `cloudflared://`/`cf://`, `az-bastion://`) lanzan la CLI del proveedor como un `ProxyCommand` de OpenSSH. Si el binario del proveedor falta en `PATH` o no has iniciado sesión, la sesión SSH falla antes de llegar al host de destino.
+
+| Transporte | Binarios locales necesarios | Verificar sesión |
+| --- | --- | --- |
+| `ssm://` | `aws` CLI y `session-manager-plugin` | `aws sts get-caller-identity` |
+| `iap://` | `gcloud` CLI | `gcloud auth list` |
+| `cloudflared://` / `cf://` | `cloudflared` | `cloudflared access login <hostname>` |
+| `az-bastion://` | `az` CLI con la extensión `bastion` | `az account show` |
+
+Para `ssm://`, instala tanto la CLI de AWS como `session-manager-plugin`; tener solo `aws` falla con un error del complemento de Session Manager al abrir el túnel. Comprueba `bssh show <name>` para confirmar la URI exacta guardada en `bastion` y que `host` coincide con el ID de instancia o de recurso en la nube.
+
+## Certificados de usuario OpenSSH caducados
+
+Cuando una conexión usa una clave privada SSH que tiene un certificado de usuario OpenSSH asociado (`<key>-cert.pub`), `bssh show`, `bssh key list` y la Console de escritorio inspeccionan la ventana de validez del certificado y avisan cuando está próximo a caducar o ha caducado.
+
+Si la autenticación falla con `Permission denied (publickey)` aunque el archivo de clave exista:
+
+```sh
+bssh key list
+bssh show web-prod
+ssh-keygen -L -f ~/.ssh/id_ed25519-cert.pub
+```
+
+Renueva el certificado de corta duración con tu CA SSH o proveedor de identidad (por ejemplo `vault write ssh/sign/...`, `step ssh login` o la herramienta SSO de tu organización) y vuelve a conectar.
+
+## Kerberos: sin ticket, ticket caducado o entorno incorrecto
+
+Una conexión Kerberos comprueba `klist -s` primero. Sin un ticket válido, `bssh` ejecuta `kinit -f` en tu terminal y espera la contraseña. Cuando eso falla, el comando se detiene con `Failed to create Kerberos ticket:` seguido del mensaje del cliente Kerberos.
 
 Comprueba y renueva el ticket tú mismo:
 
 ```sh
 klist
 kinit
-klist -s    # devuelve 0 cuando un ticket es válido
+klist -s    # sale con 0 cuando hay un ticket válido
 ```
 
-Vuelve a conectar cuando `klist -s` tenga éxito. Para omitir Kerberos en una sesión:
+Para omitir Kerberos en una sesión:
 
 ```sh
 bssh connect web-prod -k false
 ```
 
-Si falta `klist` o `kinit`, `bssh doctor` muestra la comprobación de Kerberos como `WARN` y sugiere instalar las herramientas de cliente o desactivar `use_kerberos_by_default`.
+En la aplicación de escritorio, la supervisión de caducidad de Kerberos y las notificaciones están limitadas al entorno activo: los avisos aparecen solo cuando el entorno activo tiene Kerberos activado por defecto o contiene conexiones con Kerberos activado. Si cambias a un entorno que no usa Kerberos, los avisos de caducidad de ticket se detienen automáticamente.
+
+Si falta `klist` o `kinit`, `bssh doctor` informa la comprobación de Kerberos como `WARN` y sugiere instalar las herramientas cliente o desactivar `use_kerberos_by_default`.
+
+## Rutas SFTP y subidas al arrastrar y soltar
+
+- **Rutas del directorio personal (`~` y `~/`):** `bssh upload`, `bssh download` y el panel **Files** de escritorio expanden `~` y `~/` iniciales respecto al directorio personal del usuario remoto tanto en listados de directorios por shell como en sesiones SFTP nativas. Si una ruta remota sigue fallando con "No such file", comprueba que el directorio existe y que el usuario SSH tiene permiso para recorrerlo.
+- **Subidas al arrastrar y soltar en la aplicación de escritorio:** El backend de escritorio aplica una lista blanca de rutas IPC para que el webview no pueda leer archivos locales arbitrarios. Las rutas soltadas en la ventana **Files** se registran automáticamente en la lista blanca con el evento de arrastrar y soltar del sistema operativo. Si una transferencia se rechaza como no permitida, vuelve a elegir el archivo mediante el diálogo **Upload** o arrástralo directamente desde el gestor de archivos del sistema operativo al panel Files.
+
+## bssh AI: disyuntor pausado y traspaso de terminal
+
+### Ejecución pausada por el disyuntor
+
+Cuando un agente alcanza `budgets.max_denials_per_min` denegaciones de política en un minuto, `bssh` pausa la ejecución en lugar de terminarla. Las llamadas de herramienta posteriores devuelven un error de pausa indicando el prefijo del ID de ejecución (`status` sigue funcionando).
+
+Inspecciona qué provocó las denegaciones y luego reanuda o detén la ejecución:
+
+```sh
+bssh ai status
+bssh ai log <run-id-prefix>
+bssh ai resume <run-id-prefix>   # quitar la pausa y dejar que el agente continúe
+bssh ai stop <run-id-prefix>     # o finalizar la ejecución por completo
+```
+
+En la aplicación de escritorio, abre **AI agents** y elige **Resume** en la ejecución pausada. Las denegaciones humanas, aprobaciones caducadas, errores de host desconocido y rechazos del perfil `observe` no disparan el disyuntor; solo cuentan las denegaciones de política sobre las propias acciones del agente.
+
+### El traspaso de terminal no se abre en la Console
+
+Cuando un agente solicita un traspaso de terminal (herramienta MCP `handoff`), la Operator Console de escritorio debe estar ejecutándose en el mismo `--env` que el proceso `bssh ai mcp` para que el puente IPC de traspaso pueda entregar la solicitud de toma de control.
+
+1. Confirma a qué entorno está fijado el cliente MCP con `bssh ai doctor`.
+2. Cambia la aplicación de escritorio al mismo entorno y mantenla abierta.
+3. Comprueba `bssh ai status` o `bssh ai watch` para verificar que la ejecución está activa y no pausada.
 
 ## Conexión rechazada o tiempo de espera agotado
 
-Una conexión directa informa del error de su propio cliente, por ejemplo `TCP/SSH connect failed: ...`. Una conexión a través de `ssh` (un bastión o Kerberos) informa del mensaje de OpenSSH, por ejemplo `Connection refused` o `Connection timed out`.
+Una conexión directa muestra el propio error del cliente, por ejemplo `TCP/SSH connect failed: ...`. Una conexión a través de `ssh` (un bastión, transporte en la nube o Kerberos) muestra el mensaje de OpenSSH, por ejemplo `Connection refused` o `Connection timed out`.
 
-Comprueba lo que bssh tiene guardado y si el puerto responde:
+Comprueba qué tiene guardado `bssh` y si el puerto responde:
 
 ```sh
 bssh show web-prod
 bssh ping web-prod -t 5
 ```
 
-`bssh ping` ejecuta `ssh` con `BatchMode=yes`, así que un host solo cuenta como accesible si la conexión y la autenticación tienen éxito. Cada sonda tiene un límite de dos veces el valor de `-t` más cinco segundos: con `-t 5`, un host bloqueado se informa como `timed out after 15s`. El comando sale con un código distinto de cero si algún host no es accesible. Un rechazo suele significar que el demonio SSH no escucha en ese puerto; un tiempo de espera apunta a un cortafuegos, una VPN caída o un bastión equivocado.
+`bssh ping` ejecuta `ssh` con `BatchMode=yes`, así que un host cuenta como accesible solo cuando la conexión y la autenticación tienen éxito. Cada sonda está limitada al doble del valor `-t` más cinco segundos: con `-t 5`, un host bloqueado se informa como `timed out after 15s`. El comando sale con código distinto de cero si algún host es inaccesible.
 
-Para comprobar todos los hosts de una etiqueta:
+Para comprobar todos los hosts con una etiqueta:
 
 ```sh
 bssh ping -g prod
@@ -78,83 +136,75 @@ bssh ping -g prod
 
 ## Fallos de autenticación
 
-El mensaje depende de cómo se establece la conexión.
+El mensaje que ves depende de cómo se realiza la conexión.
 
-Una conexión directa usa el cliente SSH de bssh. Prueba los archivos de identidad configurados, luego la clave de la conexión y luego los nombres de clave predeterminados en `~/.ssh`. Una clave protegida por una frase de contraseña se omite, y si ninguna clave funciona bssh pide una contraseña (`deploy@web-prod.example.com's password:`). Si la contraseña también se rechaza, el comando se detiene con `Authentication failed`.
+Una conexión directa usa el cliente SSH propio de `bssh`. Prueba los archivos de identidad configurados, luego la clave de la conexión y luego los nombres de clave por defecto en `~/.ssh` (y cualquier `ssh-agent` configurado mediante `auth.agent_socket` o `SSH_AUTH_SOCK`). Una clave protegida con frase de contraseña que no esté cargada en `ssh-agent` se omite, y si ninguna clave funciona `bssh` pide una contraseña.
 
-Una conexión a través de un bastión o Kerberos ejecuta el cliente OpenSSH, así que se aplican el agente y `~/.ssh/config`, y el mensaje del servidor llega tal cual, por ejemplo `Permission denied (publickey)`.
+Una conexión a través de un bastión, transporte en la nube o Kerberos ejecuta el cliente OpenSSH, heredando `auth.agent_socket` (cuando está definido) como `SSH_AUTH_SOCK` y `~/.ssh/config`.
 
-Comprueba qué clave usa la conexión y que la clave esté en su sitio:
+Comprueba qué clave usa la conexión y luego que la clave esté en su sitio:
 
 ```sh
 bssh show web-prod
 bssh key list
 ```
 
-`bssh key list` muestra las claves de `~/.ssh` que tienen clave pública, con su huella y la comprobación de permisos de la clave privada. Un archivo de clave solo debe ser legible por ti; `bssh audit --fix` lo repara.
-
-Si la clave guardada no es la correcta, sustitúyela en una sesión:
+Un archivo de clave privada debe ser legible solo por ti (`0600`); `bssh audit --fix` lo repara. Para anular la clave guardada durante una sesión:
 
 ```sh
 bssh connect web-prod -i ~/.ssh/id_ed25519
 ```
 
-Una conexión sin clave y sin Kerberos termina en la petición de contraseña, y `bssh audit` la señala.
-
 ## Fallos de bastión
 
-Sin Kerberos, un bastión es un host de salto: `bssh` inicia `ssh` con un `ProxyCommand` que abre el bastión y reenvía la conexión al destino. El primer salto que falla informa del error, así que fíjate en qué host nombra.
+Sin Kerberos, un bastión es un host de salto: `bssh` lanza `ssh` con un `ProxyCommand` que abre el bastión y reenvía la conexión de destino. El primer salto que falla informa del error, así que lee qué host nombra.
 
-- Prueba el bastión por separado, por ejemplo `bssh connect bastion` si lo guardaste.
+- Prueba el bastión por sí solo, por ejemplo `bssh connect bastion` si lo guardaste.
 - Conecta directamente al destino para confirmar el resto de la ruta: `bssh connect web-prod --no-bastion`.
-- Cambia el usuario del bastión con `-B deploy`, o el bastión con `-b bastion2.example.com`.
+- Cambia el usuario del bastión con `-B deploy`, o el bastión en sí con `-b bastion2.example.com`.
 
-Con Kerberos y un bastión a la vez, el bastión es un bastión interactivo: `bssh` abre una sesión en él y pasa el destino como argumento, así que el rechazo del bastión aparece en la terminal. [Bastiones](/es/guides/bastions/) cubre los dos modos y los ajustes del bastión predeterminado.
+Con Kerberos y un bastión juntos, el bastión es un bastión interactivo: `bssh` abre una sesión en él y le pasa el destino como argumento, así que el propio rechazo del bastión aparece en la terminal. [Bastiones y transportes en la nube](/es/guides/bastions/) cubre ambos modos y los ajustes de bastión por defecto.
 
-## Clave de host cambiada
+## La clave del host ha cambiado
 
-Una conexión mediante el cliente propio de bssh cuya clave ya no coincide con `known_hosts` se rechaza, con las dos huellas en el error y las líneas `This could indicate a man-in-the-middle attack.` y `Remove the old key from known_hosts if this is expected.` Una conexión mediante OpenSSH usa su propia comprobación de clave de host.
+Una conexión cuya clave de host ya no coincide con `known_hosts` se rechaza, con ambas huellas en el error y las líneas `This could indicate a man-in-the-middle attack.` y `Remove the old key from known_hosts if this is expected.` La misma política `transport.strict_host_key_checking` se aplica en el cliente integrado, el subproceso `ssh`, los túneles y los saltos de bastión.
 
 <Steps>
-1. Pregunta al propietario del host si la clave ha cambiado, por ejemplo tras una reconstrucción o una reinstalación. Continúa solo si es así.
+1. Pregunta al propietario del host si la clave cambió, por ejemplo tras reconstruir o reinstalar el servidor. Solo continúa si fue así.
 2. Elimina la entrada antigua:
    ```sh
    ssh-keygen -R web-prod.example.com
    ```
-3. Vuelve a conectar. Con la política predeterminada `accept-new`, el cliente propio de bssh muestra la nueva huella y la añade a `known_hosts`.
+3. Vuelve a conectar. Con la política por defecto `accept-new`, `bssh` muestra la nueva huella y la añade a `known_hosts`.
 </Steps>
 
-Una clave marcada `@revoked` en `known_hosts` se rechaza siempre, con `REVOKED host key presented by` y `The key is marked @revoked in known_hosts; refusing to connect.` Con el cliente propio de bssh, `strict_host_key_checking=strict` también rechaza un host desconocido. El ajuste vive en `transport.strict_host_key_checking` de la configuración del entorno; consulta la [Referencia de configuración](/es/reference/configuration/).
-
-Nunca lo pongas en `off` para sortear este error: también desactiva la comprobación que acaba de protegerte, y `bssh audit` lo señala como un hallazgo crítico.
+Una clave marcada como `@revoked` en `known_hosts` siempre se rechaza. Con `strict_host_key_checking=strict`, también se rechazan los hosts desconocidos. Nunca la pongas en `off` para saltarte una discrepancia: desactiva la comprobación que acaba de protegerte, y `bssh audit` lo informa como un hallazgo crítico.
 
 ## Base de datos bloqueada o dañada
 
-SQLite permite un solo escritor a la vez. `bssh` espera cinco segundos por el bloqueo de escritura y luego informa del `database is locked` de SQLite. La línea de comandos y la aplicación de escritorio comparten el mismo archivo de base de datos, así que una operación larga en una puede bloquear la otra.
+SQLite permite un escritor a la vez. `bssh` espera cinco segundos por el bloqueo de escritura y luego muestra el `database is locked` de SQLite. La línea de comandos y la aplicación de escritorio comparten el mismo archivo de base de datos, por lo que una operación larga en una puede bloquear a la otra. Cierra la otra ventana o comando y vuelve a intentarlo.
 
-Cierra la otra ventana o comando y vuelve a intentarlo. Lo que llega al límite son las escrituras desde varios procesos a la vez, por ejemplo una tanda de transferencias en paralelo.
-
-Si la base no se abre en absoluto, `bssh doctor` muestra la comprobación Database como `FAILED` con `could not initialize <path>: <reason>`. Restaura una copia de seguridad, y haz una nueva antes si la base todavía se abre:
+Si la base de datos no puede abrirse en absoluto, `bssh doctor` informa la comprobación Database como `FAILED`. Restaura una copia de seguridad, y haz una reciente antes si la base de datos aún abre:
 
 ```sh
 bssh backup
 bssh restore ~/.config/bayesian-ssh/environments/default/backups/backup-2026-10-23-120000.db
 ```
 
-`bssh restore` valida el archivo antes de tocar la base activa, y lo rechaza si no se abre en solo lectura como SQLite (`is not a valid SQLite database`), si no pasa `PRAGMA quick_check` (`failed the SQLite integrity check`) o si no contiene la tabla `connections` (`is not a bayesian-ssh database (no 'connections' table)`). Antes de sobrescribir, escribe una copia de seguridad en el directorio `backups/` de la base como `pre-restore-<timestamp>.db` y luego elimina los archivos `-journal`, `-wal` y `-shm` obsoletos para que no se reproduzcan sobre el archivo restaurado.
+`bssh restore` valida el archivo antes de tocar la base de datos activa: comprueba que el archivo abre en solo lectura como SQLite, pasa `PRAGMA quick_check` y contiene la tabla `connections`. Antes de sobrescribir, escribe una copia preventiva (`pre-restore-<timestamp>.db`) en `backups/` y elimina archivos obsoletos `-journal`, `-wal` y `-shm`.
 
 ## Límites del confinamiento Snap
 
-El snap se ejecuta con confinamiento estricto. Tras la instalación, `~/.ssh` no es visible para él hasta que conectes la interfaz una vez:
+El snap se ejecuta bajo confinamiento estricto. Tras la instalación, `~/.ssh` no es visible para él hasta que conectas la interfaz una vez:
 
 ```sh
 sudo snap connect bayesian-ssh:ssh-keys
 ```
 
-Aun así, `~/.ssh` se monta en solo lectura, con dos consecuencias:
+Incluso entonces, `~/.ssh` se monta en solo lectura:
 
-- `bssh key generate` no puede escribir una clave en `~/.ssh`. Genera claves con `ssh-keygen` fuera del snap, o instala un paquete nativo, y apunta una conexión al archivo con `-i`.
-- Las claves de host nuevas no se pueden añadir a `known_hosts`, así que un host desconocido no se puede aceptar desde el snap. Conecta una vez con un `ssh` nativo, que escribe en el mismo `~/.ssh`.
+- `bssh key generate` no puede escribir una clave en `~/.ssh`. Genera claves con `ssh-keygen` fuera del snap, o instala un paquete nativo, y apunta la conexión al archivo con `-i`.
+- No se pueden añadir nuevas claves de host a `known_hosts`, así que no se puede aceptar un host desconocido desde dentro del snap. Conecta una vez con un `ssh` nativo, que escribe en el mismo `~/.ssh`.
 
 Los tickets creados dentro del snap funcionan tal cual. Para reutilizar tickets creados en el host, conecta la interfaz de Kerberos:
 
@@ -162,9 +212,9 @@ Los tickets creados dentro del snap funcionan tal cual. Para reutilizar tickets 
 sudo snap connect bayesian-ssh:kerberos-tickets
 ```
 
-Esto solo alcanza las cachés de archivo indicadas por `KRB5CCNAME=FILE:/tmp/krb5cc_*`; las cachés KCM y KEYRING, las predeterminadas con SSSD y en Fedora y RHEL, no son visibles desde un snap estricto. Usa una instalación nativa en ese caso.
+Esto solo alcanza a cachés de archivo nombradas por `KRB5CCNAME=FILE:/tmp/krb5cc_*`; las cachés KCM y KEYRING, por defecto con SSSD y en Fedora y RHEL, no son visibles para un snap estricto. Usa una instalación nativa allí.
 
-El snap guarda su configuración y su base en `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`, separadas de una instalación nativa. Los comandos lanzados desde una instalación nativa no ven las conexiones del snap, y al revés.
+El snap guarda su configuración y base de datos en `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`, separado de una instalación nativa.
 
 ## Errores de Teams
 
@@ -172,27 +222,27 @@ El snap guarda su configuración y su base en `~/snap/bayesian-ssh/current/.conf
 
 La línea de comandos dice `wrong Teams passphrase`; la aplicación de escritorio dice **That passphrase didn't unlock this device's keys.**
 
-La frase de contraseña protege las claves de Teams de este dispositivo y no se puede restablecer. Vuelve a escribirla con cuidado. Si `BSSH_TEAMS_PASSPHRASE` está definida, sustituye al aviso, así que un valor antiguo en tu shell produce el mismo error:
+La frase de contraseña protege las claves de Teams de este dispositivo y no se puede restablecer. Vuelve a escribirla con cuidado. Si `BSSH_TEAMS_PASSPHRASE` está definida, sustituye al aviso interactivo, así que un valor obsoleto en tu shell produce el mismo error:
 
 ```sh
 env | grep BSSH_TEAMS_PASSPHRASE
 ```
 
-Si la frase de contraseña se pierde, las claves de ese dispositivo quedan bloqueadas: no hay recuperación y nadie puede restablecerla. La recuperación implica configurar un dispositivo nuevo, con un administrador que conceda la clave del equipo al dispositivo nuevo.
+Si se pierde la frase de contraseña, las claves de ese dispositivo siguen bloqueadas: la recuperación implica configurar un nuevo dispositivo y que un administrador conceda la clave del equipo al dispositivo nuevo.
 
 ### La huella del administrador no coincide
 
-Unirse a un equipo fija la huella del dispositivo del administrador. Cuando ningún dispositivo de administrador la tiene, bssh rechaza y nombra el equipo: `Nothing was trusted. Check the fingerprint with your admin (a mismatch can also mean the server is not the one you think)`. Ese último punto importa cuando te unes a un servidor autoalojado: confirma también la URL del servidor.
+Unirse a un equipo fija la huella del dispositivo del administrador. Cuando ningún dispositivo de administrador la tiene, `bssh` rechaza la operación y nombra el equipo: `Nothing was trusted. Check the fingerprint with your admin (a mismatch can also mean the server is not the one you think)`. Confirma también la URL del servidor en un servidor autoalojado.
 
-El administrador muestra su huella con `bssh teams whoami`. Termina la unión con el id de equipo del error:
+El administrador muestra su huella con `bssh teams whoami`. Completa la unión con el ID de equipo del error:
 
 ```sh
 bssh teams join --team <TEAM_ID> --fingerprint <FINGERPRINT>
 ```
 
-### El dispositivo espera la clave del equipo
+### El dispositivo está esperando la clave del equipo
 
-Tras unirse, `bssh teams sync` muestra `waiting for an admin to grant this device the team key`. Envía tu huella a un administrador; él lista los dispositivos en espera y concede la tuya:
+Después de unirse, `bssh teams sync` muestra `waiting for an admin to grant this device the team key`. Envía tu huella a un administrador; este lista los dispositivos en espera y concede la tuya:
 
 ```sh
 bssh teams whoami                                  # el miembro
@@ -200,46 +250,42 @@ bssh teams grant platform                          # el administrador: lista los
 bssh teams grant platform --fingerprint <FINGERPRINT>
 ```
 
-### El equipo está en solo lectura o sin puestos libres
+### El equipo está en solo lectura o sin puestos
 
-Los puestos y la facturación pertenecen a la [organización](/es/teams/organizations/) del equipo. Ambos errores vienen del servidor con un mensaje accionable, que `bssh` muestra tal cual.
+Los puestos y la facturación pertenecen a la [organización](/es/teams/organizations/) del equipo. Ambos errores llegan del servidor con un mensaje accionable:
 
-- `the organization has no free seat`: la organización está llena. Un propietario se suscribe con `bssh org billing --checkout` o, si ya tiene suscripción, cambia sus puestos en el portal de facturación con `--manage`. En un servidor autoalojado sin facturación, libera un puesto quitando un miembro o revocando una invitación pendiente.
-- `read-only: the organization has ...`: la organización tiene más miembros que su límite de puestos, porque la suscripción caducó o paga menos puestos que miembros hay. Un propietario lo corrige con `bssh org billing --checkout` o `--manage`. Las descargas y la concesión de claves siguen funcionando mientras sus equipos están en solo lectura.
-- `only an owner of the organization can manage billing`: eres administrador de equipo pero no propietario. Pídeselo a uno; `bssh org show` los lista.
-- `one organization is free per account`: `bssh org create` se rechazó porque ya posees una organización sin suscripción. Suscríbela o crea equipos en ella.
-- `a checkout for this organization is already in progress; retry in a moment`: el servidor está ocupado con otra petición de pago o del portal de facturación de la misma organización, o con una actualización de pago del proveedor de pagos. Espera un momento y vuelve a ejecutar el comando.
+- `the organization has no free seat`: un propietario se suscribe con `bssh org billing --checkout`, o cambia los puestos con `--manage`. En un servidor autoalojado sin facturación, quita a un miembro o revoca una invitación pendiente.
+- `read-only: the organization has ...`: la organización tiene más miembros que su límite de puestos. Un propietario lo corrige con `bssh org billing --checkout` o `--manage`. Las descargas y las concesiones de clave siguen funcionando mientras los equipos están en solo lectura.
+- `only an owner of the organization can manage billing`: eres administrador del equipo pero no propietario; `bssh org show` lista los propietarios.
+- `one organization is free per account`: ya posees una organización sin suscripción. Suscríbete a ella o crea equipos en ella.
+- `a checkout for this organization is already in progress; retry in a moment`: espera un momento y vuelve a ejecutar el comando.
 
-### La cadena de auditoría no se verifica
+### La cadena de auditoría no verifica
 
-El servidor responde `audit chain broken at seq <number>: <reason>` cuando eventos que un dispositivo subió antes ya no están en la cadena. `bssh` añade entonces: `The server's copy of your audit log is missing events this device uploaded before. That can mean they were deleted on the server: tell your team admin.`
-
-Mantén el dispositivo en línea hasta que un `bssh teams sync` tenga éxito, para que sus eventos en cola lleguen al servidor. Un administrador puede revisar el registro en cualquier momento:
+El servidor responde con `audit chain broken at seq <number>: <reason>` cuando los eventos que un dispositivo subió antes ya no están en la cadena. Mantén el dispositivo en línea hasta que `bssh teams sync` tenga éxito, y haz que un administrador revise el registro:
 
 ```sh
 bssh teams audit platform
 ```
 
-El comando devuelve un código distinto de cero cuando un evento no se verifica. [Registro de auditoría](/es/teams/audit-log/) explica qué demuestra la cadena.
+El comando sale con código distinto de cero cuando un evento falla la verificación. [Registro de auditoría](/es/teams/audit-log/) explica qué demuestra la cadena.
 
 ### El almacenamiento de auditoría del equipo está lleno
 
-`bssh teams sync` imprime `The team's audit storage is full. Your audit events stay queued on this device and upload once the server's operator raises the team's audit storage limit.` Lo imprime una vez por sincronización, y la aplicación de escritorio muestra el mismo mensaje tras una sincronización.
+`bssh teams sync` muestra `The team's audit storage is full. Your audit events stay queued on this device and upload once the server's operator raises the team's audit storage limit.` Lo muestra una vez por sincronización, y la aplicación de escritorio muestra el mismo mensaje tras una sincronización.
 
-El servidor rechazó la subida y no guardó nada. Tus eventos no se pierden: siguen en cola en el dispositivo, y el resto de la sincronización, la bóveda incluida, se ejecuta igualmente. Leer el registro sigue funcionando. Los administradores del equipo no pueden subir el límite. Es un ajuste del servidor, `AUDIT_MAX_BYTES_PER_TEAM`: en un servicio alojado, pídeselo al operador; en tu propio servidor, consulta [Autoalojamiento](/es/teams/self-hosting/#configuración). Los eventos en cola se suben en la primera sincronización después de subir el límite.
+El servidor rechazó la subida y no guardó nada. Tus eventos no se han perdido: permanecen en cola en el dispositivo y el resto de la sincronización, bóveda incluida, sigue ejecutándose. Leer el registro sigue funcionando. Los administradores del equipo no pueden subir el límite. Es un ajuste del servidor, `AUDIT_MAX_BYTES_PER_TEAM`, así que en un servicio alojado pídeselo al operador, y en tu propio servidor consulta [Autoalojar el servidor](/es/teams/self-hosting/#configuración). Los eventos en cola se suben en la primera sincronización después de subir el límite.
 
 ### El servidor es demasiado antiguo para verificar el registro de auditoría
 
-`bssh teams audit` informa `this Teams server is too old to read its whole audit log in pages, so the log was not verified in full: ask its operator to update it` y sale con código distinto de cero.
-
-El comando verifica todo el registro leyéndolo página a página, algo que un servidor más antiguo no puede hacer. Un servidor así solo se puede verificar mientras todo el registro quepa en una página. Pide al operador que actualice el servidor; consulta [Autoalojamiento](/es/teams/self-hosting/#actualizaciones). [Registro de auditoría](/es/teams/audit-log/) explica qué cubre la verificación.
+`bssh teams audit` informa `this Teams server is too old to read its whole audit log in pages, so the log was not verified in full: ask its operator to update it` y sale con código distinto de cero. Pide al operador que actualice el servidor; consulta [Autoalojar el servidor](/es/teams/self-hosting/#actualizaciones).
 
 ### El servidor necesita un cliente más reciente
 
-El servidor respondió HTTP 426 y `bssh` informa `the server needs a newer bssh; please upgrade`. El operador subió la versión mínima de cliente. Actualiza la línea de comandos y la aplicación de escritorio como las instalaste.
+El servidor respondió HTTP 426, y `bssh` informa `the server needs a newer bssh; please upgrade`. Actualiza el CLI y la aplicación de escritorio de la misma forma en que los instalaste.
 
-## Dónde pedir ayuda
+## Dónde obtener ayuda
 
-Abre un [issue](https://github.com/abdoufermat5/bayesian-ssh/issues) e incluye la salida de `bssh --version` y `bssh doctor`. Lee la salida antes de publicarla: las rutas y los nombres de entorno suelen estar bien, los nombres de host y la salida de comandos puede que no.
+Abre un [issue](https://github.com/abdoufermat5/bayesian-ssh/issues) e incluye la salida de `bssh --version` y `bssh doctor`. Revisa la salida antes de publicarla: las rutas y los nombres de entorno suelen ser seguros, pero los nombres de host y la salida de comandos pueden no serlo.
 
 Para un servidor Teams autoalojado, incluye también las líneas del registro de la API alrededor del fallo.

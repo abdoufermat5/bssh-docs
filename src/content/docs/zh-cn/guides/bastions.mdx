@@ -1,34 +1,34 @@
 ---
-title: 跳板机
-description: 通过跳板机和交互式堡垒机路由 SSH 连接。
+title: 跳板机与云传输
+description: 通过跳板机、交互式 Kerberos 堡垒机、OpenSSH ProxyJump/ProxyCommand 以及云原生传输（AWS SSM、GCP IAP、Cloudflare Access、Azure Bastion）路由 SSH 连接。
 ---
 
 import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
 import FlowDiagram from '../../../../components/FlowDiagram.astro';
 
-跳板机（堡垒机）可帮助你访问防火墙或隔离私有网络背后的服务器。Bayesian SSH 既支持使用 TCP 端口转发的标准跳板机，也支持需要专用跳转 shell 协议的交互式堡垒机。
+跳板机与云原生传输让你无需向公网暴露 22 端口即可访问私有网络中的服务器。Bayesian SSH 支持标准跳板机、交互式 Kerberos 堡垒机、`~/.ssh/config` 路由以及四种零开放端口云传输方式。
 
 <FlowDiagram
-	label="经由跳板机的连接"
-	nodes={[{"title": "你的电脑", "detail": "bssh connect web-1"}, {"title": "跳板机", "detail": "跳转主机或交互式跳板机", "tone": "accent"}, {"title": "web-1", "detail": "无法从外部直接访问"}]}
-	links={["SSH", "SSH"]}
+	label="通过跳板机或云传输建立的连接"
+	nodes={[{"title": "你的机器", "detail": "bssh connect web-1"}, {"title": "跳板机或云隧道", "detail": "跳板、SSM、IAP、CF、Azure", "tone": "accent"}, {"title": "web-1", "detail": "私有网络"}]}
+	links={["SSH / 隧道", "SSH"]}
 	group={{"from": 1, "to": 2, "label": "私有网络"}}
 />
 
 ## 配置默认跳板机
 
-如果你的大部分服务器都位于同一个网关之后，可以在全局设置中配置默认跳板机：
+如果大多数服务器都位于同一网关之后，可以在当前环境中设置默认跳板机：
 
 ```sh
 bssh config --default-bastion bastion.example.com --default-bastion-user jump
 ```
 
-新添加的连接将自动继承这些配置：
+之后新增的连接在未单独指定时会自动继承这些配置：
 
-- `--default-bastion <HOST>`：应用于新连接的网关主机。
-- `--default-bastion-user <USER>`：网关主机的用户名。
+- `--default-bastion <HOST>`：应用于新连接的网关主机或云传输 URI。
+- `--default-bastion-user <USER>`：网关主机的登录用户名。
 
-不带任何参数运行 `bssh config` 即可查看当前配置：
+运行 `bssh config` 查看当前配置：
 
 ```sh
 bssh config
@@ -43,89 +43,104 @@ Current settings:
   Use Kerberos by default: No
 ```
 
-如果需要清除默认跳板机以便让后续连接默认直连，请运行：
+如需清除默认跳板机、使新连接默认直连：
 
 ```sh
 bssh config --clear-bastion
 ```
 
-## 为单条连接配置跳板机
-
-在添加或编辑连接时，你可以为特定主机配置跳板机。
+## 为单个连接设置跳板机
 
 <Tabs syncKey="surface">
 <TabItem label="命令行">
 
-保存主机时传入 `-b`（或 `--bastion`）以及可选的 `-B`（或 `--bastion-user`）：
+添加或编辑主机时传入 `-b`（`--bastion`），以及可选的 `-B`（`--bastion-user`）：
 
 ```sh
 bssh add db-prod 10.0.4.12 -b bastion.example.com -B jump
-```
-
-如果省略 `-B`，跳板机用户名默认与该连接的目标用户名一致。
-
-修改已有连接的跳板机设置：
-
-```sh
 bssh edit db-prod --bastion bastion.example.com --bastion-user jump
 ```
+
+省略 `-B` 时，跳板机用户名默认与目标连接用户名相同。
 
 </TabItem>
 <TabItem label="桌面应用">
 
-在桌面应用中，点击 **New host** 或编辑已有主机打开连接弹窗。
-
-在 **Jump host** 字段中填入跳板机地址（如 `bastion.example.com`），若跳板机用户名与主机用户名不同，再填入 **Jump user**。经由跳板机路由的主机将在主机列表中显示 **Jump** 徽标。
+在 **Console** 中点击 **New host** 或编辑已有主机。在连接窗口中选择跳板机或云传输方式，并按需填写 **Jump host** 与 **Jump user**。经过跳板机或云传输路由的主机会在 **Hosts** 列表中显示路由标识。
 
 </TabItem>
 </Tabs>
 
-## 不通过跳板机直连
+## 云原生 SSH 传输
 
-如需绕过任何已配置的跳板机：
+在连接的 `bastion` 字段中填写云传输 URI（或在桌面端连接弹窗中选择对应传输），即可在不开放公网 SSH 入站端口、不维护独立跳板机的情况下连接私有云实例。Bayesian SSH 会生成经过安全转义的 OpenSSH `ProxyCommand`，并可通过 `bssh doctor` 检查所需本地 CLI 工具是否就绪。
 
-- **添加主机时**：传入 `--no-bastion`，防止应用全局默认跳板机：
-  ```sh
-  bssh add direct-srv 192.168.1.50 --no-bastion
-  ```
-- **编辑主机时**：移除已保存的跳板机配置：
-  ```sh
-  bssh edit db-prod --no-bastion
-  ```
-- **发起连接时**：在单次会话中绕过已保存的跳板机：
-  ```sh
-  bssh connect db-prod --no-bastion
-  ```
-- **导入配置时**：把每台导入的主机标记为直连，使它们都不使用默认跳板机：
-  ```sh
-  bssh import --no-bastion
-  ```
+| 云厂商 | 跳板机 URI 格式 | 目标 `host` 字段 | 所需本地 CLI |
+| --- | --- | --- | --- |
+| **AWS SSM Session Manager** | `ssm://[region][?profile=<aws-profile>]` | EC2 实例 ID（例如 `i-0123456789abcdef0`） | `aws` CLI + `session-manager-plugin` |
+| **GCP Identity-Aware Proxy** | `iap://<project>/<zone>` | Compute Engine 实例名称 | `gcloud` CLI |
+| **Cloudflare Access** | `cloudflared://` 或 `cf://` | 受 Access 保护的 SSH 主机名 | `cloudflared` |
+| **Azure Bastion** | `az-bastion://<resource-group>/<bastion-name>` | Azure 虚拟机资源 ID（`/subscriptions/.../virtualMachines/...`） | `az` CLI + `bastion` 扩展 |
 
-你还可以在单次连接会话中临时覆盖跳板机地址：
+### 示例
+
+```sh
+# AWS SSM Session Manager（显式指定区域与 AWS 配置文件）
+bssh add app-ec2 i-0123456789abcdef0 -u ec2-user -b "ssm://eu-west-1?profile=prod"
+
+# AWS SSM 使用默认 AWS CLI 区域与配置文件
+bssh add worker-ec2 i-0abcdef0123456789 -u ubuntu -b "ssm://"
+
+# Google Cloud Identity-Aware Proxy (IAP)
+bssh add gcp-web web-1 -u debian -b "iap://my-gcp-project/europe-west1-b"
+
+# Cloudflare Access
+bssh add cf-box ssh.example.com -u ana -b "cloudflared://"
+
+# Azure Bastion
+bssh add az-db "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-prod/providers/Microsoft.Compute/virtualMachines/db-1" \
+  -u azureuser \
+  -b "az-bastion://rg-prod/bastion-eu"
+```
+
+在桌面端 **Console** 中，每个云传输连接都会在主机行直接展示对应的传输标签（SSM、IAP、Cloudflare 或 Azure Bastion）。
+
+## 跳过跳板机直接连接
+
+随时可以绕过已保存或默认的跳板机：
+
+- **添加主机时**：`bssh add direct-srv 192.168.1.50 --no-bastion`
+- **编辑主机时**：`bssh edit db-prod --no-bastion`
+- **单次会话**：`bssh connect db-prod --no-bastion`
+- **导入时**：`bssh import --no-bastion`
+
+你也可以仅在当前会话中临时替换跳板机：
 
 ```sh
 bssh connect db-prod -b temp-bastion.example.com -B jump
 ```
 
-## 路由的选择机制
+## 路由决策顺序
 
-发起连接时，`bssh` 会按照以下优先级解析路由路径：
+建立连接时，`bssh` 按以下优先级解析路由：
 
-1. **会话标志**：在命令行传入 `bssh connect` 的标志（`-b`、`-B`、`--no-bastion`）拥有最高优先级。
-2. **连接保存的设置**：连接记录中保存的参数（`bastion` 与 `bastion_user`）。
-3. **全局默认值**：通过 `bssh config` 设置的 `default_bastion` 和 `default_bastion_user` 会在新建连接时自动填充，除非指定了 `--no-bastion` 或显式跳板机。
+1. **会话标志**：传给 `bssh connect` 的 `-b`、`-B` 或 `--no-bastion`。
+2. **连接配置**：主机记录中保存的 `bastion` 与 `bastion_user`。
+3. **全局默认项**：新增连接时应用的 `default_bastion` 与 `default_bastion_user`。
 
-解析好路由后，`bssh` 会决定底层的传输通道：
+解析路由并结合 `~/.ssh/config` 后，`bssh` 按以下规则选择底层传输：
 
-- **直接连接**：未配置跳板机且停用 Kerberos 时，`bssh` 使用其纯 Rust 开发的 SSH 原生传输库（`russh`）直连目标。
-- **经典跳板机**：配置了跳板机且未启用 Kerberos（`use_kerberos: false`）时，`bssh` 会将流量委托给 OpenSSH 子进程并使用 `ProxyCommand`（`ssh -W %h:%p`）。这会在跳板机之间建立 TCP 隧道，并在两跳连接中均强制执行主机密钥校验策略。
-- **交互式堡垒机**：当跳板机与 Kerberos 同时启用（`use_kerberos: true`）时，`bssh` 将启用交互式堡垒机专用协议。
+- **云传输**：当 `bastion` 以 `ssm://`、`iap://`、`cloudflared://`、`cf://` 或 `az-bastion://` 开头时，`bssh` 使用对应厂商的 `ProxyCommand` 启动 OpenSSH。
+- **OpenSSH `ProxyJump` / `ProxyCommand`**：当主机匹配 `~/.ssh/config` 中的 `ProxyJump` 或 `ProxyCommand` 条目时，`bssh` 委托 OpenSSH 连接，完整保留你原有的 SSH 配置路由。
+- **直连**：当未配置跳板机、云传输、Kerberos 或 SSH 配置代理时，`bssh` 使用原生 Rust SSH 传输（`russh`）直接连接。
+- **标准跳板机**：当配置了跳板机主机名且未启用 Kerberos 时，`bssh` 通过 OpenSSH 的 `ProxyCommand`（`ssh -W %h:%p`）建立隧道，并在两跳均校验主机密钥策略。
+- **交互式堡垒机**：当同时设置了跳板机主机名与 Kerberos（`use_kerberos: true`）时，`bssh` 启用交互式堡垒机处理逻辑。
 
 ## 交互式堡垒机
 
-部分安全网关禁止 TCP 端口转发（禁用 `-W` 与 `-J`）。相反，它们以应用层网关的形式工作（例如运行 `--osh` 的 OVH “The Bastion”）。用户先使用 Kerberos 向堡垒机完成认证，堡垒机启动交互式 shell 并接收 `target_user@target_host` 作为参数。
+部分安全网关禁止 TCP 转发（`-W` 或 `-J`），而是作为应用层网关运行（如 OVH 的 "The Bastion" `--osh`），通过 Kerberos 验证身份并接收 `target_user@target_host` 作为远程命令参数。
 
-当连接同时配置了跳板机并启用了 Kerberos 时，Bayesian SSH 会自动识别其为交互式堡垒机：
+同时设置跳板机与 Kerberos 即可启用交互式堡垒机模式：
 
 ```sh
 bssh add secure-db 10.0.8.20 -b bastion.example.com -B jump -k true
@@ -133,24 +148,20 @@ bssh add secure-db 10.0.8.20 -b bastion.example.com -B jump -k true
 
 ### 交互式 shell 会话
 
-在交互式连接时，`bssh` 先连接堡垒机的 22 端口，并将目标主机地址作为远程命令参数传入：
+`bssh` 连接到堡垒机的 22 端口，并将目标主机作为远程命令传入：
 
 ```sh
 ssh -p 22 -- jump@bastion.example.com ana@10.0.8.20
 ```
 
-网关验证你的 Kerberos 票据后，便会将你直接接入目标主机的会话。
-
 ### 远程命令与文件传输
 
-由于交互式堡垒机拒绝常规 OpenSSH 参数转发和子系统转发：
-
-- **命令执行**：在经由交互式堡垒机运行非交互式命令或列出目录时，`bssh` 通过 PTY 发送命令并借助输出标记隔离网关的登录横幅与实际输出。
-- **文件传输**：交互式堡垒机禁用了标准 SFTP 子系统。在上传或下载文件时，`bssh` 会自动感知并降级至 SCP 协议。对于 OVH 风格的网关，`bssh` 会在 `~/.local/share/bayesian-ssh/scp-wrapper.sh` 中自动生成包装脚本，将 SCP 请求转换为网关的 `--osh scp` 协议。
+- **命令执行**：`bssh` 使用 PTY 输出标记，将实际命令输出与堡垒机登录横幅分离开。
+- **文件传输**：交互式堡垒机会阻止 SFTP 子系统，因此 `bssh` 自动回退到 SCP。对于 OVH 风格网关，`bssh` 会在 `~/.local/share/bayesian-ssh/scp-wrapper.sh` 生成包装脚本，将传输转换为 `--osh scp`。
 
 ## 下一步
 
 <CardGrid>
-	<LinkCard title="认证" description="SSH 密钥、agent 转发、Kerberos 和主机密钥验证。" href="/zh-cn/guides/authentication/" />
-	<LinkCard title="隧道" description="端口转发与 SOCKS5 动态代理。" href="/zh-cn/guides/tunnels/" />
+	<LinkCard title="身份验证" description="SSH 密钥、OpenSSH 证书、ssh-agent 与 Kerberos。" href="/zh-cn/guides/authentication/" />
+	<LinkCard title="隧道" description="本地、远程与 SOCKS5 端口转发及托管隧道配置。" href="/zh-cn/guides/tunnels/" />
 </CardGrid>

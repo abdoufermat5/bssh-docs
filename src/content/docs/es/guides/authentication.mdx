@@ -1,19 +1,17 @@
 ---
 title: Autenticación
-description: Gestiona claves SSH, sockets de ssh-agent, tickets de Kerberos y verificación de claves de host.
+description: Gestiona claves SSH, certificados de usuario OpenSSH, sockets de ssh-agent, tickets Kerberos y verificación de claves de host.
 ---
 
 import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Bayesian SSH es compatible con autenticación por clave pública, detección automática de sockets de ssh-agent, inicio de sesión único con Kerberos y verificación estricta de claves de host. La autenticación se puede configurar de forma global, por conexión o sobrescribirse en tiempo de ejecución.
+Bayesian SSH admite autenticación con clave pública, certificados de usuario OpenSSH, sockets de `ssh-agent` configurables y autodescubiertos, inicio de sesión único Kerberos y verificación estricta de claves de host.
 
 ## Gestionar claves SSH
 
-El subcomando `bssh key` administra claves SSH locales en `~/.ssh/` e instala claves públicas en servidores remotos.
+El subcomando `bssh key` inspecciona claves locales en `~/.ssh/`, genera nuevos pares y despliega claves públicas en servidores remotos.
 
 ### Listar claves locales
-
-Para consultar tus claves locales y sus permisos de archivo:
 
 ```sh
 bssh key list
@@ -30,147 +28,114 @@ Key: id_ed25519
   Permission:  0600 (SECURE)
 ```
 
-`bssh` comprueba que las claves privadas tengan permisos de archivo seguros (`0600`). Si otros usuarios locales pueden leer una clave, `bssh` muestra una advertencia.
+`bssh` comprueba que las claves privadas tengan permisos `0600` y avisa si alguna clave resulta legible por otros usuarios locales.
 
-### Generar un par de claves
-
-Crea un nuevo par de claves directamente en `~/.ssh/`:
+### Generar y desplegar un par de claves
 
 ```sh
+# Generar un par Ed25519 (por defecto)
 bssh key generate --name id_ed25519_prod
-```
 
-Por defecto, `bssh` genera un par de claves Ed25519. Para generar una clave RSA de 4096 bits en su lugar, añade `-t rsa`:
-
-```sh
+# Generar un par RSA de 4096 bits
 bssh key generate --name id_rsa_legacy -t rsa
-```
 
-Al generar claves, `bssh` asegura automáticamente que el directorio `~/.ssh/` tenga permisos `0700` y que el archivo de la clave privada tenga permisos `0600`.
-
-### Copiar claves públicas a servidores remotos
-
-Para instalar tu clave pública en el archivo `~/.ssh/authorized_keys` de un host remoto:
-
-```sh
+# Desplegar una clave pública en ~/.ssh/authorized_keys de un host
 bssh key copy web-prod
-```
-
-`bssh key copy` busca automáticamente `~/.ssh/id_ed25519.pub`, después `~/.ssh/id_rsa.pub`, o utiliza la clave asignada a la conexión guardada. También puedes indicar una clave pública específica:
-
-```sh
 bssh key copy web-prod -k ~/.ssh/id_ed25519_prod.pub
 ```
 
-El comando se conecta al destino (a través del bastión configurado si existe), escapa la clave para evitar inyecciones en la shell, crea el directorio `~/.ssh` con permisos `0700` si es necesario, añade la clave y establece permisos `0600` en `~/.ssh/authorized_keys`.
+`bssh key generate` aplica `0700` a `~/.ssh/` y `0600` a la clave privada. `bssh key copy` enruta a través del bastión configurado si existe, entrecomilla la clave con seguridad y establece `0700` en `~/.ssh` y `0600` en `authorized_keys`.
 
 <Tabs syncKey="surface">
 <TabItem label="Línea de comandos">
 
-Utiliza `bssh key list`, `bssh key generate` y `bssh key copy` en tu terminal.
+Usa `bssh key list`, `bssh key generate` y `bssh key copy` desde tu terminal.
 
 </TabItem>
 <TabItem label="Aplicación de escritorio">
 
-En la aplicación de escritorio, abre la vista **Keys** en la barra lateral. Esta vista muestra todas las claves detectadas, sus huellas, tipos y estado de permisos.
-
-- Pulsa en **Generate key** para crear un par de claves Ed25519 o RSA.
-- Pulsa en **Deploy** en cualquier clave para elegir un servidor de destino e instalar la clave pública.
-- Si alguna clave privada tiene permisos inseguros, aparece un aviso con una orden para corregirlos con un solo clic.
+Abre **Keys** (<kbd>4</kbd>) en la barra lateral para inspeccionar claves, copiar claves públicas `.pub` en un clic, generar pares Ed25519 o RSA, desplegarlas en hosts guardados y corregir permisos inseguros. Consulta [Archivos, claves y revisión de seguridad](/es/desktop/files-and-keys/).
 
 </TabItem>
 </Tabs>
 
+## Certificados de usuario OpenSSH
+
+Bayesian SSH inspecciona certificados de usuario OpenSSH compañeros (`<clave>-cert.pub`) guardados junto a tus claves en `~/.ssh/`, como los certificados de corta duración emitidos por HashiCorp Vault, Smallstep, Teleport o una CA SSH interna.
+
+- **Inventario de claves (`bssh key list`)**: muestra el estado del certificado, el ID de clave, los principales permitidos y la vigencia restante junto a cada clave.
+- **Comprobaciones de salud y seguridad (`bssh doctor`, `bssh audit`)**: avisa de certificados próximos a vencer o caducados antes de que interrumpan tus conexiones.
+- **Vista Keys en el escritorio**: muestra la columna **Certificate** con insignias **Valid**, **Expiring soon** y **Expired**, ID de clave, principales y un indicador de atención en **Keys** en la barra lateral cuando algún certificado está vencido o cerca de vencer.
+- **Transporte por subproceso**: añade automáticamente `CertificateFile=<clave>-cert.pub` cuando existe un certificado compañero.
+
 ## Configurar una clave por conexión
 
-Puedes vincular una clave privada específica a cualquier host guardado.
+```sh
+# Asignar una clave al añadir o editar una conexión
+bssh add db-prod 10.0.4.12 -i ~/.ssh/id_ed25519_db
+bssh edit db-prod --key ~/.ssh/id_ed25519_db
 
-- **Al añadir una conexión**:
-  ```sh
-  bssh add db-prod 10.0.4.12 -i ~/.ssh/id_ed25519_db
-  ```
-- **Al editar una conexión**:
-  ```sh
-  bssh edit db-prod --key ~/.ssh/id_ed25519_db
-  ```
-- **Al conectar**: Sobrescribe la clave para una única sesión:
-  ```sh
-  bssh connect db-prod -i ~/.ssh/id_ed25519_temp
-  ```
+# Sustituir la clave durante una sola sesión
+bssh connect db-prod -i ~/.ssh/id_ed25519_temp
+```
 
-Si una conexión no tiene una clave configurada, `bssh` recurre a tu agente SSH en ejecución o a los archivos de identidad predeterminados de OpenSSH.
+Si una conexión no define clave, `bssh` utiliza tu agente SSH o las identidades predeterminadas de OpenSSH.
 
 ## Usar ssh-agent
 
-`bssh` localiza los sockets activos de agentes SSH en tu sistema sin requerir configuración manual.
+### Socket explícito (`auth.agent_socket`)
 
-Para evitar ataques de adopción de sockets —en los que un usuario local no confiable crea un socket en `/tmp` para interceptar solicitudes de firma—, `bssh` comprueba que el archivo del socket pertenezca a tu identificador de usuario antes de conectarse.
+Para fijar un socket de agente concreto (como 1Password, YubiKey o un socket systemd personalizado) en el archivo `config.json` del entorno activo, establece `auth.agent_socket` —o configúralo en **Settings** → **Connection** en la app de escritorio.
 
-Sigue este orden de comprobación:
+`auth.agent_socket` tiene prioridad sobre `SSH_AUTH_SOCK` y se aplica de manera uniforme a todas las operaciones de la familia SSH: sesiones `ssh` interactivas, transferencias `scp`/SFTP, vistas **Files** y terminales **Console**, `bssh ping`, `bssh forward`/`tunnel` y `bssh key copy`.
 
-1. **Directorios temporales estándar de OpenSSH**: `/tmp/ssh-*/agent.*`
-2. **Directorios de tiempo de ejecución del usuario y agentes de escritorio**:
-   - `/run/user/<uid>/ssh-agent.socket` (servicio de usuario de systemd)
-   - `/run/user/<uid>/gcr/ssh` (GNOME Keyring)
-   - `/run/user/<uid>/keyring/ssh`
+### Detección automática de sockets
+
+Cuando `auth.agent_socket` y `SSH_AUTH_SOCK` no están definidos, `bssh` busca sockets locales propiedad de tu UID actual (rechazando sockets de otros usuarios para evitar ataques de adopción de socket):
+
+1. `/tmp/ssh-*/agent.*`
+2. Directorios de tiempo de ejecución de usuario y agentes de escritorio:
+   - `/run/user/<uid>/ssh-agent.socket`
+   - `/run/user/<uid>/gcr/ssh` y `/run/user/<uid>/keyring/ssh` (GNOME Keyring)
    - `/run/user/<uid>/openssh_agent`
-   - `/run/user/<uid>/1password/t/agent.sock` y `~/.1password/agent.sock` (agente SSH de 1Password)
-3. **Variables de entorno de procesos**: Examina `/proc/*/environ` buscando valores de `SSH_AUTH_SOCK` que pertenezcan a tu identificador de usuario.
-4. **Puente SSH del agente GPG**: `/run/user/<uid>/gnupg/S.gpg-agent.ssh` y `~/.gnupg/S.gpg-agent.ssh`.
+   - `/run/user/<uid>/1password/t/agent.sock` y `~/.1password/agent.sock`
+3. Valores `SSH_AUTH_SOCK` del entorno de procesos propiedad de tu UID.
+4. Puentes SSH de `gpg-agent` (`/run/user/<uid>/gnupg/S.gpg-agent.ssh` y `~/.gnupg/S.gpg-agent.ssh`).
 
 ## Autenticación Kerberos
 
-Bayesian SSH incluye soporte nativo para Kerberos (GSSAPI).
+Activa Kerberos (GSSAPI) de forma global, por conexión o por sesión:
 
-### Activar Kerberos
+```sh
+bssh config --use-kerberos true
+bssh add krb-srv krb.example.com -k true
+bssh edit krb-srv --kerberos true
+bssh connect krb-srv -k true
+bssh connect krb-srv -k false
+```
 
-- **Globalmente por defecto**:
-  ```sh
-  bssh config --use-kerberos true
-  ```
-- **Por conexión**:
-  ```sh
-  bssh add krb-srv krb.example.com -k true
-  bssh edit krb-srv --kerberos true
-  ```
-- **Por sesión**:
-  ```sh
-  bssh connect krb-srv -k true
-  bssh connect krb-srv -k false
-  ```
+Antes de conectar a un host con Kerberos, `bssh` inspecciona la caché local (`KRB5CCNAME` o la caché predeterminada de `/etc/krb5.conf`) para confirmar un Ticket Granting Ticket (TGT) vigente y avisa si está caducado.
 
-### Verificación de tickets
-
-Antes de conectar a un host con Kerberos, `bssh` inspecciona la caché de credenciales local (resolviendo `KRB5CCNAME` o la caché por defecto indicada en `/etc/krb5.conf`). Comprueba que dispongas de un Ticket Granting Ticket (TGT) activo, valida el nombre del principal y te avisa si el ticket ha caducado.
-
-En la aplicación de escritorio, se muestra un indicador de estado de Kerberos en la barra lateral. Haz clic en él para revisar la caducidad del ticket o abrir la ventana de obtención para ejecutar `kinit`.
+En la aplicación de escritorio, la supervisión de caducidad de Kerberos y el indicador **Kerberos** de la barra lateral se limitan al entorno activo: el indicador solo aparece cuando al menos una conexión del perfil activo usa Kerberos. Haz clic en él para revisar la caducidad o ejecutar `kinit`.
 
 ## Verificación de claves de host
 
-Las claves de host previenen ataques de intermediario. `bssh` verifica las claves remotas contra `~/.ssh/known_hosts`, admitiendo tanto entradas en texto plano como entradas con hash de OpenSSH (`|1|salt|hash`).
+`bssh` verifica las claves de host contra `~/.ssh/known_hosts`, admitiendo tanto entradas planas como entradas con hash de OpenSSH (`|1|salt|hash`).
 
-### Resultados de la comprobación
+- **KnownGood**: la clave coincide con `known_hosts`. La conexión continúa.
+- **Unknown**: el host todavía no figura en `known_hosts`.
+- **Mismatch**: la clave presentada difiere de `known_hosts`. Indica un cambio de clave o un posible ataque de intermediario.
+- **Revoked**: la clave está marcada como `@revoked` en `known_hosts`. Se rechaza inmediatamente.
 
-Al validar la clave de un host remoto, `bssh` clasifica el resultado en uno de cuatro estados:
+Las políticas se rigen por `strict_host_key_checking`:
 
-- **KnownGood**: El host y la clave coinciden con una entrada en `known_hosts`. La conexión continúa con normalidad.
-- **Unknown**: El host aún no está registrado en `known_hosts`.
-- **Mismatch**: Existe una entrada para el host, pero la clave presentada no coincide. Esto indica un cambio de clave en el host o un posible ataque de intermediario.
-- **Revoked**: La clave está marcada como `@revoked` en `known_hosts`. `bssh` rechaza la conexión de inmediato.
+- `accept-new` (por defecto): confía y registra hosts desconocidos en la primera conexión; rechaza claves discrepantes o revocadas.
+- `strict`: rechaza cualquier host que no esté ya en `known_hosts`.
+- `off`: desactiva el rechazo de discrepancias (notificado como hallazgo crítico por `bssh audit` y **Security check**).
 
-### Políticas de verificación
-
-La verificación de claves de host se rige por el parámetro de configuración de transporte `strict_host_key_checking`:
-
-- `accept-new` (por defecto): Confía y añade automáticamente las claves de hosts desconocidos a `~/.ssh/known_hosts` en la primera conexión (Trust on First Use). Rechaza claves modificadas o revocadas.
-- `strict`: Rechaza la conexión con cualquier host cuya clave no esté presente de antemano en `known_hosts`.
-- `off`: Ignora las discrepancias en las claves de host.
-
-Ejecuta `bssh audit` para detectar configuraciones inseguras. Si `strict_host_key_checking` está en `off`, el comando de auditoría señalará un problema crítico.
-
-## Próximos pasos
+## Siguientes pasos
 
 <CardGrid>
-	<LinkCard title="Hosts bastión" description="Enruta conexiones a través de hosts de salto y bastiones interactivos." href="/es/guides/bastions/" />
-	<LinkCard title="Referencia de seguridad" description="Arquitectura de seguridad, permisos y almacenamiento de credenciales." href="/es/reference/security/" />
+	<LinkCard title="Bastiones y transportes en la nube" description="Hosts de salto, bastiones interactivos Kerberos y transportes cloud." href="/es/guides/bastions/" />
+	<LinkCard title="Archivos, claves y revisión de seguridad" description="Inspecciona certificados y hallazgos de auditoría en el escritorio." href="/es/desktop/files-and-keys/" />
 </CardGrid>

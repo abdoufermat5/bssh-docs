@@ -1,0 +1,106 @@
+---
+title: Outils et passage de relais
+description: Les 22 outils MCP exposés par bssh AI, y compris les transferts de fichiers, les snippets enregistrés, les tunnels en boucle locale sur activation et le passage de relais vers la Console de l'application de bureau.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+
+`bssh ai mcp` expose 22 outils via MCP, répartis en quatre catégories : lecture et observation des hôtes, modification des hôtes, ouverture de tunnels éphémères en boucle locale, et coordination du passage de relais et des approbations. Avec le profil `observe`, les outils d'écriture et de tunnel sont masqués de la liste afin que l'agent ne perde pas de tours à les tenter.
+
+## Outils de lecture et d'observation
+
+Les outils de lecture inspectent votre inventaire et recueillent des preuves sur les hôtes dans le périmètre. La sortie des serveurs est renvoyée comme donnée non fiable et les secrets y sont masqués avant que le modèle la voie.
+
+| Outil | Rôle | Comportement de la politique |
+| --- | --- | --- |
+| `list_hosts` | Liste les hôtes enregistrés dans le périmètre de la politique (nom, adresse, tags). Les hôtes hors périmètre sont omis. | Toujours autorisé |
+| `host_info` | Renvoie les tags, le noyau, la disponibilité et le niveau de protection d'un hôte (bac à sable, certificats, `bssh-agent`). | Toujours autorisé dans le périmètre |
+| `observe` | Recueille des faits structurés sans commande shell : `services`, `failed_units`, `disk`, `memory`, `ports`, `processes`, `containers`, `packages`. | Toujours autorisé dans le périmètre |
+| `read_file` | Lit un fichier texte distant avec limite de taille et plage d'octets facultative. | Autorisé dans `read_paths` ; demande en dehors ; refuse `deny_paths` |
+| `search_logs` | Cherche dans le journal d'une unité systemd ou dans un fichier journal distant, filtré sur l'hôte. | Toujours autorisé dans le périmètre ; refuse `deny_paths` |
+| `run_readonly` | Exécute une commande shell en lecture seule sur un hôte, dans le bac à sable en lecture seule quand l'hôte en possède un. | Autorisé si prouvé lecture seule ou en bac à sable comme `bssh-agent` ; demande sinon |
+| `run_many` | Exécute une commande en lecture seule en parallèle sur chaque hôte du périmètre portant un tag. | Identique à `run_readonly`, évalué par hôte |
+| `list_snippets` | Liste en lecture seule les [snippets](/fr/guides/snippets/) et runbooks enregistrés (filtre par tag ou recherche). Les secrets dans le corps des snippets sont masqués. | Toujours autorisé |
+| `fetch_artifact` | Télécharge un fichier distant dans le répertoire local d'artefacts de l'exécution pour inspection. | Applique `read_paths` et `deny_paths` |
+
+`fetch_artifact` applique un plafond strict de **25 Mio** en flux continu, résout les liens symboliques distants avant de vérifier `read_paths` et `deny_paths`, puis renvoie le chemin local de l'artefact, sa taille en octets et son empreinte SHA-256.
+
+## Outils d'écriture et de modification
+
+Les outils d'écriture modifient l'état distant. Chaque outil d'écriture est masqué en mode `observe`, demande une approbation humaine en `operate` et `oncall`, et consomme le budget `changes_per_run` de l'exécution.
+
+| Outil | Rôle | Mécanisme de sécurité |
+| --- | --- | --- |
+| `propose_change` | Soumet un plan de modification structuré (`steps`, `verify`, `rollback`) pour une seule approbation. | Chaque étape est évaluée par la politique d'abord ; l'approbation signe le hachage SHA-256 du plan |
+| `apply_change` | Exécute un plan approuvé dans l'ordre, s'arrête au premier échec et lance les étapes `verify`. | Refuse tout plan dont le hachage a changé ; un plan multi-hôtes exécute le premier hôte en canari |
+| `edit_file` | Applique un diff unifié à un fichier texte distant. | L'approbateur voit le diff exact ; applique `write_paths` et `deny_paths` ; l'original est sauvegardé à distance et localement |
+| `push_file` | Téléverse un fichier local vers un hôte distant (plafond strict de 25 Mio). | Rejette les chemins locaux sensibles ; applique `write_paths` et `deny_paths` à distance ; sauvegarde la cible existante pour l'annulation |
+| `service` | Exécute `start`, `stop`, `restart` ou `reload` sur une unité systemd, puis vérifie qu'elle est active. | Demande approbation ; utilise un certificat à commande forcée quand la CA locale est configurée |
+| `run` | Exécute une commande arbitraire hors du bac à sable. Dernier recours quand un plan ne convient pas. | Analysée, étiquetée et comparée à `deny` et `deny_paths` ; demande approbation |
+| `undo` | Restaure les fichiers sauvegardés d'une modification précédente et exécute les étapes `rollback` du plan. | Demande approbation comme toute modification |
+
+## Tunnels éphémères
+
+Deux outils permettent à un agent d'atteindre un service qui n'écoute qu'en boucle locale sur un hôte distant (par exemple un point de santé local, un port de métriques ou un socket d'administration de base de données) sans l'exposer sur le réseau :
+
+| Outil | Rôle |
+| --- | --- |
+| `open_tunnel` | Ouvre une redirection de port locale éphémère limitée à la boucle locale (`127.0.0.1:0`) via un hôte SSH du périmètre et renvoie le port local attribué et le `tunnel_id`. |
+| `close_tunnel` | Ferme un tunnel actif ouvert pendant l'exécution en cours via son `tunnel_id`. |
+
+Les tunnels sont **désactivés par défaut** sur les quatre profils, y compris `yolo`. Pour les autoriser, activez-les explicitement dans la politique (`"allow_tunnels": true` dans `config.json` ou dans **Settings → AI agents**). Même si cette option est activée sur une politique `observe`, `observe` continue de refuser les tunnels.
+
+Chaque tunnel d'agent obéit à des limites strictes :
+
+- écoute exclusivement sur `127.0.0.1` sur un port éphémère choisi par le système (`127.0.0.1:0`) ;
+- demande une approbation humaine à l'ouverture (sauf avec le profil `yolo`) ;
+- plafonné à **4 tunnels actifs** par exécution ;
+- fermé automatiquement lorsque l'exécution s'arrête, atteint son `run_ttl` ou est mise en pause par le coupe-circuit.
+
+Pour les tunnels persistants et les proxys SOCKS gérés par l'opérateur, voir [Tunnels et redirection de port](/fr/guides/tunnels/).
+
+## Passage de relais à l'opérateur
+
+Certaines tâches reviennent à un terminal humain : migrations interactives, invites de mot de passe, débogage en plusieurs étapes ou changements en production que vous préférez lancer vous-même. Au lieu de s'arrêter sur un bloc de texte, l'agent peut appeler `handoff_session`.
+
+`handoff_session` transmet à l'application de bureau un hôte, un résumé de ce que l'agent a constaté, un répertoire de travail facultatif (`cwd`) et une `suggested_command` facultative :
+
+- bssh inscrit un événement de passage de relais signé dans le journal d'audit de l'exécution ;
+- si l'application de bureau est connectée par IPC IA, une notification et une carte apparaissent aussitôt dans **AI agents** sous **Operator handoffs** ;
+- un clic sur **Take over in Console** ouvre un onglet SSH interactif vers cet hôte dans la [Console](/fr/desktop/console/) de l'application de bureau et pré-remplit `suggested_command` à l'invite sans l'exécuter ;
+- un clic sur **Dismiss** efface la carte en attente.
+
+<Aside type="note">
+`handoff_session` n'exécute jamais `suggested_command` automatiquement. Vous vérifiez la commande dans votre propre terminal et n'appuyez sur <kbd>Enter</kbd> que si vous souhaitez la lancer.
+</Aside>
+
+<DemoVideo
+	label="Démo : Claude Code ouvre un tunnel en boucle locale sur activation pour inspecter un service interne, puis appelle handoff_session pour transmettre l'hôte et une commande suggérée à l'opérateur dans la Console de l'application de bureau bssh."
+	src="/demo/ai-claude-tunnels-handoff.mp4"
+	poster="/demo/ai-claude-tunnels-handoff.jpg"
+	frame="terminal"
+	title="Claude Code + bssh AI"
+	caption="Tunnel en boucle locale et passage de relais dans une même exécution : open_tunnel redirige un port interne vers 127.0.0.1, puis handoff_session envoie le contexte à la Console."
+/>
+
+![Vue en direct AI agents dans l'application de bureau affichant les exécutions actives, la chronologie des appels et les passages de relais en attente](../../../../assets/screenshots/app-ai-live.png)
+
+## Outils de contrôle et d'approbation
+
+Trois outils permettent à l'agent de suivre ses limites, de demander un périmètre élargi et d'attendre proprement les décisions humaines :
+
+| Outil | Rôle |
+| --- | --- |
+| `status` | Renvoie le périmètre de l'exécution, les budgets restants, les approbations en attente, les autorisations actives, les tunnels ouverts et les changements enregistrés. |
+| `request_access` | Demande à une personne un périmètre temporairement élargi (hôtes ou tags supplémentaires) au lieu d'échouer en silence. Demande toujours une approbation humaine, même sous `yolo`. |
+| `wait_approval` | Récupère le résultat de tout appel d'outil ayant renvoyé `{status: "pending"}`. Passez le `request_id` ; l'appel bloque jusqu'à 50 secondes, puis renvoie de nouveau `pending` si personne n'a encore tranché, ou renvoie le résultat final une fois approuvé. |
+
+L'action approuvée s'exécute **exactement une fois**. L'agent doit rappeler `wait_approval` jusqu'à recevoir une issue finale plutôt que de renvoyer l'appel d'écriture d'origine.
+
+## Étapes suivantes
+
+- [Politiques](/fr/ai/policies/) : configurer `read_paths`, `write_paths`, `deny_paths`, `allow_tunnels` et les profils.
+- [Approbations](/fr/ai/approvals/) : fonctionnement des plans de modification, des niveaux et des autorisations.
+- [Console](/fr/desktop/console/) : utiliser le terminal de l'application de bureau après un passage de relais.
+- [Référence CLI IA](/fr/reference/cli-ai/) : chaque sous-commande et option de `bssh ai`.

@@ -5,7 +5,7 @@ description: 查看历史 SSH 连接，分析使用统计数据，并终止活�
 
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Bayesian SSH 会将你的每次连接记录在本地数据库中，保存开始时间、持续时间及退出状态。你可以通过命令行或桌面应用查看历史会话、分析使用习惯，并管理正在运行的连接。
+Bayesian SSH 会将你的每次连接记录在本地数据库中，保存开始时间、持续时间及退出状态。自架构 v10 起，每个会话都会在连接时记录解析后的目标（`user@host:port`），因此即使后续手动删除主机或清单同步移除该主机，会话记录仍会保留在历史记录中。你可以通过命令行或桌面应用查看历史会话、分析使用习惯，并管理正在运行的连接。
 
 ## 查看会话历史
 
@@ -18,28 +18,23 @@ bssh history
 输出首先显示统计摘要，随后列出近期的会话记录（按时间倒序排列）：
 
 ```text
-📋 Session History
-
-────────────────────────────────────────────────────────────────────────────────────────
-📊 Summary: 4 sessions | ✅ 3 successful (75.0%) | ❌ 1 failed | ⏱️  Avg duration: 12m 45s
-────────────────────────────────────────────────────────────────────────────────────────
-
-SESSION    CONNECTION           STARTED              DURATION     STATUS          EXIT CODE
-────────────────────────────────────────────────────────────────────────────────────────
-3f2a91c0 ● web-prod             2026-10-23 09:14:22  18m 10s      Success         0
-8c4e12a9   db-primary           2026-10-23 08:30:05  42m 02s      Success         0
-1b7d55f0   bastion-ext          2026-10-23 07:15:40  2m 11s       Error           255
-f4a10e82 ● staging-api          2026-10-22 17:05:12  5m 28s       Success         0
+Session History  4 sessions · 3 ok (75.0%) · 1 failed · avg 12m 45s
+SESSION     CONNECTION   STARTED              DURATION  STATUS      EXIT
+──────────────────────────────────────────────────────────────────────────
+3f2a91c0 ●  web-prod     2026-10-23 09:14:22   18m 10s  ✓ ok           0
+8c4e12a9    db-primary   2026-10-23 08:30:05   42m 02s  ✓ ok           0
+1b7d55f0    bastion-ext  2026-10-23 07:15:40    2m 11s  ✗ exit 255   255
+f4a10e82 ●  staging-api  2026-10-22 17:05:12    5m 28s  ✓ ok           0
 ```
 
 各列含义如下：
 
 - **SESSION**：会话 UUID 的前 8 位字符。若 ID 旁带有 `●` 标记，表示该会话存在可供回放的输出录制。
-- **CONNECTION**：已保存连接的名称。
+- **CONNECTION**：已保存连接的名称；若主机已被删除或被清单同步移除，则显示记录的 `user@host:port` 目标。
 - **STARTED**：连接建立的时间戳。
 - **DURATION**：连接的总耗时；当前处于活动状态的会话显示为 `ongoing`。
-- **STATUS**：会话状态（`Success`、`Error`、`Terminated` 或 `Active`）。
-- **EXIT CODE**：远程 SSH 命令退出码；若异常终止则显示为 `-`。
+- **STATUS**：会话状态（`ok`、`exit <code>`、`error` 或 `active`）。
+- **EXIT**：远程 SSH 命令退出码；若异常终止则显示为 `-`。
 
 执行 `bssh history` 时，`bssh` 会自动检测本地进程已不复存在的会话，并在数据库中更新其状态。
 
@@ -82,15 +77,13 @@ bssh close
 ```
 
 ```text
-📋 Active Sessions
+Active Sessions  2
+CONNECTION  PID    STARTED              DURATION  STATUS
+──────────────────────────────────────────────────────────
+web-prod    41208  2026-10-23 09:14:22   18m 10s  ● active
+db-primary  41355  2026-10-23 08:30:05   42m 02s  ● active
 
-CONNECTION           PID        STARTED              DURATION
-──────────────────────────────────────────────────────────────────────
-web-prod             41208      2026-10-23 09:14:22  18m 10s 🟢
-db-primary           41355      2026-10-23 08:30:05  42m 02s 🟢
-
-💡 Use 'bssh close <connection>' to close a session
-   Use 'bssh close --cleanup' to remove stale sessions
+Use 'bssh close <connection>' to close a session, or 'bssh close --cleanup' for stale ones.
 ```
 
 ### 终止单个会话
@@ -105,7 +98,7 @@ bssh close web-prod
 
 ```text
 Close session for 'web-prod' (PID 41208)? [y/N] y
-✅ Sent SIGTERM to session 'web-prod' (PID 41208)
+✓ Sent SIGTERM to session 'web-prod' (PID 41208)
 ```
 
 如需跳过交互式提示，请添加 `-f` 或 `--force`：
@@ -137,9 +130,9 @@ bssh close --cleanup
 ```
 
 ```text
-🧹 Cleaned stale session: web-prod (PID 41208)
+✓ Cleaned stale session: web-prod (PID 41208)
 
-✅ Cleaned 1 stale session(s)
+✓ Cleaned 1 stale session(s).
 ```
 
 如果你配置了录制保留周期，`bssh close --cleanup` 还会一并清除已过期的 `.cast` 录制文件及其全文搜索索引条目。
@@ -153,23 +146,26 @@ bssh stats
 ```
 
 ```text
-📊 Bayesian SSH Statistics
+Bayesian SSH Statistics
+  Total connections  28
+  Most used          web-prod (last: 2026-10-23 09:14:22)
 
-Total Connections: 28
-Most Used: web-prod (last: 2026-10-23 09:14:22)
+Recently Used
+#  CONNECTION    LAST USED
+───────────────────────────────
+1  web-prod      10-23 09:14
+2  db-primary    10-23 08:30
+3  bastion-ext   10-23 07:15
+4  staging-api   10-22 17:05
+5  monitoring    10-22 14:10
 
-Recently Used:
-  1. web-prod - 10-23 09:14
-  2. db-primary - 10-23 08:30
-  3. bastion-ext - 10-23 07:15
-  4. staging-api - 10-22 17:05
-  5. monitoring - 10-22 14:10
-
-Connections by Tag:
-  prod: 12 connection(s)
-  aws: 8 connection(s)
-  database: 5 connection(s)
-  staging: 3 connection(s)
+Connections by Tag
+TAG       CONNECTIONS
+─────────────────────
+prod               12
+aws                 8
+database            5
+staging             3
 ```
 
 除了展示数据之外，会话历史还会持续训练排序引擎：每次完成的连接都会更新贝叶斯概率，从而在你执行 `bssh connect` 时让最可能需要的主机排在最前面。详情请参阅[搜索与排序](/zh-cn/guides/search-and-ranking/)。
@@ -180,9 +176,9 @@ Connections by Tag:
 
 ![桌面应用 History 视图展示历史会话、状态徽标与筛选器](../../../../assets/screenshots/app-history.png)
 
-- **History 视图**：点击侧边栏的 **History** 标签页即可回顾历史会话。你可以按连接名称或状态进行筛选、检查会话时间戳，并点击带有录制标记的会话直接调出内置终端回放播放器。
-- **活动终端**：正在运行的终端标签页会显示在顶部标签栏中。关闭标签页将同步终止对应的 SSH 进程。
-- **孤立会话**：若桌面应用检测到正在后台运行的会话，可在命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）中搜索 **Detached sessions** 进行管理。
+- **History 视图**：点击侧边栏的 **History**（<kbd>7</kbd>）即可回顾历史会话。你可以按主机名、清单源或退出状态筛选，即使主机已被删除也能查看记录的 `user@host:port` 目标，并点击带有录制标记的会话直接调出内置回放播放器。请参阅[文件、密钥与安全检查](/zh-cn/desktop/files-and-keys/)。
+- **活动终端**：正在运行的终端标签页会显示在 **Console**（<kbd>1</kbd>）的顶部标签栏中。关闭标签页将同步终止对应的 SSH 进程。请参阅[控制台与工作区](/zh-cn/desktop/console/)。
+- **孤立会话**：若桌面应用检测到正在后台运行的会话，可从侧边栏底部（**Background**）打开，或在命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）中搜索 **Detached sessions** 进行管理。
 
 ## 下一步
 

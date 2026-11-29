@@ -5,7 +5,7 @@ description: Inspect past SSH connections, view usage statistics, and terminate 
 
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Bayesian SSH logs every connection you make in its local database, recording start times, duration, and exit status. You can inspect past sessions, analyze usage patterns, and manage running connections from the command line or the desktop app.
+Bayesian SSH logs every connection you make in its local database, recording start times, duration, and exit status. Since schema v10, every session also records its resolved target (`user@host:port`) at connect time, so session records remain in history even if the saved host is later removed or dropped by an inventory sync. You can inspect past sessions, analyze usage patterns, and manage running connections from the command line or the desktop app.
 
 ## View session history
 
@@ -18,28 +18,23 @@ bssh history
 The output shows a summary header followed by recent sessions, newest first:
 
 ```text
-📋 Session History
-
-────────────────────────────────────────────────────────────────────────────────────────
-📊 Summary: 4 sessions | ✅ 3 successful (75.0%) | ❌ 1 failed | ⏱️  Avg duration: 12m 45s
-────────────────────────────────────────────────────────────────────────────────────────
-
-SESSION    CONNECTION           STARTED              DURATION     STATUS          EXIT CODE
-────────────────────────────────────────────────────────────────────────────────────────
-3f2a91c0 ● web-prod             2026-10-23 09:14:22  18m 10s      Success         0
-8c4e12a9   db-primary           2026-10-23 08:30:05  42m 02s      Success         0
-1b7d55f0   bastion-ext          2026-10-23 07:15:40  2m 11s       Error           255
-f4a10e82 ● staging-api          2026-10-22 17:05:12  5m 28s       Success         0
+Session History  4 sessions · 3 ok (75.0%) · 1 failed · avg 12m 45s
+SESSION     CONNECTION   STARTED              DURATION  STATUS      EXIT
+──────────────────────────────────────────────────────────────────────────
+3f2a91c0 ●  web-prod     2026-10-23 09:14:22   18m 10s  ✓ ok           0
+8c4e12a9    db-primary   2026-10-23 08:30:05   42m 02s  ✓ ok           0
+1b7d55f0    bastion-ext  2026-10-23 07:15:40    2m 11s  ✗ exit 255   255
+f4a10e82 ●  staging-api  2026-10-22 17:05:12    5m 28s  ✓ ok           0
 ```
 
 Each row includes:
 
 - **SESSION**: An 8-character prefix of the session UUID. A `●` marker beside the ID indicates that a session output recording is available.
-- **CONNECTION**: The name of the saved connection.
+- **CONNECTION**: The name of the saved connection, or the recorded `user@host:port` target if the host has since been removed or dropped by an inventory sync.
 - **STARTED**: Timestamp when the connection was opened.
 - **DURATION**: Total elapsed time, or `ongoing` for active sessions.
-- **STATUS**: Session state (`Success`, `Error`, `Terminated`, or `Active`).
-- **EXIT CODE**: The remote SSH exit code, or `-` if terminated abnormally.
+- **STATUS**: Session state (`ok`, `exit <code>`, `error`, or `active`).
+- **EXIT**: The remote SSH exit code, or `-` if terminated abnormally.
 
 When you run `bssh history`, `bssh` automatically detects sessions whose local processes are no longer running and updates their state in the database.
 
@@ -82,15 +77,13 @@ bssh close
 ```
 
 ```text
-📋 Active Sessions
+Active Sessions  2
+CONNECTION  PID    STARTED              DURATION  STATUS
+──────────────────────────────────────────────────────────
+web-prod    41208  2026-10-23 09:14:22   18m 10s  ● active
+db-primary  41355  2026-10-23 08:30:05   42m 02s  ● active
 
-CONNECTION           PID        STARTED              DURATION
-──────────────────────────────────────────────────────────────────────
-web-prod             41208      2026-10-23 09:14:22  18m 10s 🟢
-db-primary           41355      2026-10-23 08:30:05  42m 02s 🟢
-
-💡 Use 'bssh close <connection>' to close a session
-   Use 'bssh close --cleanup' to remove stale sessions
+Use 'bssh close <connection>' to close a session, or 'bssh close --cleanup' for stale ones.
 ```
 
 ### Terminate a session
@@ -105,7 +98,7 @@ bssh close web-prod
 
 ```text
 Close session for 'web-prod' (PID 41208)? [y/N] y
-✅ Sent SIGTERM to session 'web-prod' (PID 41208)
+✓ Sent SIGTERM to session 'web-prod' (PID 41208)
 ```
 
 To skip the interactive prompt, pass `-f` or `--force`:
@@ -137,9 +130,9 @@ bssh close --cleanup
 ```
 
 ```text
-🧹 Cleaned stale session: web-prod (PID 41208)
+✓ Cleaned stale session: web-prod (PID 41208)
 
-✅ Cleaned 1 stale session(s)
+✓ Cleaned 1 stale session(s).
 ```
 
 If you configured a recording retention window, `bssh close --cleanup` also removes expired `.cast` recordings and their search index entries.
@@ -153,23 +146,26 @@ bssh stats
 ```
 
 ```text
-📊 Bayesian SSH Statistics
+Bayesian SSH Statistics
+  Total connections  28
+  Most used          web-prod (last: 2026-10-23 09:14:22)
 
-Total Connections: 28
-Most Used: web-prod (last: 2026-10-23 09:14:22)
+Recently Used
+#  CONNECTION    LAST USED
+───────────────────────────────
+1  web-prod      10-23 09:14
+2  db-primary    10-23 08:30
+3  bastion-ext   10-23 07:15
+4  staging-api   10-22 17:05
+5  monitoring    10-22 14:10
 
-Recently Used:
-  1. web-prod - 10-23 09:14
-  2. db-primary - 10-23 08:30
-  3. bastion-ext - 10-23 07:15
-  4. staging-api - 10-22 17:05
-  5. monitoring - 10-22 14:10
-
-Connections by Tag:
-  prod: 12 connection(s)
-  aws: 8 connection(s)
-  database: 5 connection(s)
-  staging: 3 connection(s)
+Connections by Tag
+TAG       CONNECTIONS
+─────────────────────
+prod               12
+aws                 8
+database            5
+staging             3
 ```
 
 In addition to reporting usage, session history powers the ranking engine: each completed session updates the Bayesian probabilities that determine which host appears first when you run `bssh connect`. See [Search and ranking](/guides/search-and-ranking/) for details.
@@ -180,9 +176,9 @@ The desktop app integrates session tracking into its user interface:
 
 ![The desktop app History view showing past sessions, status chips, and filters](../../../assets/screenshots/app-history.png)
 
-- **History view**: Click the **History** tab in the sidebar to review past sessions. You can filter by connection name or status, view execution timestamps, and click recorded sessions to launch the terminal replay player.
-- **Active terminals**: Running terminal tabs appear in the top tab bar. Closing a tab terminates the corresponding SSH process.
-- **Detached sessions**: If the desktop app detects sessions running in the background, access them from the command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) by searching for **Detached sessions**.
+- **History view**: Click **History** (<kbd>7</kbd>) in the sidebar to review past sessions. You can filter by host name, inventory source, or exit status, inspect recorded `user@host:port` targets even after a host is removed, and click recorded sessions to launch the terminal replay player. See [Files, keys, and security check](/desktop/files-and-keys/).
+- **Active terminals**: Running terminal tabs appear in the top tab bar of **Console** (<kbd>1</kbd>). Closing a tab terminates the corresponding SSH process. See [Console and workspaces](/desktop/console/).
+- **Detached sessions**: If the desktop app detects sessions running in the background, access them from the sidebar footer (**Background**) or the command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) by searching for **Detached sessions**.
 
 ## Next steps
 

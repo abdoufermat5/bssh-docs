@@ -1,0 +1,166 @@
+---
+title: Console and workspaces
+description: Navigate the unified desktop Console, organize tabs into groups and splits, save workspaces, and drive the app from the keyboard.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import DemoVideo from '../../../components/DemoVideo.astro';
+
+The Bayesian SSH desktop application (`bayesian-ssh-desktop`) shares the same SQLite database, environment profiles, tunnels, snippets, and AI policies as the `bssh` CLI. Its main workspace is the unified **Console**, which combines your host inventory, live SSH terminals, tunnels, and snippets in one window.
+
+## Launch the desktop app
+
+Open Bayesian SSH from your application launcher, or start it from a terminal:
+
+```sh
+bssh desktop
+```
+
+The command starts `bayesian-ssh-desktop` detached from your shell. To launch directly into a specific environment profile, pass `--env`:
+
+```sh
+bssh desktop --env staging
+```
+
+You can also run the `bayesian-ssh-desktop` binary directly.
+
+<DemoVideo
+	src="/demo/console-overview.mp4"
+	poster="/demo/console-overview.jpg"
+	frame="desktop"
+	title="bayesian-ssh-desktop — Console"
+	label="Demo: navigating the unified desktop Console, opening terminals, splitting panes, grouping tabs, and opening the Tunnels and Snippets drawers."
+	caption="The unified Console: hosts, live terminals, splits, tab groups, and drawers in one keyboard-driven workspace."
+/>
+
+## Unified Console and sidebar
+
+The sidebar groups every view into three sections with single-key digit shortcuts (<kbd>1</kbd>–<kbd>7</kbd>, active outside text inputs and terminals):
+
+| Section | View | Shortcut | Purpose |
+| --- | --- | --- | --- |
+| **Operate** | **Console** | <kbd>1</kbd> | Host list, live terminals, splits, tab groups, workspaces, and drawers. |
+| **Operate** | **Files** | <kbd>2</kbd> | SFTP file manager (can be disabled in **Settings** → **Terminal & files**). |
+| **Operate** | **AI agents** | <kbd>3</kbd> | Live AI activity, pending approvals, policies, and **AI reports**. |
+| **Secure** | **Keys** | <kbd>4</kbd> | Local SSH keys, agent status, and OpenSSH user certificates. |
+| **Secure** | **Security check** | <kbd>5</kbd> | Local security audit (`bssh audit`). |
+| **Secure** | **Teams** | <kbd>6</kbd> | End-to-end encrypted team vaults, members, and audit logs. |
+| **Review** | **History** | <kbd>7</kbd> | Past sessions, exit codes, and asciicast session replay. |
+
+The sidebar footer shows status controls for **SSH agent**, **Kerberos** (shown when a connection in the active profile uses Kerberos), **Background** detached sessions (when running), and **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd> / <kbd>⌘</kbd><kbd>,</kbd>).
+
+### Hosts and live sessions
+
+**Console** merges the host list and terminal sessions into one view:
+
+- When no sessions are open, **Console** displays the **Hosts** list by default.
+- As soon as you open a session, the **Hosts** list stays pinned as the home tab at the left of the tab strip so you can switch back to it at any time.
+- Each host row displays a live patch-bay status lamp indicating active sessions, route chips for jump hosts and cloud transports (AWS SSM, GCP IAP, Cloudflare Access, Azure Bastion), tags, and a right-click context menu for quick actions.
+
+![The desktop Console showing the host list, live patch-bay lamps, route chips, and sidebar navigation](../../../assets/screenshots/app-console-hosts.png)
+
+### Why this rank?
+
+Bayesian SSH ranks hosts in the **Hosts** list and command palette using your session history and local context. Click the rank indicator on any host row to open the **Why this rank?** popover and inspect the exact score breakdown (frequency, recency, success rate, repository, branch, time of day, weekday, network, and previous connection). The command palette also shows the strongest ranking reason as a subtitle under suggested hosts.
+
+See [Search and ranking](/guides/search-and-ranking/) for how the scoring model works.
+
+## Tab groups
+
+Tab groups keep related sessions together in the tab strip under a shared name and color.
+
+- Right-click any terminal tab (or press <kbd>Shift</kbd>+<kbd>F10</kbd> while focused on a tab) and choose **Add to new group**.
+- Give the group a name and choose one of seven palette colors (`blue`, `green`, `yellow`, `red`, `magenta`, `cyan`, `grey`).
+- Click a group header to collapse or expand it into a compact chip, or right-click it to rename, **Collapse group**, **Ungroup**, or **Close N sessions**.
+- Groups remember which hosts belong to them across restarts. New sessions to a remembered host join its group automatically, and the host launcher includes an **Open `<group>`** entry to reopen the whole group at once.
+
+## Split screen
+
+Compare logs, edit configuration, and monitor metrics side by side without leaving the tab strip.
+
+- Right-click the active tab and choose **Split right…** or **Split down…** to launch another host beside or below it.
+- Right-click an inactive tab and choose **Show right of current tab** or **Show below current tab** to place an existing session into the active split.
+- Splits can be nested arbitrarily. Drag the split divider with the mouse or focus it with the keyboard and resize with arrow keys.
+- Right-click any split pane's tab and choose **Remove from split** to pop it back out as a standalone tab without disconnecting the session.
+
+![Split terminal panes organized with colored tab groups in the desktop Console](../../../assets/screenshots/app-console-splits.png)
+
+## Drag and drop tabs
+
+You can arrange tabs directly with the pointer:
+
+- Drag a tab left or right in the strip to reorder it.
+- Drag a tab into or out of a tab group to assign or remove group membership.
+- Drag a tab over the terminal area to split it against an edge (**Split left**, **Split right**, **Split top**, **Split bottom**) or drop it in the center zone to **Open in new window**.
+- Press <kbd>Esc</kbd> at any time during a drag to cancel without changing the layout.
+
+## Saved workspaces
+
+A workspace captures your open tabs, tab groups, and split layouts so you can restore an entire on-call or deployment layout in one click. Workspaces are scoped to the active environment profile.
+
+- In **Console**, open the host launcher to save the current layout as a named workspace, restore a saved workspace, or delete one.
+- From the command line, inspect or remove saved workspaces with `bssh workspace`:
+
+```sh
+# List saved workspaces in the active environment
+bssh workspace list
+
+# Output workspace summaries as JSON
+bssh workspace list --json
+
+# Delete a saved workspace by name or ID
+bssh workspace remove oncall
+```
+
+## Tunnels and Snippets drawers
+
+Two slide-over drawers sit inside **Console** so you can manage port forwards and runbooks without leaving your active terminals:
+
+- **Tunnels drawer**: View, start, stop, and add saved SSH tunnels (`-L`, `-R`, `-D`) stored in the active environment. Changes stay synchronized with `bssh tunnel`. See [Tunnels](/guides/tunnels/).
+- **Snippets drawer**: Browse parameterized commands and runbooks by tag or search query, fill parameters, and either insert the rendered command into the active terminal or execute it across a tag fleet. See [Snippets and runbooks](/guides/snippets/).
+
+![The Console with the Tunnels and Snippets drawers open beside a terminal session](../../../assets/screenshots/app-console-drawers.png)
+
+## Command palette and keyboard shortcuts
+
+Open the command palette from anywhere with <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd><kbd>K</kbd> on macOS). Inside a terminal on Linux or Windows, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> so plain <kbd>Ctrl</kbd> chords stay available to your remote shell.
+
+![The command palette searching hosts, views, AI reports, and actions](../../../assets/screenshots/app-palette.png)
+
+Use the command palette to connect to hosts, jump to any view (including **AI reports**), open settings sections, browse remote files, or run batch actions. Press <kbd>?</kbd>, <kbd>F1</kbd>, or <kbd>Ctrl</kbd>+<kbd>/</kbd> (<kbd>⌘</kbd><kbd>/</kbd> on macOS) at any time to open the built-in shortcut sheet.
+
+### Keyboard shortcuts
+
+| Action | Linux / Windows | macOS | Context |
+| --- | --- | --- | --- |
+| Command palette | <kbd>Ctrl</kbd>+<kbd>K</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | Anywhere |
+| Command palette (in terminal) | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | Terminal |
+| Settings | <kbd>Ctrl</kbd>+<kbd>,</kbd> | <kbd>⌘</kbd><kbd>,</kbd> | Anywhere |
+| Keyboard shortcuts | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>Ctrl</kbd>+<kbd>/</kbd> | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>⌘</kbd><kbd>/</kbd> | Anywhere |
+| Focus filter | <kbd>/</kbd> | <kbd>/</kbd> | Global |
+| Switch view (<kbd>1</kbd>–<kbd>7</kbd>) | <kbd>1</kbd>–<kbd>7</kbd> | <kbd>1</kbd>–<kbd>7</kbd> | Global |
+| New host | <kbd>N</kbd> or <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>N</kbd> or <kbd>⌘</kbd><kbd>N</kbd> | Global |
+| Move selection | <kbd>↑</kbd> / <kbd>↓</kbd> or <kbd>J</kbd> / <kbd>K</kbd> | <kbd>↑</kbd> / <kbd>↓</kbd> or <kbd>J</kbd> / <kbd>K</kbd> | Hosts |
+| Connect | <kbd>Enter</kbd> | <kbd>Enter</kbd> | Hosts |
+| Connect in a new tab | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>Shift</kbd>+<kbd>Enter</kbd> | Hosts |
+| Browse files | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | <kbd>⌘</kbd><kbd>Enter</kbd> | Hosts |
+| Copy ssh command | <kbd>C</kbd> | <kbd>C</kbd> | Hosts |
+| Edit | <kbd>E</kbd> | <kbd>E</kbd> | Hosts |
+| Share with a team… | <kbd>S</kbd> | <kbd>S</kbd> | Hosts |
+| Delete… | <kbd>Delete</kbd> | <kbd>Delete</kbd> | Hosts |
+| Next tab | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | Terminal |
+| Previous tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | Terminal |
+| Close tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | <kbd>⌘</kbd><kbd>W</kbd> | Terminal |
+| Reopen closed tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | <kbd>⌘</kbd><kbd>T</kbd> | Terminal |
+| Copy | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | <kbd>⌘</kbd><kbd>C</kbd> | Terminal |
+| Paste | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | <kbd>⌘</kbd><kbd>V</kbd> | Terminal |
+| Find | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>⌘</kbd><kbd>F</kbd> | Terminal |
+| Larger / smaller / reset text | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | <kbd>⌘</kbd><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Terminal |
+| Cancel connection in progress | <kbd>Esc</kbd> | <kbd>Esc</kbd> | Terminal |
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Terminals and operator ergonomics" description="Broadcast input, shell integration, triggers, and paste protection." href="/desktop/terminals/" />
+	<LinkCard title="Files, keys, and security check" description="SFTP file management, SSH certificates, audit checks, and replay." href="/desktop/files-and-keys/" />
+</CardGrid>

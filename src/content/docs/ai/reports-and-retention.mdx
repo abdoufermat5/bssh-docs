@@ -1,0 +1,123 @@
+---
+title: Reports and retention
+description: Export signed bssh AI run reports in five formats, inspect runs in the desktop app, archive old data and prune the audit log without breaking hash-chain verification.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every agent run writes to a local, signed, hash-chained audit log alongside change records, optional terminal recordings and file backups. Run reports are compiled strictly from that log and those change records—never generated or summarized by a model—and `bssh ai prune` lets you archive or delete old runs while keeping the cryptographic chain verifiable.
+
+## View and export reports from the CLI
+
+List recent runs or inspect one in the terminal:
+
+```sh
+bssh ai log                                  # list recent runs
+bssh ai log <run>                            # event list for one run (id or unique prefix)
+bssh ai log <run> --report                   # hosts touched, diffs, approvals, undo points
+bssh ai replay <run>                         # replay recorded command output
+```
+
+Export a complete, self-contained report document with `--format` and `-o`:
+
+```sh
+bssh ai log <run> --format md                # print Markdown to stdout
+bssh ai log <run> --format html -o run.html  # write standalone HTML
+bssh ai log <run> --format pdf -o run.pdf    # write PDF (-o is required for pdf)
+bssh ai log <run> -o run.json                # format inferred from the file extension
+```
+
+| Format | Flag value | Notes |
+| --- | --- | --- |
+| Plain text | `txt` | Readable in terminals, tickets and email |
+| Markdown | `md` | Suitable for pull requests, incident notes and wikis |
+| HTML | `html` | Self-contained page ready to view or print |
+| PDF | `pdf` | Requires `-o <file>`; ready for compliance archives |
+| JSON | `json` | Structured data for scripts and SIEM pipelines |
+
+Every report includes the run metadata (agent client, user, policy and policy hash, timestamps), every host touched, every tool call and policy decision, who approved or denied each request, each applied change with its diff and undo point, and how many secrets were redacted.
+
+## Browse reports in the desktop app
+
+Open **AI agents** (<kbd>3</kbd>) and switch to **Reports**, open **AI reports** directly from the command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>), or click **Open report** on any live run.
+
+- Search runs by agent name, run id, user or host.
+- Filter the list with the **All**, **With changes**, **With denials** and **With approvals** chips.
+- Click **View / Print** to open the report as a standalone page in your browser ready for printing.
+- Click **Download** to save as text, Markdown, HTML, PDF or JSON; after saving, **Open** opens the file and **Show in folder** reveals it in your file manager.
+- Click **Delete…** on a report to remove or archive that single run.
+
+![AI reports view in the desktop app showing run search, filter chips, diffs, approvals and download actions](../../../assets/screenshots/app-ai-reports.png)
+
+## Inspect space and prune old runs
+
+Check how much disk space AI logs, recordings, backups and database rows use before removing anything:
+
+```sh
+bssh ai prune --stats                        # print current AI storage usage and exit
+bssh ai prune --older-than 30d --dry-run     # preview what would be removed
+bssh ai prune --older-than 30d --yes         # prune runs ended more than 30 days ago
+bssh ai prune --run a1b2c3d4                 # prune one specific run (repeatable)
+bssh ai prune --all                          # prune every ended run
+```
+
+`--older-than` accepts durations such as `30d`, `12h` or `2w` (rounded up to whole days). Add `--json` for machine-readable output.
+
+By default, pruning removes audit log payloads, recordings, change backups and runs-database rows for the selected runs. Preserve specific artifact classes with keep flags:
+
+| Flag | What it keeps |
+| --- | --- |
+| `--keep-recordings` | Leaves `.cast` session recordings on disk |
+| `--keep-backups` | Leaves pre-change file backups (undo points) on disk |
+| `--keep-runs-db` | Leaves run, approval, grant and counter rows in the SQLite runs database |
+
+Active runs are **never** touched by `bssh ai prune`: any run with a live control socket—or any unended run started less than 24 hours ago—is automatically skipped.
+
+## Archive before deleting
+
+Use `--archive` to copy every selected artifact byte-for-byte into an archive directory before anything is deleted:
+
+```sh
+bssh ai prune --older-than 30d --archive                  # default: <ai dir>/archive/<timestamp>
+bssh ai prune --older-than 30d --archive /backups/ai-q1   # custom archive directory
+```
+
+bssh writes a `manifest.json` describing every copied file and calls `fsync` on the archive before touching live data. If the copy fails, nothing is deleted.
+
+## Reset everything with wipe
+
+To remove every AI artifact and reset the audit chain from scratch, combine `--wipe` with `--all`:
+
+```sh
+bssh ai prune --wipe --all
+```
+
+<Aside type="danger" title="Irreversible reset">
+`--wipe --all` deletes all audit logs, `audit/anchor.json`, recordings, change backups and runs-database history. It refuses to run while any agent session is active, and removed undo points cannot be recovered unless you archived them first.
+</Aside>
+
+## How pruning preserves the hash chain
+
+The AI audit log (`events.jsonl`) is an append-only, Ed25519-signed hash chain where each line hashes the previous line. Deleting lines directly would break offline verification.
+
+When you prune runs without `--wipe`, bssh rewrites the log under the same exclusive file lock used for appends:
+
+1. Each pruned event is replaced by a compact **stub** that drops the payload while keeping the cryptographic digest needed by the next link in the chain.
+2. Any contiguous run of leading stubs at the start of `events.jsonl` is folded into a signed **`audit/anchor.json`** file and dropped from the front of `events.jsonl`.
+3. Offline verification starts from `audit/anchor.json` and verifies every remaining entry and stub cleanly, proving that nothing unpruned was tampered with.
+
+## Clean up from the desktop app
+
+In **AI agents**, click **Clean up…** in the header to open the **Clean up AI data** dialog (or click **Delete…** inside a report to target just that run). From the dialog you can:
+
+- choose which runs to target (older than a cutoff, all ended runs, or the single selected run);
+- pick **Delete**, **Archive then delete**, or **Wipe all**;
+- choose whether to keep recordings, change backups or runs-database rows;
+- click **Show in folder** after archiving to open the archive directory directly.
+
+## Next steps
+
+- [Approvals](/ai/approvals/): live monitoring, grants and stopping runs.
+- [Security model](/ai/security/): how the signed log, redaction and host-side boundaries fit together.
+- [Settings and AI agents](/desktop/settings-and-ai/): managing policies and MCP clients in the desktop app.
+- [AI command reference](/reference/cli-ai/): full flag list for `bssh ai log` and `bssh ai prune`.

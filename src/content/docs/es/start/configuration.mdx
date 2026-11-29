@@ -1,82 +1,121 @@
 ---
 title: Configuración
-description: Configura usuarios, puertos, bastiones y parámetros de Kerberos por defecto para tus conexiones SSH.
+description: Configura usuarios, puertos y bastiones predeterminados, verificación unificada de claves de host, socket de ssh-agent, Kerberos y clasificación predictiva.
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Bayesian SSH ofrece ajustes por defecto razonables desde el primer momento. Puedes personalizar la configuración global, como el usuario por defecto, el puerto por defecto, los hosts de salto y los métodos de autenticación mediante el comando `bssh config`.
+Bayesian SSH aplica valores predeterminados adecuados desde el primer uso. Puedes ajustar la configuración global con `bssh config` o editar directamente el archivo `config.json` del entorno.
 
-## Ver los ajustes actuales
+## Ver la configuración actual
 
-Ejecuta `bssh config` sin argumentos para mostrar tu configuración activa:
+Ejecuta `bssh config` sin argumentos para mostrar la configuración activa:
 
 ```sh
 bssh config
 ```
 
-La salida muestra los ajustes actuales: usuario por defecto, bastión, usuario del bastión, puerto, Kerberos por defecto, nivel de registro, modo de búsqueda, grabación de sesiones, predicción y captura del directorio de trabajo.
+La salida muestra el usuario predeterminado, el bastión y usuario de bastión, el puerto predeterminado, Kerberos, el nivel de registro, `strict_host_key_checking`, el modo de búsqueda, la grabación de sesiones, la predicción y `capture_cwd`.
 
-## Definir valores por defecto
+## Establecer valores predeterminados
 
-Actualiza uno o varios ajustes pasando las opciones correspondientes a `bssh config`:
+Actualiza uno o varios ajustes pasando opciones a `bssh config`:
 
 ```sh
 bssh config --default-user deploy --default-port 2222
 ```
 
-Cuando añades una nueva conexión con `bssh add`, omitir `--user` o `--port` aplicará estos valores por defecto configurados.
+Cuando añades una conexión con `bssh add` sin `--user` ni `--port`, se aplican estos valores predeterminados.
 
-## Configurar un bastión por defecto
+## Configurar un bastión predeterminado
 
-Si tu infraestructura canaliza las conexiones a través de un host de salto central, configura un bastión por defecto:
+Si tu infraestructura enruta el tráfico a través de un host de salto central o un transporte en la nube, define un bastión predeterminado:
 
 ```sh
 bssh config --default-bastion bastion.example.com --default-bastion-user jump
 ```
 
-Las nuevas conexiones creadas con `bssh add` se enrutarán a través de este bastión por defecto. Para crear una conexión directa que eluda el bastión por defecto, pasa `--no-bastion` al añadir el host:
+Las nuevas conexiones creadas con `bssh add` heredan este bastión. Usa `--no-bastion` para crear una conexión directa:
 
 ```sh
 bssh add web-direct 192.168.1.50 --no-bastion
 ```
 
-Para eliminar el bastión por defecto y enrutar las nuevas conexiones de forma directa:
+Para quitar el bastión predeterminado y hacer que las nuevas conexiones sean directas:
 
 ```sh
 bssh config --clear-bastion
 ```
 
+## Verificación de claves de host
+
+Una única configuración `strict_host_key_checking` controla todas las conexiones SSH, SFTP, SCP, túneles y sesiones de bssh AI:
+
+```sh
+bssh config --strict-host-key-checking accept-new
+```
+
+| Política | Comportamiento |
+| --- | --- |
+| `strict` | Exige que la clave de host exista en `known_hosts` y rechaza claves desconocidas o modificadas. |
+| `accept-new` | Fija la clave la primera vez que se conecta a un host nuevo y rechaza cualquier cambio posterior. Valor predeterminado. |
+| `off` | Desactiva la verificación de claves de host. Evítalo en producción. |
+
+Se aceptan `yes` y `no` como alias de `strict` y `off`. Los valores no reconocidos se rechazan.
+
+## Socket de ssh-agent (`auth.agent_socket`)
+
+Por defecto, Bayesian SSH lee `SSH_AUTH_SOCK` del entorno. Si utilizas un agente distinto (como 1Password, KeePassXC, gpg-agent o un socket de usuario de systemd), define `auth.agent_socket` en `config.json`:
+
+```json
+{
+  "auth": {
+    "use_agent": true,
+    "agent_socket": "/run/user/1000/ssh-agent.socket"
+  }
+}
+```
+
+Cuando está configurado, `auth.agent_socket` reemplaza a `SSH_AUTH_SOCK` en toda la familia SSH: sesiones interactivas, `bssh exec`, SFTP, SCP, túneles gestionados, `bssh ping` y terminales de escritorio. Ejecuta `bssh doctor` para comprobar que el socket es accesible.
+
 ## Autenticación Kerberos
 
-Si tu red utiliza tickets Kerberos o GSSAPI (como en FreeIPA o Active Directory), activa Kerberos por defecto:
+Si tu red usa tickets Kerberos o GSSAPI (como FreeIPA o Active Directory), activa Kerberos por defecto:
 
 ```sh
 bssh config --use-kerberos true
 ```
 
-Las nuevas conexiones intentarán autenticarse con Kerberos automáticamente. Para desactivarlo por defecto, ejecuta `bssh config --use-kerberos false`.
+Las nuevas conexiones intentarán autenticarse con Kerberos automáticamente. Desactívalo con `bssh config --use-kerberos false`.
 
-## Modo de búsqueda
+## Búsqueda, predicción y contexto de directorio
 
-Bayesian SSH admite dos modos de clasificación en la búsqueda:
+Bayesian SSH admite dos modos de clasificación:
 
 ```sh
 bssh config --search-mode bayesian
 ```
 
-- `bayesian`: Combina la calidad de la coincidencia con la frecuencia y lo reciente del uso. Es el modo predeterminado.
-- `fuzzy`: Búsqueda estándar por subcadenas sin ponderación por historial.
+- `bayesian`: combina la calidad de la coincidencia con la frecuencia, uso reciente y contexto. Valor predeterminado.
+- `fuzzy`: búsqueda por subcadenas sin ponderación por historial.
+
+Controla la predicción contextual y si `bssh` guarda el directorio de trabajo actual y la raíz de Git para mejorar la clasificación:
+
+```sh
+bssh config --prediction on --capture-cwd on
+```
+
+Usa `--capture-cwd off` si prefieres no registrar rutas locales en el contexto de clasificación, o `--prediction off` para desactivar la clasificación contextual y `bssh predict`.
 
 ## Archivo de configuración
 
-La configuración se almacena por entorno en `~/.config/bayesian-ssh/environments/<env>/config.json` (utilizando `~/.config/bayesian-ssh/environments/default/config.json` para el entorno predeterminado). Para consultar variables de entorno, ubicaciones de archivos y una lista exhaustiva de todas las opciones de configuración, consulta la [referencia de configuración](/es/reference/configuration/).
+Los ajustes se guardan por entorno en `~/.config/bayesian-ssh/environments/<env>/config.json` (`~/.config/bayesian-ssh/environments/default/config.json` para el entorno predeterminado). Para consultar variables de entorno, ubicaciones de archivos y todos los campos disponibles, consulta la [referencia de configuración](/es/reference/configuration/).
 
-## Siguientes pasos
+## Próximos pasos
 
 <CardGrid>
-	<LinkCard title="Inicio rápido" description="Añade un host y conéctate en dos minutos." href="/es/start/quick-start/" />
-	<LinkCard title="Hosts bastión" description="Configura hosts de salto, encadenamiento y bastiones interactivos." href="/es/guides/bastions/" />
-	<LinkCard title="Autenticación" description="Gestiona claves SSH, ssh-agent y Kerberos." href="/es/guides/authentication/" />
+	<LinkCard title="Inicio rápido" description="Añade un host, conéctate y abre la Operator Console." href="/es/start/quick-start/" />
+	<LinkCard title="Bastiones y transportes en la nube" description="Configura hosts de salto, encadenamiento, bastiones interactivos y URI en la nube." href="/es/guides/bastions/" />
+	<LinkCard title="Autenticación" description="Gestiona claves SSH, certificados de usuario OpenSSH, ssh-agent y Kerberos." href="/es/guides/authentication/" />
 	<LinkCard title="Referencia de configuración" description="Referencia completa de todos los ajustes, archivos y variables de entorno." href="/es/reference/configuration/" />
 </CardGrid>

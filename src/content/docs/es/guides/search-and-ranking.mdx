@@ -60,9 +60,12 @@ Cada factor evalúa un aspecto específico de tu historial de uso:
 
 Al iniciar una sesión SSH, `bssh` captura el contexto local sin recurrir a servicios en segundo plano:
 
-- **Repositorio Git y directorio de trabajo** (`git_root`): Se detecta navegando por los directorios superiores desde tu terminal.
-- **Hora local** (`hour`): La hora local del día (`0–23`), comparada con sus horas vecinas de forma circular (`±1` hora, de modo que `23`, `0` y `1` son adyacentes).
-- **Conexión previa** (`prev_connection_id`): El host al que te conectaste en los últimos 30 minutos.
+- **Repositorio Git y directorio de trabajo** (`git_root` y `cwd`): se detectan navegando por los directorios superiores desde tu terminal.
+- **Rama de Git** (`git_branch`): se lee directamente desde `.git/HEAD` sin lanzar un subproceso.
+- **Hora local** (`hour`): la hora local del día (`0–23`), comparada con sus horas vecinas de forma circular (`±1` hora, de modo que `23`, `0` y `1` son adyacentes).
+- **Día de la semana** (`weekday`): el día local al iniciar la sesión.
+- **Conexión previa** (`prev_connection_id`): el host al que te conectaste en los últimos 30 minutos.
+- **Contexto de red** (`network_context`): interfaces VPN o de red superpuesta locales activas (como `tailscale`, `wg` o `tun`) leídas desde `/sys/class/net` en Linux.
 
 A lo largo de una ventana móvil de 180 días (`window_days`), `bssh` calcula la razón de verosimilitud suavizada para cada característica de contexto activa:
 
@@ -81,10 +84,12 @@ bssh
 ```
 
 ```text
-Suggested connections
- 1. web-prod      deploy@web1.example.com   · 12/15 of your sessions from ~/work/billing
- 2. db-prod       postgres@db1              · usually opened right after web-prod
- 3. bastion-eu    admin@bastion             · used often around 09:00
+Suggested Connections
+#  NAME        TARGET                   REASON
+────────────────────────────────────────────────────────────────────────────────
+1  web-prod    deploy@web1.example.com  12/15 of your sessions from ~/work/billing
+2  db-prod     postgres@db1             usually opened right after web-prod
+3  bastion-eu  admin@bastion            used often around 09:00
 Enter = 1 · number · text to search · q to quit:
 ```
 
@@ -102,23 +107,52 @@ bssh why web-prod
 ```
 
 ```text
-web-prod — score 3.42 (rank 1 of 37 in the current context)
-  frequency prior      0.73   (15 sessions)
-  recency              0.91   (last used 4h ago)
-  success rate         0.97
-  repo ~/work/billing  ×4.10  (12 of 15 sessions)
-  hour 09:00 ±1        ×1.30  (6 of 15)
-  after db-prod        —      (no previous session in the last 30 min)
-  context factor       ×5.33
+web-prod  score 3.42 · rank 1 of 37
+FACTOR               VALUE  DETAIL
+──────────────────────────────────────────────────────────────────────────
+frequency prior       0.73  15 sessions
+recency               0.91  last used 4h ago
+success rate          0.97
+repo ~/work/billing  ×4.10  12 of 15 sessions
+branch main          ×1.45  8 of 15
+hour 09:00 ±1        ×1.30  6 of 15
+day Monday           ×1.12  4 of 15
+after db-prod            -  no previous session in the last 30 min
+network                  -  no VPN/overlay interface
+context factor       ×7.76
 ```
 
 Cada línea muestra la aportación al resultado final:
 
-- **frequency prior**: Puntuación base según el historial global de uso.
-- **recency**: Decaimiento temporal según la fecha y hora de la última sesión.
-- **success rate**: Multiplicador derivado de los códigos de salida de las sesiones.
-- **repo**, **hour**, **after previous**: Multiplicadores obtenidos a partir de la razón de verosimilitud de cada indicador de contexto.
-- **context factor**: Producto acotado de todas las características de contexto activas.
+- **frequency prior**: puntuación base según el historial global de uso.
+- **recency**: decaimiento temporal según la fecha y hora de la última sesión.
+- **success rate**: multiplicador derivado de los códigos de salida de las sesiones.
+- **repo**, **branch**, **hour**, **day**, **after previous**, **network**: multiplicadores obtenidos a partir de la razón de verosimilitud de cada indicador de contexto.
+- **context factor**: producto acotado de todas las características de contexto activas.
+
+### Why this rank? en la aplicación de escritorio
+
+En **Console** de escritorio, haz clic en el indicador de clasificación de cualquier fila de host —o haz clic derecho sobre un host y elige **Why this rank?**— para abrir el panel emergente **Why this rank?** con el desglose completo de puntuación y contexto. En la paleta de comandos (<kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>Cmd</kbd>+<kbd>K</kbd>), los hosts sugeridos también muestran el motivo principal de clasificación como subtítulo. Consulta [Consola y espacios de trabajo](/es/desktop/console/).
+
+## Completado dinámico de shell
+
+Genera scripts de autocompletado para tu shell con `bssh completions`:
+
+```sh
+# Bash
+bssh completions bash > ~/.local/share/bash-completion/completions/bssh
+
+# Zsh
+bssh completions zsh > ~/.zfunc/_bssh
+
+# Fish
+bssh completions fish > ~/.config/fish/completions/bssh.fish
+```
+
+`bssh completions` también admite `powershell`. Para `bash`, `zsh` y `fish`, el script generado instala un hook dinámico respaldado por `bssh _complete`:
+
+- Los argumentos de host (`connect`, `show`, `edit`, `remove`, `ping`, `why`, `exec`, `forward`, `transfer`, `upload`, `duplicate`, `confirm`, `proxy`) se completan en orden de clasificación bayesiana según tu contexto actual, con descripciones `user@host` en `zsh` y `fish`.
+- `-t` / `--tag` completa las etiquetas guardadas y `bssh env use` completa los nombres de entorno.
 
 ## Configuración de búsqueda
 

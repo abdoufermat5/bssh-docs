@@ -23,7 +23,7 @@ bssh import
 ```
 
 ```text
-✅ Successfully imported 14 connection(s) from SSH config
+Successfully imported 14 connection(s) from SSH config
 ```
 
 若需指定其他配置文件路径：
@@ -52,8 +52,8 @@ bssh import -f hosts-backup.enc --passphrase "correct horse battery staple"
 ```
 
 ```text
-🔓 Decrypting import file with passphrase...
-✅ Imported 8 connection(s) from JSON backup (2 already existed).
+Decrypting import file with passphrase...
+Imported 8 connection(s) from JSON backup (2 already existed).
 ```
 
 ## 导出连接
@@ -106,8 +106,8 @@ bssh export -o hosts-backup.enc --passphrase "correct horse battery staple"
 ```
 
 ```text
-🔒 Encrypting export with passphrase...
-✅ Exported 28 connections to hosts-backup.enc
+Encrypting export with passphrase...
+Exported 28 connections to hosts-backup.enc
 ```
 
 #### 加密机制与安全性
@@ -119,16 +119,20 @@ bssh export -o hosts-backup.enc --passphrase "correct horse battery staple"
 - **存储文件结构**：以 `BSSH` 标识头开头，后接版本字节（`0x02`）、16 字节盐值、12 字节 Nonce，以及追加了 GCM 标签的密文。
 - **安全落盘**：文件先以严格的 `0600`（`-rw-------`）权限写入目标目录下的临时文件，随后原子重命名至最终目标路径。
 
+## 导出与导入命令片段
+
+如需单独以便携的 JSON 格式传输可复用的命令模板与运维手册，请使用 `bssh snippet export` 与 `bssh snippet import`。请参阅[命令片段与运维手册](/zh-cn/guides/snippets/)。
+
 ## 数据库备份
 
-`bssh export` 仅序列化连接定义，而 `bssh backup` 则能够捕获完整的 SQLite 数据库快照，包括会话历史、排名权重和别名。
+`bssh export` 仅序列化连接定义，而 `bssh backup` 则能够捕获完整的 SQLite 数据库快照，包括会话历史、排名权重、别名、命令片段、托管隧道以及已保存的工作区。
 
 ```sh
 bssh backup
 ```
 
 ```text
-✅ Database successfully backed up to: /home/user/.local/share/bayesian-ssh/backups/backup-2026-10-23-093000.db
+Database successfully backed up to: /home/user/.local/share/bayesian-ssh/backups/backup-2026-10-23-093000.db
 ```
 
 ### 备份存储路径
@@ -156,12 +160,12 @@ bssh restore ~/backups/bssh-snapshot.db
 ```
 
 ```text
-⚠️  WARNING: This will replace your current database with:
-    ~/backups/bssh-snapshot.db
-    Your existing database will be safely backed up first.
+WARNING: This will overwrite your current connection database!
+Current database: /home/user/.local/share/bayesian-ssh/environments/default/history.db
+Restore file:     ~/backups/bssh-snapshot.db
 
 Are you sure you want to restore? [y/N] y
-✅ Database successfully restored from: ~/backups/bssh-snapshot.db
+Database successfully restored from: ~/backups/bssh-snapshot.db
 ```
 
 若在自动化脚本中需要跳过交互确认，请添加 `-f` 或 `--force`：

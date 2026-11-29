@@ -17,14 +17,16 @@ Cada entorno se almacena en su propio directorio dentro de `~/.config/bayesian-s
   - Alias cortos
   - Historial y duración de sesiones pasadas
   - Fuentes de inventario configuradas
+  - Túneles gestionados, fragmentos y espacios de trabajo guardados en la aplicación de escritorio
 - **`config.json`**: Ajustes específicos del perfil, entre ellos:
   - Usuario SSH y puerto predeterminados
   - Bastión y usuario del bastión predeterminados
   - Modo de búsqueda (`bayesian` o `fuzzy`)
   - Preferencias de grabación de sesiones
   - Ajustes de predicción por contexto
+  - Ajustes y políticas de agentes de IA, además del ámbito de supervisión de expiración Kerberos
 
-El entorno inicial integrado se denomina `default`. El entorno activo actual se registra en `~/.config/bayesian-ssh/active_env`.
+El entorno inicial integrado se denomina `default`. El entorno activo actual se registra en `~/.config/bayesian-ssh/active_env`. Los registros de clientes MCP generados con `bssh ai install --env <nombre>` también están aislados por entorno.
 
 ## Gestionar entornos
 
@@ -51,8 +53,8 @@ bssh env create client-a
 ```
 
 ```text
-✅ Created new environment 'client-a'
-To start using it, run: bayesian-ssh env use client-a
+Created new environment 'client-a'
+To start using it, run: bssh env use client-a
 ```
 
 Crear un entorno genera una base de datos `history.db` limpia y un archivo `config.json` con los valores predeterminados habituales.
@@ -66,7 +68,7 @@ bssh env use client-a
 ```
 
 ```text
-✅ Now using environment 'client-a'
+Now using environment 'client-a'
 ```
 
 Una vez cambiado, todos los comandos posteriores de `bssh` operarán sobre la base de datos del entorno seleccionado hasta que vuelvas a modificarlo.
@@ -80,7 +82,7 @@ bssh env remove client-a
 ```
 
 ```text
-🗑️ Removed environment 'client-a'
+Removed environment 'client-a'
 ```
 
 `bssh` aplica restricciones de seguridad al eliminar perfiles:
@@ -101,7 +103,7 @@ Eliminar un entorno borra de forma permanente su directorio, base de datos SQLit
     ```
   </TabItem>
   <TabItem label="Aplicación de escritorio">
-    En la aplicación de escritorio, haz clic en el selector de perfiles en la parte superior de la barra lateral para cambiar de perfil, o elige **Manage profiles…** para añadir o eliminar perfiles.
+    En la aplicación de escritorio, haz clic en el selector de perfiles en la parte superior de la barra lateral para cambiar de perfil, o elige **Manage profiles…** para abrir **Settings** → **Workspace** y añadir o eliminar perfiles. Los espacios de trabajo guardados, los túneles gestionados, los fragmentos y la supervisión de expiración Kerberos siguen al perfil activo. Consulta [Consola y espacios de trabajo](/es/desktop/console/) y [Ajustes, apariencia y agentes de IA](/es/desktop/settings-and-ai/).
   </TabItem>
 </Tabs>
 

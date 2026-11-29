@@ -1,48 +1,65 @@
 ---
 title: What is Bayesian SSH?
-description: A keyboard-first SSH manager for the command line and the desktop that lets AI agents work on your servers under your policy and approval, with optional end-to-end encrypted team sharing.
+description: A keyboard-first SSH CLI, Operator Console, and AI governance layer with cloud transports, managed tunnels, and end-to-end encrypted team sharing.
 ---
 
 import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import SurfaceBadge from '../../../components/SurfaceBadge.astro';
 
-Bayesian SSH keeps your SSH hosts in one place and connects you to the right one with a few keystrokes. It runs as a command, `bssh`, and as a desktop app. Both use the same local database.
+<SurfaceBadge items={['CLI', 'Desktop', 'MCP', 'Teams']} />
+
+Bayesian SSH keeps your SSH hosts in one local database and connects you with a few keystrokes. It ships as a command-line client (`bssh`), a native desktop Operator Console (`bayesian-ssh-desktop`), a local MCP server for coding agents (`bssh ai`), and optional end-to-end encrypted team sync (`bssh teams`).
 
 ```sh
 bssh connect prod
 ```
 
-You don't need the exact name. `bssh` matches names, aliases, tags and hostnames, ignores separators (`webprod` finds `web-prod-server`), and ranks the results by how often and how recently you use each host. The host you meant is usually first.
+You do not need the exact host name. `bssh` matches names, aliases, tags, and hostnames, ignores separators (`webprod` finds `web-prod-server`), and ranks matches using usage frequency, recency, and working-directory context.
 
-## What it does
+## Four surfaces, one local database
 
-- **Lets AI agents work on your servers** without your keys: reads run in a read-only jail, changes wait for your approval, and every call is recorded.
-- **Saves connections** with their user, port, key, bastion, Kerberos setting and tags.
-- **Finds hosts fast** with fuzzy matching and a ranking that learns from your history.
-- **Handles the route**: default or per-host bastions, interactive bastions, and Kerberos tickets.
-- **Goes beyond the shell**: run commands on many hosts, transfer files, open tunnels and a SOCKS proxy.
-- **Remembers sessions**: history, statistics, and optional session recordings you can replay and search.
-- **Imports what you have**: your `~/.ssh/config`, and inventory sources that keep a host list in sync.
+### Command line (`bssh`)
+
+Use `bssh` in your shell for day-to-day connections and automation:
+
+- **Fuzzy search and Bayesian ranking**: connect quickly, inspect why a host ranked first (`bssh why`), and get dynamic Bayesian-ranked tab completion.
+- **Direct, bastion, and cloud routes**: connect directly, chain jump hosts and interactive bastions, use Kerberos tickets, or route through `ssm://`, `iap://`, `cloudflared://`, and `az-bastion://`.
+- **Operations beyond the shell**: run parallel remote commands (`bssh exec`), transfer files, run parameterized snippets and runbooks, open managed tunnels or a SOCKS proxy, and replay recorded sessions.
+- **OpenSSH compatibility**: import `~/.ssh/config`, inspect OpenSSH user certificates, and keep hosts synced from cloud or file inventory sources.
+
+### Operator Console (`bssh desktop`)
+
+The desktop app shares the same local SQLite database and adds a workspace built for managing many live hosts at once:
+
+- **Terminals and workspaces**: group tabs, arrange split screens, save and reopen named workspaces, and switch hosts with the command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>).
+- **Files, tunnels, and snippets**: browse remote directories over SFTP, monitor managed tunnels, inspect SSH keys and user certificates, and launch snippets from one window.
+- **AI oversight**: watch agent calls live, review pending diffs in the approval dialog, and take over or hand back terminal sessions.
+
+See the [Operator Console guide](/desktop/console/).
+
+### bssh AI
+
+bssh AI connects Claude Code, Codex, Cursor, VS Code, and other MCP clients to your servers through a local MCP server exposing 22 tools. Agents never hold your SSH keys. Read-only calls run in a read-only jail, mutations wait for human approval with exact commands and diffs, and terminal handoff lets you step into a live session at any time. Every call writes to a signed, hash-chained log.
+
+bssh AI is included in the free client. See [bssh AI](/ai/overview/), [tools and handoff](/ai/tools-and-handoff/), and its [security model](/ai/security/).
+
+### bssh Teams
+
+bssh Teams adds end-to-end encrypted host vaults and shared agent policies for groups. Connections are encrypted on your devices before syncing, so the sync server never sees hostnames, users, or notes. Every connection to a shared host is recorded in a signed audit log. Teams of up to 3 seats are free. See [bssh Teams](/teams/overview/).
 
 ## Local first
 
-Everything is stored on your machine. Bayesian SSH never sits between you and your servers: connections go straight from your computer to the host, as they would with `ssh`.
-
-## bssh AI
-
-bssh AI connects coding agents such as Claude Code, Codex and Cursor to your hosts through a local MCP server. The agent never holds a key or opens a shell. A shell parser and your policy decide what it may run, anything that changes a host waits for a person, and every call goes to a signed, hash-chained log. It is included in the free product. See [bssh AI](/ai/overview/) and its [security model](/ai/security/).
-
-## bssh Teams
-
-bssh Teams is the paid plan for sharing connections with colleagues. Shared connections are encrypted on your devices before they are synced, so the sync server never sees hostnames, users or notes. Each connection to a shared host is recorded in a signed audit log. Teams of up to 3 seats are free.
+Your inventory, history, snippets, workspaces, and recordings stay on your machine. Bayesian SSH never places a relay between you and your servers: connections go directly from your computer to the target host or through the bastion or cloud transport you configured.
 
 <Aside type="tip">
-`bssh` is the short name of the `bayesian-ssh` command. Both are installed and behave the same; these docs use `bssh`.
+`bssh` is the short alias for the `bayesian-ssh` command. Both are installed and behave identically; these docs use `bssh`.
 </Aside>
 
 ## Next steps
 
 <CardGrid>
-	<LinkCard title="Install" description="One-line installer, Linux packages, Snap or source." href="/start/installation/" />
-	<LinkCard title="Quick start" description="Save a host and connect." href="/start/quick-start/" />
-	<LinkCard title="Connect an AI agent" description="Claude Code, Codex, Cursor or VS Code in two minutes." href="/ai/quick-start/" />
+	<LinkCard title="Install" description="One-line installer, Linux packages, Snap, or source." href="/start/installation/" />
+	<LinkCard title="Quick start" description="Save a host, connect, and launch the Operator Console." href="/start/quick-start/" />
+	<LinkCard title="Operator Console" description="Workspaces, split screens, SFTP, and live AI oversight." href="/desktop/console/" />
+	<LinkCard title="Connect an AI agent" description="Claude Code, Codex, Cursor, or VS Code in two minutes." href="/ai/quick-start/" />
 </CardGrid>

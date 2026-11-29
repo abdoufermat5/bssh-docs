@@ -1,6 +1,6 @@
 ---
 title: Approvals
-description: How bssh AI asks a person before an agent changes a host, change plans, approval tiers, grants, and how to follow and stop a run.
+description: How bssh AI asks a person before an agent changes a host or opens a tunnel, change plans, approval tiers, grants, and how to follow, resume or stop a run.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -12,12 +12,12 @@ When the policy says **ask**, the agent's tool call returns at once with `status
 
 | Tier | Where the decision is made | Used for |
 | --- | --- | --- |
-| Automatic | Nowhere: the policy allows it | Reads, and calls covered by a grant |
-| In the agent's client | The agent's own confirmation dialog | Low-risk changes on hosts tagged in `approval.in_client` |
-| Out of band | The desktop app, `bssh ai watch`, or `bssh ai approve` in a terminal | Every other change |
-| Two people | Two different team admins | Hosts tagged in `approval.two_person` ([Teams](/ai/teams-agents/)) |
+| Automatic | Nowhere: the policy allows it | Reads, calls covered by a grant, and allowed actions under `yolo` |
+| In the agent's client | The agent's own confirmation dialog | Low-risk changes on hosts with trusted tags in `approval.in_client` |
+| Out of band | The desktop app, `bssh ai watch`, or `bssh ai approve` in a terminal | Every other change and tunnel open |
+| Two people | Two different team admins | Hosts matching `approval.two_person` or `approval.two_person_hosts` ([Teams](/ai/teams-agents/)) |
 
-The out-of-band channel is the one to trust: the agent's process can't reach it. In-client confirmation is faster when you are watching the agent, but a client set to approve everything automatically would approve it too, so it is off unless you list tags, never applies to destructive, privileged or network changes, and is recorded as confirmed in the client. If the client can't show a confirmation, the request goes out of band.
+The out-of-band channel is the one to trust: the agent's process can't reach it. In-client confirmation is faster when you are watching the agent, but a client set to approve everything automatically would approve it too, so it is off unless you list trusted tags, never applies to destructive, privileged or network changes, and is recorded as confirmed in the client. If the client can't show a confirmation, the request goes out of band.
 
 ## Change plans
 
@@ -29,7 +29,7 @@ A fix rarely takes one command. The agent sends a **change plan** with `propose_
 
 Every step is judged by the policy before anyone is asked; if one is denied, the whole plan is refused. You approve the plan once. The approval covers that exact plan: `apply_change` refuses a plan that changed afterwards, runs the steps in order, stops at the first failure and runs the verify steps. A plan for several hosts runs on the first one and verifies it before it touches the others.
 
-File edits are backed up before they are written, on the host and on your machine. `undo` restores them and runs the rollback steps; it asks for approval like any change.
+File edits (`edit_file`) and uploads (`push_file`) back up any existing target before writing, on the host and on your machine. `undo` restores them and runs the rollback steps; it asks for approval like any change.
 
 The agent's explanation of why it wants a change is shown labelled as the agent's. Read the commands and the diff: they are what will run.
 
@@ -49,13 +49,17 @@ Both read the control sockets of the active environment; each prints the environ
 
 ## Approve from the desktop app
 
-The desktop app has an AI section with every running agent, a timeline of its calls and their decisions, and a **Stop** button. A new request brings up the approval dialog with a notification: the commands and hosts, what the analyzer found, for a plan each step with its diff, the verify and rollback steps, and the agent's reason set apart from the facts.
+Open **AI agents** (<kbd>3</kbd>) in the desktop app to see every connected run, a live timeline of its calls and decisions, pending **Operator handoffs**, a **Stop** button per run, and **Stop all MCP** to halt every connected run and withdraw pending approvals at once.
+
+A new request brings up the approval dialog with a notification: the commands and hosts, what the analyzer found, for a plan each step with its diff, the verify and rollback steps, and the agent's reason set apart from the facts.
 
 <DemoVideo
-	label="Demo: the AI agents section of the desktop app. An agent's read-only calls are allowed one after another, then a change plan opens the approval dialog, which is scrolled and approved."
-	src="/demo/ai-desktop-approval.mp4"
-	poster="/demo/ai-desktop-approval.jpg"
-	caption="The calls of a real opencode run on web-1, shown in the desktop app: reads go through on their own, the cleanup plan waits for the dialog."
+	label="Demo: the AI agents section of the desktop app showing live agent calls, an approval dialog with diffs, and an operator handoff to the Console."
+	src="/demo/hero-ai-handoff.mp4"
+	poster="/demo/hero-ai-handoff.jpg"
+	frame="desktop"
+	title="bayesian-ssh-desktop — AI agents"
+	caption="Live calls, approval review and operator handoff inside the desktop app's AI agents view."
 />
 
 ## Grants
@@ -66,28 +70,26 @@ Approving the same kind of call again and again teaches people to approve withou
 bssh ai approve <id> --grant 30
 ```
 
-This approves the request and lets the same tool on the same host and target through for 30 minutes without asking. `bssh ai status` lists active grants. Grants are recorded like approvals.
+This approves the request and lets the same tool on the same host and target through for 30 minutes without asking. `bssh ai status` lists active grants, and you can revoke any active grant immediately from **AI agents** in the desktop app. Grants are recorded in the audit log like approvals.
 
 ## Unanswered requests
 
 The in-client prompt and the out-of-band approval share one deadline: a request nobody answers is refused after `approval_timeout_secs`, 300 seconds by default. The agent is told it expired.
 
-## Follow and stop a run
+## Follow, pause and stop a run
 
 ```sh
 bssh ai status                # running agents, pending approvals, grants
-bssh ai stop                  # end the only running run, or name one, or --all
+bssh ai stop                  # end the only running run, or name one
+bssh ai stop --all            # end every active run and tear down open tunnels
 bssh ai resume <run>          # resume a run paused by the circuit breaker
 bssh ai log                   # recent runs
 bssh ai log <run> --report    # what changed, with diffs, approvals and undo points
-bssh ai log <run> -o run.pdf  # the full report as a file: .txt, .md, .html, .pdf or .json
 bssh ai replay <run>          # replay the recorded output of its commands
 ```
 
-A run that trips the circuit breaker is **paused**, not stopped: its calls are refused with a message naming `bssh ai resume <run-id-prefix>`, `bssh ai status` still answers (with `paused: true`), and either the command or the desktop app's Resume button clears the pause. Only policy denials of the agent's own actions count toward the breaker: your denials, expiries, unknown-host and argument mistakes, a call the observe profile refuses, and a per-host failure in `run_many` do not. `bssh ai stop` is final, and `resume` refuses a stopped run.
+A run that trips the circuit breaker is **paused**, not stopped: active ephemeral tunnels are torn down, further calls are refused with a message naming `bssh ai resume <run-id-prefix>`, `bssh ai status` shows `paused: true`, and either `bssh ai resume <run>` or the desktop app's **Resume** button clears the pause. Only policy denials of the agent's own actions count toward the breaker: your denials, expiries, unknown-host and argument mistakes, a call refused by the `observe` profile, and a per-host failure in `run_many` do not. `bssh ai stop` is final, and `resume` refuses a stopped run.
 
 <Aside type="note">
-The run report is built from the signed log, not written by a model. It lists every host touched, every decision, who approved what and how, each change with its diff and undo point, and how many secrets were redacted.
-
-The desktop app shows the same reports: **AI agents → Reports** lists past runs from the audit log, opens one with each change's steps and their results, and **Download** saves it as text, Markdown, HTML, PDF or JSON. A live run's **Report** button opens its report directly.
+Every run report is built strictly from the signed audit log and change records, never by a model. See [Reports and retention](/ai/reports-and-retention/) for exporting reports in five formats, browsing **AI reports** in the desktop app, and archiving or pruning old runs.
 </Aside>

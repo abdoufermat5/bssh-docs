@@ -1,130 +1,129 @@
 ---
 title: Túneles
-description: Reenvía puertos locales y abre proxys dinámicos SOCKS5 mediante SSH.
+description: Reenvía puertos locales y remotos, abre proxies SOCKS5 dinámicos y gestiona perfiles de túnel guardados desde la CLI o Console.
 ---
 
-import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Bayesian SSH incluye comandos para abrir túneles de reenvío de puertos locales y proxys dinámicos SOCKS5 sin necesidad de recordar opciones complejas de OpenSSH. Los túneles se ejecutan en primer plano y se cierran de forma limpia al interrumpirlos.
+Bayesian SSH admite tanto reenvíos puntuales (`bssh forward` y `bssh proxy`) como perfiles de túnel gestionados y reutilizables (`bssh tunnel`) compartidos con el cajón **Tunnels** del escritorio.
 
-## Reenvío de puertos local
+## Reenvío de puertos puntual
 
-El comando `bssh forward` crea un túnel SSH de reenvío de puertos local (estilo `-L`). El tráfico enviado a un puerto de escucha local se canaliza a través del host SSH remoto hasta una dirección de destino.
+### Reenvío local (`-L`)
+
+Reenvía un puerto local de escucha a través de una conexión SSH hacia un destino remoto:
 
 ```sh
+# Reenviar Postgres remoto a localhost:5432
 bssh forward db01 -L 5432:localhost:5432
-```
 
-### Formato de especificación
+# Alcanzar un servicio interno a través de un bastión
+bssh forward bastion -L 8080:internal-api.corp:80
 
-La especificación `-L` sigue la sintaxis habitual de OpenSSH:
+# Escuchar en todas las interfaces locales
+bssh forward web-prod -L 0.0.0.0:8080:localhost:80
 
-```text
-[bind_addr:]bind_port:remote_host:remote_port
-```
-
-- `bind_addr`: Dirección IP local en la que escuchar. Si se omite, se utiliza `127.0.0.1`.
-- `bind_port`: Puerto local donde `bssh` escucha las conexiones entrantes.
-- `remote_host`: Dirección de destino accesible desde el servidor SSH remoto.
-- `remote_port`: Puerto de destino en `remote_host`.
-
-Las direcciones IPv6 pueden escribirse entre corchetes:
-
-```sh
+# Direcciones IPv6 entre corchetes
 bssh forward web-prod -L [::1]:8080:[fe80::1]:80
 ```
 
-### Ejemplos habituales
+Formato: `[bind_addr:]bind_port:remote_host:remote_port` (`bind_addr` usa `127.0.0.1` por defecto).
 
-**Reenviar una base de datos remota a tu equipo local:**
+### Reenvío remoto (`-R`)
 
-```sh
-bssh forward db01 -L 5432:localhost:5432
-```
-
-Ahora puedes conectar herramientas locales (como `psql` o clientes gráficos) a `localhost:5432`.
-
-**Acceder a un servicio interno mediante un host de salto:**
+Expón un servicio local en un host SSH remoto pasando `-R` a `bssh forward`:
 
 ```sh
-bssh forward bastion -L 8080:internal-api.corp:80
+# Reenviar el puerto remoto 8080 hacia el puerto local 3000
+bssh forward app01 -R 8080:127.0.0.1:3000
+
+# Enlazar una interfaz remota concreta (requiere GatewayPorts en el servidor)
+bssh forward app01 -R 0.0.0.0:8080:127.0.0.1:3000
 ```
 
-Las peticiones locales dirigidas a `http://localhost:8080` se reenviarán a través del `bastion` al puerto 80 de `internal-api.corp`.
+Formato: `[remote_bind:]remote_port:local_host:local_port` (`remote_bind` usa `127.0.0.1` por defecto).
 
-**Escuchar en todas las interfaces de red locales:**
+### Proxy SOCKS5 dinámico (`-D`)
 
-```sh
-bssh forward web-prod -L 0.0.0.0:8080:localhost:80
-```
-
-Al indicar `0.0.0.0`, otros equipos de tu red local podrán acceder al puerto reenviado.
-
-## Proxy dinámico SOCKS5
-
-El comando `bssh proxy` inicia un reenvío dinámico de puertos por SSH (estilo `-D`) que funciona como un proxy SOCKS5 local. Cualquier aplicación con soporte para SOCKS5 puede enrutar su tráfico a través del host SSH remoto.
+Abre un proxy SOCKS5 local con `bssh proxy` (alias: `bssh socks`):
 
 ```sh
 bssh proxy web-prod -D 1080
+bssh socks bastion -D 9050 --bind 0.0.0.0
 ```
 
-### Opciones
-
-- `-D <PORT>`: Puerto local para el listener del proxy SOCKS5 (obligatorio).
-- `--bind <ADDR>`: Dirección de escucha local (opcional, por defecto: `127.0.0.1`).
-
-Para que el proxy SOCKS5 sea accesible desde tu red local:
-
-```sh
-bssh proxy bastion -D 9050 --bind 0.0.0.0
-```
-
-### Configuración en clientes
-
-Configura tus aplicaciones para que utilicen `socks5://127.0.0.1:1080`.
-
-Por ejemplo, comprueba el funcionamiento del proxy con `curl`:
+Configura tus clientes en `socks5://127.0.0.1:1080` o pruébalo con `curl`:
 
 ```sh
 curl --socks5-hostname 127.0.0.1:1080 https://api.ipify.org
 ```
 
-La dirección IP devuelta coincidirá con la del host SSH remoto y no con tu dirección local.
+Pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para detener limpiamente cualquier túnel en primer plano. Las conexiones directas sin bastiones ni Kerberos usan el transporte SSH nativo (`russh`); las que pasan por bastión, transporte cloud o Kerberos recurren automáticamente a OpenSSH.
 
-## Ejecución y enrutamiento de túneles
+## Túneles SSH gestionados
 
-Al ejecutar `bssh forward` o `bssh proxy`:
+Guarda los túneles `-L`, `-R` y `-D` que uses con frecuencia como perfiles con nombre en tu entorno activo mediante `bssh tunnel`. Un supervisor integrado puede iniciar varios túneles en paralelo y reconectar automáticamente los túneles caídos.
 
-1. `bssh` resuelve la conexión de destino mediante búsqueda aproximada y clasificación bayesiana.
-2. Muestra el estado de conexión y los datos de escucha:
-   ```text
-   →  SOCKS5 proxy on 127.0.0.1:1080 via web-prod (native)
-      Configure your client: socks5://127.0.0.1:1080
-      Press Ctrl+C to stop.
-   ```
-3. Las conexiones directas sin Kerberos ni bastión utilizan el transporte SSH nativo en Rust (`russh`).
-4. Las conexiones que pasan por un bastión o requieren Kerberos utilizan automáticamente un subproceso de OpenSSH (`ssh -L` o `ssh -D`), manteniendo el enrutamiento de salto y las credenciales.
+### Añadir un túnel guardado
 
-## Detener un túnel o proxy
+Indica un nombre único, un host destino (nombre de conexión, alias o nombre de host) y un modo de reenvío (`-L`, `-R` o `-D`):
 
-Tanto `bssh forward` como `bssh proxy` se ejecutan como procesos interactivos en primer plano.
+```sh
+# Reenvío local con descripción
+bssh tunnel add pg db-prod -L 5432:localhost:5432 --description "Postgres prod"
 
-Para cerrar un túnel:
+# Reenvío remoto para un servidor webhook local
+bssh tunnel add dev-hook app01 -R 8080:127.0.0.1:3000
 
-1. En la terminal donde se ejecuta el comando, pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd>.
-2. `bssh` captura la señal de interrupción, detiene limpiamente el listener local, cierra los canales SSH remotos y finaliza:
-   ```text
-   Shutting down proxy…
-   Done.
-   ```
+# Proxy SOCKS5 dinámico con reconexión automática
+bssh tunnel add socks bastion -D 1080 --auto-reconnect
+```
 
-## Aplicación de escritorio
+### Listar, iniciar y eliminar túneles guardados
 
-Los túneles y proxys se gestionan desde la interfaz de línea de comandos. La aplicación de escritorio se centra en sesiones interactivas de terminal, transferencia de archivos por SFTP, gestión de hosts guardados, historial de sesiones y sincronización en equipo; por el momento no cuenta con una vista específica para túneles.
+```sh
+# Listar todos los túneles (o filtrar por host / salida JSON)
+bssh tunnel list
+bssh tunnel list --host db-prod
+bssh tunnel list --json
 
-## Próximos pasos
+# Levantar uno o varios túneles en paralelo en primer plano hasta Ctrl+C
+bssh tunnel up pg
+bssh tunnel up pg redis socks
+
+# Levantar todos los túneles guardados para un host concreto
+bssh tunnel up --host db-prod
+
+# Eliminar un perfil de túnel guardado
+bssh tunnel remove pg
+```
+
+Cuando `--auto-reconnect` está activo en un perfil, el supervisor vigila el túnel y lo restablece automáticamente si se cae la conexión. Pulsar <kbd>Ctrl</kbd>+<kbd>C</kbd> cierra limpiamente todos los túneles activos.
+
+## Cajón Tunnels en el escritorio
+
+<Tabs syncKey="surface">
+<TabItem label="Línea de comandos">
+
+Usa `bssh tunnel add`, `bssh tunnel list`, `bssh tunnel up` y `bssh tunnel remove` para perfiles guardados, o `bssh forward` y `bssh proxy` para sesiones puntuales.
+
+</TabItem>
+<TabItem label="Aplicación de escritorio">
+
+Abre el cajón **Tunnels** directamente dentro de **Console** para ver tu registro de túneles en vivo, encender o apagar túneles guardados, comprobar su estado y añadir perfiles `-L`, `-R` o `-D` sin salir de tus sesiones de terminal. Todo perfil guardado en el cajón queda disponible al instante para `bssh tunnel` en la CLI.
+
+![La Console con el cajón Tunnels mostrando los reenvíos guardados y activos](../../../../assets/screenshots/app-console-drawers.png)
+
+</TabItem>
+</Tabs>
+
+## Túneles efímeros para agentes de IA
+
+Los agentes de IA conectados mediante bssh AI también pueden solicitar reenvíos de puertos locales temporales (limitados a una sola llamada de herramienta y cerrados automáticamente) cuando una política activa explícitamente `allow_tunnels = true`. Consulta [Herramientas y traspaso de terminal](/es/ai/tools-and-handoff/).
+
+## Siguientes pasos
 
 <CardGrid>
-	<LinkCard title="Hosts bastión" description="Enruta conexiones a través de hosts de salto y bastiones interactivos." href="/es/guides/bastions/" />
-	<LinkCard title="Comandos remotos" description="Ejecuta comandos y transfiere archivos entre hosts." href="/es/guides/remote-commands/" />
+	<LinkCard title="Bastiones y transportes en la nube" description="Enruta túneles por hosts de salto y transportes cloud sin puertos abiertos." href="/es/guides/bastions/" />
+	<LinkCard title="Consola y espacios de trabajo" description="Gestiona túneles y fragmentos desde los cajones de Console." href="/es/desktop/console/" />
 </CardGrid>

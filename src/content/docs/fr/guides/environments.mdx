@@ -17,14 +17,16 @@ Chaque environnement est stocké dans son propre répertoire sous `~/.config/bay
   - Les alias courts
   - L'historique et la durée des sessions passées
   - Les sources d'inventaire configurées
+  - Les tunnels gérés, les extraits et les espaces de travail enregistrés dans l'application de bureau
 - **`config.json`** : Les paramètres spécifiques au profil, comprenant :
   - L'utilisateur SSH et le port par défaut
   - Le bastion et l'utilisateur du bastion par défaut
   - Le mode de recherche (`bayesian` ou `fuzzy`)
   - Les préférences d'enregistrement de session
   - Les réglages de prédiction contextuelle
+  - Les réglages et politiques des agents IA, ainsi que la portée de la surveillance d'expiration Kerberos
 
-L'environnement initial intégré se nomme `default`. Votre environnement actif est suivi dans le fichier `~/.config/bayesian-ssh/active_env`.
+L'environnement initial intégré se nomme `default`. Votre environnement actif est suivi dans le fichier `~/.config/bayesian-ssh/active_env`. Les enregistrements de clients MCP générés par `bssh ai install --env <nom>` sont également isolés par environnement.
 
 ## Gérer les environnements
 
@@ -51,8 +53,8 @@ bssh env create client-a
 ```
 
 ```text
-✅ Created new environment 'client-a'
-To start using it, run: bayesian-ssh env use client-a
+Created new environment 'client-a'
+To start using it, run: bssh env use client-a
 ```
 
 La création d'un environnement génère une base de données `history.db` vierge et un fichier `config.json` pré-rempli avec les réglages par défaut.
@@ -66,7 +68,7 @@ bssh env use client-a
 ```
 
 ```text
-✅ Now using environment 'client-a'
+Now using environment 'client-a'
 ```
 
 Une fois le changement effectué, toutes les commandes `bssh` suivantes s'appliquent à la base de données de l'environnement sélectionné jusqu'au prochain changement.
@@ -80,7 +82,7 @@ bssh env remove client-a
 ```
 
 ```text
-🗑️ Removed environment 'client-a'
+Removed environment 'client-a'
 ```
 
 `bssh` applique des règles de sécurité lors de la suppression :
@@ -101,7 +103,7 @@ La suppression d'un environnement efface définitivement son répertoire, sa bas
     ```
   </TabItem>
   <TabItem label="Application de bureau">
-    Dans l'application de bureau, cliquez sur le sélecteur de profil en haut de la barre latérale pour basculer d'un profil à l'autre, ou choisissez **Manage profiles…** pour ajouter ou supprimer des profils.
+    Dans l'application de bureau, cliquez sur le sélecteur de profil en haut de la barre latérale pour basculer d'un profil à l'autre, ou choisissez **Manage profiles…** pour ouvrir **Settings** → **Workspace** et ajouter ou supprimer des profils. Les espaces de travail enregistrés, les tunnels gérés, les extraits et la surveillance d'expiration Kerberos suivent le profil actif. Consultez [Console et espaces de travail](/fr/desktop/console/) et [Paramètres, apparence et agents IA](/fr/desktop/settings-and-ai/).
   </TabItem>
 </Tabs>
 

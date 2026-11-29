@@ -1,0 +1,68 @@
+---
+title: Bastions et hôtes de rebond
+description: Comment bssh AI atteint les hôtes derrière un hôte de rebond, un bastion Kerberos de type OVH, un transport cloud (SSM, IAP, Cloudflared, Azure Bastion) ou un ProxyJump dans ~/.ssh/config, et quoi vérifier avant qu'un agent en utilise un.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Un agent exécute `bssh ai mcp` sans terminal : chaque saut qu'il traverse doit donc s'authentifier sans invite interactive. bssh maintient cette règle sur chaque saut de l'itinéraire, pas seulement sur le dernier hôte. `bssh ai doctor` affiche l'itinéraire qu'il empruntera pour chaque hôte.
+
+Quatre itinéraires sont pris en charge.
+
+## Un hôte de rebond
+
+La connexion enregistre un `bastion` et n'utilise pas Kerberos. bssh construit le saut lui-même, et les deux processus `ssh` tournent en mode non interactif :
+
+- `BatchMode=yes` et un délai de connexion, afin que tout saut demandant un mot de passe, une phrase secrète ou un code à usage unique échoue aussitôt au lieu de bloquer ;
+- `-T -a -x` et `ClearAllForwardings=yes`, pour qu'aucun terminal, transfert d'agent ni transfert X11 ne soit ouvert ;
+- le bastion doit seulement autoriser la redirection TCP (`-W`) ; rien ne s'exécute dessus.
+
+L'authentification sur les deux sauts utilise une clé ou `ssh-agent` (`ssh -A` n'est pas utilisé, et les certificats liés à l'approbation sont les seuls identifiants temporaires). Un bastion qui demande un mot de passe ou un OTP ne peut pas être utilisé par un agent : donnez au bastion une clé pour votre utilisateur, ou exécutez la passerelle sur un hôte qui joint directement la cible.
+
+## Un bastion Kerberos (OVH « The Bastion »)
+
+La connexion enregistre un `bastion` **et** utilise Kerberos : vous vous connectez au bastion et celui-ci exécute la commande sur la cible pour vous. C'est un itinéraire distinct d'un hôte de rebond, et l'agent l'utilise de la même manière que la CLI :
+
+- obtenez d'abord un ticket Kerberos avec `kinit`. Un agent ne peut pas demander de mot de passe, et un ticket expiré apparaît comme un échec d'authentification plutôt que comme une demande d'approbation. `bssh ai doctor` exécute `klist -s` pour les hôtes Kerberos et vous invite à lancer `kinit` lorsqu'aucun ticket valide n'est présent ;
+- les commandes tournent **sous votre utilisateur sur la cible, via le bastion**. La cible voit la connexion du bastion, et le bastion applique ses propres règles d'accès pour votre compte. Le `ssh` de l'agent vers le bastion utilise `BatchMode=yes`, force un vrai `TERM` (les shells d'agents définissent souvent `TERM=dumb`, ce que certains bastions refusent avec un message trompeur « add -t »), et — contrairement à une connexion Kerberos directe — **délègue le TGT** et respecte `forward_agent` s'il est configuré, car le saut du bastion vers la cible a besoin de ces identifiants ;
+- cet itinéraire ne prend pas en charge les certificats : `bssh ai ca trust` et l'utilisateur `bssh-agent` ne changent pas l'exécution des commandes, si bien que les étapes approuvées tournent sous votre utilisateur plutôt que sous l'agent peu privilégié ;
+- les lectures, modifications et transferts de fichiers passent par le même canal de commande au lieu de SFTP, suivent donc le routage du bastion et ne demandent aucun port supplémentaire depuis votre machine.
+
+Comme les commandes tournent en votre nom, `observe` et `run_readonly` fonctionnent comme d'habitude, tandis que les [certificats liés à l'approbation](/fr/ai/host-setup/#certificats-liés-à-lapprobation) et l'utilisateur agent séparé ne sont pas disponibles. Si vous avez besoin de ces couches, joignez la cible directement ou via un simple hôte de rebond.
+
+<Aside type="caution">
+Un ticket Kerberos absent ou expiré et une clé refusée peuvent se ressembler dans la sortie de l'agent. Lancez `klist` et `bssh ping <host>` avant une session dès qu'un hôte Kerberos refuse de se connecter.
+</Aside>
+
+## Transports cloud
+
+Les connexions dont le champ `bastion` utilise l'un des schémas URI de transport cloud de bssh fonctionnent avec les agents IA et `bssh ai doctor` sans configuration SSH supplémentaire :
+
+| Schéma URI | Service cloud | CLI locale requise |
+| --- | --- | --- |
+| `ssm://[region][?profile=<aws-profile>]` | AWS Systems Manager Session Manager | `aws` (avec le plugin Session Manager) |
+| `iap://<project>/<zone>` | Tunnel Google Cloud IAP | `gcloud` |
+| `cloudflared://` ou `cf://` | Cloudflare Access | `cloudflared` |
+| `az-bastion://<resource-group>/<bastion-name>` | Azure Bastion | `az` |
+
+bssh construit la commande `ProxyCommand` non interactive correspondante pour chaque transport et conserve `BatchMode=yes` sur la session SSH. Comme un agent ne peut pas répondre aux connexions navigateur ni aux invites MFA, vérifiez que la session de la CLI cloud est déjà authentifiée (`aws sso login`, `gcloud auth login`, `cloudflared access login` ou `az login`) avant de démarrer une exécution. Voir [Bastions et hôtes de rebond](/fr/guides/bastions/) pour la configuration complète des transports cloud.
+
+## ProxyJump dans `~/.ssh/config`
+
+Si l'hôte n'a aucun bastion enregistré dans bssh mais que `~/.ssh/config` l'atteint via `ProxyJump` (ou `ProxyCommand`), bssh délègue au `ssh` système, qui lit ce fichier. Tout ce qu'OpenSSH prend en charge y fonctionne, y compris les chaînes multi-sauts et les clés par hôte.
+
+Le `ssh` système reçoit aussi `BatchMode=yes` et un délai de connexion, de sorte que tout saut demandant une saisie interactive échoue proprement au lieu de rester bloqué.
+
+`bssh ai doctor` signale cet itinéraire comme `ssh_config ProxyJump <hop>`, afin de le distinguer d'un bastion enregistré.
+
+## Quoi vérifier
+
+```sh
+bssh ai doctor            # itinéraire, ticket, joignabilité pour chaque hôte du périmètre
+bssh ai doctor web-1      # un hôte
+bssh ai doctor --json     # les mêmes informations pour des scripts
+```
+
+Pour chaque hôte, `bssh ai doctor` affiche l'itinéraire à côté des vérifications de joignabilité et de confinement. Lorsqu'un hôte derrière un bastion ou un transport cloud est injoignable, vérifiez d'abord le ticket Kerberos ou la session de la CLI cloud, puis confirmez que votre clé SSH est autorisée sur chaque saut.
+
+Les outils de fichiers (`read_file`, `fetch_artifact`, `edit_file`, `push_file` et les éditions d'un plan) suivent toujours le même itinéraire que les commandes, si bien qu'un hôte derrière un bastion ou un transport cloud ne se rabat jamais sur une connexion SFTP directe.

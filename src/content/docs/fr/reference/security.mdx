@@ -2,74 +2,92 @@
 title: Sécurité
 sidebar:
   label: Vue d'ensemble
-description: Où bssh conserve vos données, comment vérifier une version publiée et comment signaler une vulnérabilité.
+description: Où bssh stocke vos données, durcissement des clés d'hôte et du bureau, vérification des versions signées et signalement de vulnérabilités.
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-bssh garde ses données sur votre machine et ne s'interpose jamais entre vous et vos serveurs. Cette page liste les fichiers, ce qui les protège et comment vérifier qu'un téléchargement est authentique.
+bssh conserve ses données sur votre machine et ne s'interpose jamais entre vous et vos serveurs. Cette page liste les fichiers, ce qui les protège, le durcissement local de la CLI et de l'application de bureau, et comment vérifier une version.
 
-## En bref
+## En un coup d'œil
 
-- **Vos clés restent les vôtres.** bssh utilise vos clés et votre agent SSH là où ils sont, sans jamais les copier dans ses propres fichiers. Les agents IA n'ont jamais de clé.
+- **Vos clés restent les vôtres.** bssh utilise vos clés SSH et votre agent là où ils se trouvent, sans jamais les copier dans ses propres fichiers. Les agents IA ne détiennent aucune clé.
 - **Aucun relais.** Les connexions vont directement de votre machine à l'hôte, comme avec `ssh`.
-- **Les agents suivent vos règles.** C'est un analyseur et votre politique qui décident de ce qu'un agent peut exécuter, pas un modèle. Les modifications attendent une personne, et une commande approuvée s'exécute avec un certificat valable pour cette seule commande. Voir [Sécurité de bssh AI](/fr/ai/security/).
-- **Les connexions partagées sont chiffrées de bout en bout.** Le serveur de synchronisation de Teams stocke du texte chiffré et ne voit jamais hôtes, utilisateurs ni clés. Voir [Sécurité de bssh Teams](/fr/teams/security/).
-- **Tout ce qui compte est enregistré.** Les appels des agents et les sessions d'équipe vont dans des journaux signés et chaînés, que vous pouvez vérifier sur votre propre machine.
-- **Les versions sont signées.** Vous pouvez vérifier qu'un téléchargement provient du projet avant de l'installer. Voir [Vérifier une version publiée](#vérifier-une-version-publiée).
+- **Les agents suivent vos règles.** Un analyseur AST, votre politique et des jails Landlock V6 décident ce qu'un agent peut exécuter, jamais un modèle. Les modifications attendent une personne, et une commande approuvée s'exécute avec un certificat valable uniquement pour elle. Voir [Sécurité bssh AI](/fr/ai/security/).
+- **Les connexions partagées sont chiffrées de bout en bout.** Le serveur de synchronisation Teams stocke des données chiffrées et ne voit ni hôtes, ni utilisateurs, ni clés. Voir [Sécurité bssh Teams](/fr/teams/security/).
+- **Tout ce qui compte est consigné.** Les appels d'agent et les sessions d'équipe alimentent des journaux signés et chaînés par empreintes, vérifiables sur votre machine.
+- **Les versions sont signées.** Vous pouvez vérifier qu'un téléchargement provient du projet avant de l'installer. Voir [Vérifier une version](#vérifier-une-version).
 
-## Où vivent vos données
+## Où résident vos données
 
-Sous Linux, les données propres à bssh se trouvent sous `~/.config/bayesian-ssh/`. Chaque environnement a son propre répertoire, `environments/<name>/` : changer d'environnement change la base de données et les enregistrements.
+Sous Linux, les données propres à bssh vivent dans `~/.config/bayesian-ssh/`. Chaque environnement a son propre répertoire `environments/<name>/`, si bien que changer d'environnement change la base, les réglages, les enregistrements et les artefacts IA.
 
 | Données | Emplacement | Protection |
 | --- | --- | --- |
-| Connexions, tags, historique des sessions, état Teams et clés Teams scellées de cet appareil | `environments/<env>/history.db` | Répertoire en 0700, fichier en 0600 |
-| Réglages | `environments/<env>/config.json` | 0600, écriture atomique |
-| Enregistrements de session | `environments/<env>/recordings/<session-id>.cast` | 0600 |
-| Sauvegardes | `environments/<env>/backups/` ou le chemin passé à `bssh backup` | 0600, non chiffrées |
-| Clés SSH, `known_hosts`, tickets Kerberos | `~/.ssh` et le cache d'identifiants de votre système | Gérés par votre OS et vos outils SSH, jamais copiés dans les fichiers de bssh |
+| Connexions, tags, tunnels, snippets, espaces de travail, historique, état Teams et clés Teams scellées | `environments/<env>/history.db` | Répertoire mode 0700, fichier mode 0600 |
+| Réglages et politiques IA | `environments/<env>/config.json` | Mode 0600, écriture atomique |
+| Enregistrements de session | `environments/<env>/recordings/<session-id>.cast` | Mode 0600 |
+| Sauvegardes | `environments/<env>/backups/` ou le chemin passé à `bssh backup` | Mode 0600, non chiffré |
+| Journal d'audit IA, enregistrements et sauvegardes de modifications | `environments/<env>/ai/` | Répertoire mode 0700, chaîne d'audit signée |
+| Clés SSH, `known_hosts`, tickets Kerberos | `~/.ssh` et le cache d'identifiants de votre OS | Gérés par votre OS et les outils SSH, jamais copiés dans bssh |
 
-`active_env`, dans `~/.config/bayesian-ssh/`, contient le nom de l'environnement actif et est aussi en 0600.
+`active_env`, dans `~/.config/bayesian-ssh/`, contient le nom de l'environnement actif en mode 0600.
 
-bssh crée ces répertoires en 0700 et ces fichiers en 0600, et réapplique le mode des répertoires à chaque exécution. Si quelque chose a ouvert davantage le répertoire de configuration, la base de données ou une clé privée, `bssh audit` le signale et `bssh audit --fix` le répare. Voir [Dépannage](/fr/reference/troubleshooting/).
+bssh crée ces répertoires en mode 0700 et ces fichiers en mode 0600, et réapplique le mode des répertoires à chaque exécution. Si un programme a ouvert les permissions du répertoire de configuration, de la base ou d'une clé privée, `bssh audit` le signale et `bssh audit --fix` le corrige.
 
 Le paquet Snap utilise la même arborescence sous `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`, séparée d'une installation native.
 
-## Jamais dans le chemin des données
+## Transport et vérification des clés d'hôte
 
-bssh ouvre les connexions depuis votre machine vers l'hôte, comme `ssh`. Il n'y a ni relais ni service mandataire : aucun tiers ne peut lire ni modifier une session. Les bastions, tunnels et le proxy SOCKS sont des routes que vous configurez vous-même, et votre machine les ouvre directement.
+bssh ouvre les connexions directement de votre machine vers l'hôte cible, ou via les bastions et transports cloud que vous configurez. Il n'y a ni relais ni service proxy tiers.
 
-bssh Teams ajoute un serveur de synchronisation, mais il ne stocke que les données d'équipe ; il ne transporte jamais le trafic SSH. [Sécurité de Teams](/fr/teams/security/) explique ce qu'il voit et ne voit pas.
+La vérification des clés d'hôte (`transport.strict_host_key_checking`) est analysée une seule fois en politique typée stricte (`strict`, `accept-new` ou `off`, avec `yes`/`no` acceptés comme alias de `strict`/`off`) et appliquée uniformément à :
+
+- le client SSH intégré,
+- les appels `ssh` et `scp` en sous-processus,
+- les tunnels gérés (`bssh forward`, `bssh tunnel`, `bssh proxy` et tunnels de bureau), et
+- les sauts de bastion.
+
+Toute valeur non reconnue dans `config.json` échoue en sécurité vers `strict` avec un avertissement, sans jamais relâcher silencieusement la vérification. Les clés d'hôte marquées `@revoked` dans `known_hosts` sont toujours refusées.
+
+## Durcissement du bureau et de la CLI
+
+Le backend de bureau et la CLI appliquent des frontières explicites entre la webview, le système de fichiers local, les sous-processus et les liens externes :
+
+- **Liste blanche de chemins IPC (`AllowedPaths`) :** Chaque commande de bureau qui lit ou écrit un fichier local (téléversements/téléchargements SFTP, import/export de sauvegardes, sélection de clés SSH, export de rapports IA et dossiers d'archives) valide le chemin reçu contre une liste blanche liée à la session, alimentée uniquement par les boîtes de dialogue natives de l'OS, les événements de glisser-déposer du système ou les fichiers écrits par l'application durant cette session. Les chemins sont canonisés avant contrôle, les segments `..` et liens symboliques finaux sont rejetés, et chaque catégorie est plafonnée à 512 entrées.
+- **Ressources PTY, tunnels et IA bornées :** Les tampons de relecture PTY détachés sont plafonnés à 512 Kio, les tunnels actifs du bureau à 32, la lecture d'enregistrement de session à 50 Mio, et le pont IA du bureau borne les événements conservés (1 000 par exécution, 20 exécutions fermées, 32 reprises en attente), les lignes IPC (1 Mio), les motifs de refus (500 caractères) et les autorisations temporaires (8 heures).
+- **Validation des URL de facturation :** Avant d'ouvrir une URL de paiement ou de portail de facturation Teams dans le navigateur système, l'application de bureau valide le schéma et l'hôte afin qu'une réponse serveur altérée ne puisse pas lancer de commande locale ou de schéma arbitraire.
+- **Isolation de l'environnement de processus :** Modifier `auth.agent_socket` ou démarrer un agent dans l'application de bureau transmet explicitement `SSH_AUTH_SOCK` à chaque connexion et sous-processus `ssh-add` au lieu de modifier l'environnement du processus principal entre plusieurs threads.
+- **Jail IA Landlock V6 :** Sur les hôtes Linux, `bssh-ai-jail` applique les périmètres Landlock V6, l'isolation de l'environnement et une validation stricte des chemins `--read` pour les appels d'agent en lecture seule. Voir [Sécurité bssh AI](/fr/ai/security/) pour le modèle complet.
 
 ## Sauvegardes et exports chiffrés
 
-`bssh backup` écrit un instantané de la base, pas un conteneur chiffré : le fichier est une base SQLite en clair, en mode 0600. Il contient les mêmes données que la base active : conservez-le avec le même soin.
+`bssh backup` écrit un instantané de la base, pas un conteneur chiffré : le fichier est une base SQLite en clair en mode 0600. Protégez-le autant que la base active.
 
-`bssh export` peut chiffrer ce qu'il écrit. La phrase secrète devient une clé via Argon2id, et la charge utile est scellée avec AES-256-GCM :
+`bssh export` peut chiffrer ce qu'il écrit. La phrase secrète est dérivée en clé avec Argon2id et la charge utile est scellée avec AES-256-GCM :
 
 ```sh
 bssh export --format json -p '<passphrase>' -o hosts.enc
 bssh import -f hosts.enc --passphrase '<passphrase>'
 ```
 
-`--passphrase` exige `--output`, et le fichier exporté est créé en 0600. Une mauvaise phrase secrète échoue avec `Decryption failed: invalid passphrase or corrupted file` ; un texte chiffré endommagé donne le même message, car le déchiffrement ne peut pas distinguer les deux.
+`--passphrase` exige `--output`, et le fichier exporté est créé en mode 0600. Une mauvaise phrase secrète ou un texte chiffré endommagé échoue sur `Decryption failed: invalid passphrase or corrupted file`.
 
 :::caution
-Une phrase secrète passée avec `-p` est un argument de ligne de commande : elle peut finir dans l'historique de votre shell et reste visible dans la liste des processus pendant l'exécution. Supprimez l'entrée d'historique si cela compte sur cette machine.
+Une phrase secrète passée avec `-p` est un argument de ligne de commande : elle peut rester dans l'historique de votre shell et apparaître dans la liste des processus pendant l'exécution. Supprimez l'entrée d'historique si cela compte sur cette machine.
 :::
 
 ## Enregistrements de session
 
-Un enregistrement est un fichier asciicast de ce que le terminal a affiché pendant une session, y compris tout ce qui a été imprimé, renvoyé ou collé. Un enregistrement peut donc contenir des secrets. Ce sont des fichiers en clair en mode 0600, jamais lisibles par les autres utilisateurs, et rien ne les chiffre sur le disque.
+Un enregistrement est un fichier asciicast de tout ce que le terminal a affiché pendant une session, y compris ce qui a été imprimé, renvoyé en écho ou collé. Il peut donc contenir des secrets. Ce sont des fichiers en clair en mode 0600, jamais lisibles par les autres utilisateurs, et rien ne les chiffre sur disque.
 
-- L'enregistrement est désactivé par défaut. Activez-le avec `bssh config --recording on`, limitez-le éventuellement à certaines connexions avec `bssh config --recording-tags prod`, et désactivez-le à nouveau avec `bssh config --recording off`.
-- Regardez-en un avec `bssh replay <session-id>` ; `bssh history` donne l'identifiant.
-- Supprimez le fichier d'enregistrement pour le retirer. Les enregistrements restent locaux ; bssh n'a aucune commande qui les envoie.
+- L'enregistrement est désactivé par défaut. Activez-le avec `bssh config --recording on`, limitez-le si besoin avec `bssh config --recording-tags prod`, et désactivez-le avec `bssh config --recording off`.
+- Relisez-en un avec `bssh replay <session-id>` ; `bssh history` donne l'identifiant.
+- Supprimez le fichier pour l'effacer. Les enregistrements restent locaux ; aucune commande de bssh ne les téléverse.
 
-## Vérifier une version publiée
+## Vérifier une version
 
-Chaque fichier publié est couvert deux fois : une signature sans clé sur `SHA256SUMS` et une attestation de provenance de compilation. Avec `cosign` et la CLI `gh` installés, dans le répertoire des fichiers téléchargés :
+Chaque fichier publié est doublement protégé : une signature sans clé sur `SHA256SUMS` et une attestation de provenance de build. Avec `cosign` et la CLI `gh` installés, dans le dossier contenant les fichiers téléchargés :
 
 ```sh
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
@@ -81,26 +99,26 @@ sha256sum --ignore-missing -c SHA256SUMS
 gh attestation verify bayesian-ssh-linux-x86_64.tar.gz --repo abdoufermat5/bayesian-ssh
 ```
 
-La première commande prouve que `SHA256SUMS` a été signé par le workflow de publication de ce dépôt, sur un tag ou sur `main`. La deuxième vérifie chaque fichier téléchargé par rapport à cette liste signée. La troisième vérifie la provenance de compilation du fichier nommé pour ce dépôt.
+La première commande prouve que `SHA256SUMS` a été signé par le workflow de publication de ce dépôt, sur un tag ou sur `main`. La deuxième vérifie chaque fichier téléchargé face à cette liste signée. La troisième vérifie la provenance de compilation du fichier nommé pour ce dépôt.
 
-`install.sh` exécute la vérification `cosign` automatiquement quand `cosign` est installé, et vérifie toujours `SHA256SUMS`.
+`install.sh` exécute automatiquement la vérification `cosign` lorsque `cosign` est installé, et vérifie toujours `SHA256SUMS`.
 
 ## Versions prises en charge
 
-Les correctifs de sécurité ne concernent que la dernière version mineure. Vérifiez ce que vous exécutez avec `bssh --version` et mettez à jour avant de signaler un problème qu'une version plus récente a peut-être déjà corrigé.
+Les correctifs de sécurité portent uniquement sur la dernière version mineure. Vérifiez votre version avec `bssh --version` et mettez à jour avant de signaler un problème qu'une version plus récente pourrait avoir corrigé.
 
 ## Signaler une vulnérabilité
 
-Signalez-la en privé via GitHub : [signaler une vulnérabilité](https://github.com/abdoufermat5/bayesian-ssh/security/advisories/new). N'ouvrez pas de ticket public.
+Signalez-la en privé sur GitHub : [signaler une vulnérabilité](https://github.com/abdoufermat5/bayesian-ssh/security/advisories/new). N'ouvrez pas de ticket public.
 
-Vous recevez un accusé de réception sous 3 jours ouvrés. Une fois le correctif publié, l'avis est publié avec votre nom, sauf si vous préférez rester anonyme.
+Vous recevez un accusé de réception sous 3 jours ouvrés. Une fois le correctif publié, l'avis est publié avec mention de votre nom, sauf si vous préférez rester anonyme.
 
 ## bssh AI et bssh Teams
 
-Si vous laissez des agents IA travailler sur vos serveurs, lisez [Sécurité de bssh AI](/fr/ai/security/) : ce qui est appliqué et où, comment sont traités l'injection de prompt et les secrets, et les limites à connaître. Si vous utilisez bssh Teams, lisez [Sécurité de bssh Teams](/fr/teams/security/) : le modèle de confiance du serveur de synchronisation, la cryptographie et ce que la récupération permet ou non.
+Si vous laissez des agents IA intervenir sur vos serveurs, lisez [Sécurité bssh AI](/fr/ai/security/) : où chaque limite s'applique, isolation Landlock V6, injection de prompt et masquage. Si vous utilisez bssh Teams, lisez [Sécurité bssh Teams](/fr/teams/security/) : modèle de confiance du serveur de synchronisation, cryptographie, durcissement réseau et règles de récupération.
 
 <CardGrid>
-	<LinkCard title="Sécurité de bssh AI" description="Ce qu'un agent peut faire ou non, et où chaque limite est appliquée." href="/fr/ai/security/" />
-	<LinkCard title="Sécurité de bssh Teams" description="Ce que le serveur de synchronisation voit et comment fonctionne la clé d'équipe." href="/fr/teams/security/" />
-	<LinkCard title="Référence de configuration" description="Tous les réglages, fichiers et variables d'environnement." href="/fr/reference/configuration/" />
+	<LinkCard title="Sécurité bssh AI" description="Ce qu'un agent peut ou non faire, jails Landlock V6 et certificats." href="/fr/ai/security/" />
+	<LinkCard title="Sécurité bssh Teams" description="Ce que voit le serveur, durcissement réseau et rotation de clé d'équipe." href="/fr/teams/security/" />
+	<LinkCard title="Référence de configuration" description="Chaque réglage, schéma SQLite v14 et variable d'environnement." href="/fr/reference/configuration/" />
 </CardGrid>

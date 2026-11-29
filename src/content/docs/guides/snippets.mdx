@@ -1,0 +1,140 @@
+---
+title: Snippets and runbooks
+description: Save parameterized shell commands and multi-step runbooks, classify risk, and run them safely across hosts from the CLI or desktop Console.
+---
+
+import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Snippets store reusable commands and multi-step runbooks in your active environment database. Each snippet can declare typed parameters with defaults, carry tags and a risk level, and run on a single server or across a tagged fleet from the CLI or the desktop **Snippets** drawer.
+
+## Create a snippet
+
+Run `bssh snippet add` with a unique name and template body:
+
+```sh
+bssh snippet add disk-usage "df -h" --description "Check disk space" --tag ops
+```
+
+### Parameterized templates
+
+Use `{{param_name}}` placeholders inside the command body. By default, every substituted parameter value is automatically POSIX single-quoted to prevent shell injection.
+
+Declare parameter defaults or opt out of quoting with `-p` (`--param`) in the form `name[:default][:raw]`:
+
+```sh
+# Parameter with a default value (lines defaults to 100)
+bssh snippet add tail-logs \
+  "journalctl -u {{service}} -n {{lines}}" \
+  --param lines:100 \
+  --tag logs,systemd
+
+# Mark a parameter :raw only when the value must expand as unquoted shell syntax
+bssh snippet add grep-logs \
+  "grep {{flags}} {{pattern}} /var/log/syslog" \
+  --param flags:-i:raw \
+  --tag logs
+```
+
+:::caution
+Only append `:raw` when you intentionally pass shell flags, globs, or expressions. Standard placeholders without `:raw` are POSIX single-quoted automatically.
+:::
+
+### Risk levels
+
+Every snippet carries a risk classification via `--risk`:
+
+| Risk | Default | Execution safety behavior |
+| --- | --- | --- |
+| `readonly` | Yes | Previews the rendered command and runs immediately. |
+| `mutating` | No | Runs directly on a single host; requires confirmation when targeting multiple hosts (`-t` or `--all`) unless `--yes` is passed. |
+| `destructive` | No | Always requires confirmation before execution—even on a single host—unless `--yes` is passed. |
+
+```sh
+bssh snippet add restart-svc \
+  "systemctl restart {{service}}" \
+  --risk mutating \
+  --tag systemd \
+  --description "Restart a systemd service"
+```
+
+## Manage saved snippets
+
+Inspect, filter, edit, or delete saved snippets:
+
+```sh
+# List all saved snippets
+bssh snippet list
+
+# Filter by tag or substring query, or output JSON
+bssh snippet list -t systemd
+bssh snippet list -q journalctl --json
+
+# Show full parameters, risk, tags, and body
+bssh snippet show tail-logs
+
+# Update an existing snippet
+bssh snippet edit tail-logs --description "Tail systemd unit logs" --param lines:200
+
+# Remove a snippet (alias: rm)
+bssh snippet remove tail-logs
+```
+
+## Run snippets
+
+Run `bssh snippet run` against a single host, a tag group (`-t`), or every saved connection (`--all`), passing parameter values with `-p key=value`:
+
+```sh
+# Run on one host
+bssh snippet run tail-logs web-prod -p service=nginx -p lines=50
+
+# Preview the exact expanded command and target hosts without executing
+bssh snippet run restart-svc -t prod -p service=nginx --dry-run
+
+# Execute across a tag fleet, skipping confirmation
+bssh snippet run restart-svc -t prod -p service=nginx --yes
+```
+
+`bssh snippet run` always previews the exact rendered command before executing. You can also bound execution with `--timeout <SECS>` (exits with code `124` on timeout) and `--max-output <BYTES>` per host.
+
+## Export and import snippets
+
+Share runbooks with teammates or keep them in version control as portable JSON:
+
+```sh
+# Export all snippets (or filter with -t) to a file
+bssh snippet export -o runbooks.json
+bssh snippet export -t ops -o ops-runbooks.json
+
+# Import snippets from a JSON file
+bssh snippet import runbooks.json
+
+# Overwrite existing snippets with matching names
+bssh snippet import runbooks.json --overwrite
+```
+
+## Desktop Console and AI access
+
+<Tabs syncKey="surface">
+<TabItem label="Desktop app">
+
+Open the **Snippets** drawer inside **Console** to browse saved snippets by tag or search query. Clicking a snippet opens the run modal where you fill in parameter values, preview the expanded command, and choose either to:
+
+- **Insert into active terminal**: Sends the rendered command into the focused terminal pane.
+- **Run on hosts**: Executes the rendered command across a selected host or tag fleet and displays per-host output.
+
+When your remote shell emits OSC 133 command blocks, you can also right-click inside a terminal and choose **Save last command as snippet** to capture a command directly into your snippet library.
+
+</TabItem>
+<TabItem label="AI agents">
+
+Saved snippets are also discoverable by connected AI coding agents through the `list_snippets` MCP tool so agents can inspect and reuse your team's approved runbooks under your AI policies. See [Tools and terminal handoff](/ai/tools-and-handoff/).
+
+</TabItem>
+</Tabs>
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Remote commands and transfers" description="Run ad-hoc commands and upload or download files in parallel." href="/guides/remote-commands/" />
+	<LinkCard title="Terminals and operator ergonomics" description="Use OSC 133 command blocks to save commands as snippets." href="/desktop/terminals/" />
+</CardGrid>

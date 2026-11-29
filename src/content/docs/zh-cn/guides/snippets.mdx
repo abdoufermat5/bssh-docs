@@ -1,0 +1,140 @@
+---
+title: 命令片段与运维手册
+description: 保存参数化 shell 命令与多步骤运维手册，划分风险等级，并通过命令行或桌面 Console 安全执行。
+---
+
+import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+命令片段将可复用的命令与多步骤运维手册保存在当前环境的本地数据库中。每个片段都可声明带默认值的参数、附带标签与风险等级，并通过命令行或桌面端的 **Snippets** 抽屉在单台服务器或整个标签主机群上执行。
+
+## 创建命令片段
+
+运行 `bssh snippet add`，传入唯一名称和模板内容：
+
+```sh
+bssh snippet add disk-usage "df -h" --description "检查磁盘空间" --tag ops
+```
+
+### 参数化模板
+
+在命令正文中使用 `{{param_name}}` 占位符。默认情况下，所有替换进去的参数值都会自动进行 POSIX 单引号转义，以防 shell 注入。
+
+使用 `-p`（`--param`）按 `name[:default][:raw]` 格式声明默认值或关闭引号转义：
+
+```sh
+# 带默认值的参数（lines 默认值为 100）
+bssh snippet add tail-logs \
+  "journalctl -u {{service}} -n {{lines}}" \
+  --param lines:100 \
+  --tag logs,systemd
+
+# 仅当参数值必须作为原始 shell 语法展开时才标记 :raw
+bssh snippet add grep-logs \
+  "grep {{flags}} {{pattern}} /var/log/syslog" \
+  --param flags:-i:raw \
+  --tag logs
+```
+
+:::caution
+仅当你确实需要传递 shell 标志、通配符或表达式时才追加 `:raw`。未标记 `:raw` 的占位符都会自动使用 POSIX 单引号转义。
+:::
+
+### 风险等级
+
+每个命令片段通过 `--risk` 标注风险等级：
+
+| 风险等级 | 默认 | 执行安全行为 |
+| --- | --- | --- |
+| `readonly` | 是 | 预览渲染后的命令并立即执行。 |
+| `mutating` | 否 | 单台主机直接执行；面向多台主机（`-t` 或 `--all`）时需要确认，除非传入 `--yes`。 |
+| `destructive` | 否 | 无论目标主机数量多少（包括单台主机），执行前一律需要确认，除非传入 `--yes`。 |
+
+```sh
+bssh snippet add restart-svc \
+  "systemctl restart {{service}}" \
+  --risk mutating \
+  --tag systemd \
+  --description "重启 systemd 服务"
+```
+
+## 管理已保存的片段
+
+查看、筛选、编辑或删除已保存的片段：
+
+```sh
+# 列出全部已保存的片段
+bssh snippet list
+
+# 按标签或关键字筛选，或输出为 JSON
+bssh snippet list -t systemd
+bssh snippet list -q journalctl --json
+
+# 查看完整参数、风险等级、标签与模板内容
+bssh snippet show tail-logs
+
+# 更新已有片段
+bssh snippet edit tail-logs --description "查看 systemd 服务日志" --param lines:200
+
+# 删除片段（别名：rm）
+bssh snippet remove tail-logs
+```
+
+## 运行命令片段
+
+运行 `bssh snippet run` 针对单台主机、标签组（`-t`）或全部已保存连接（`--all`）执行，并通过 `-p key=value` 传入参数值：
+
+```sh
+# 在单台主机上执行
+bssh snippet run tail-logs web-prod -p service=nginx -p lines=50
+
+# 仅预览展开后的完整命令与目标主机，不实际执行
+bssh snippet run restart-svc -t prod -p service=nginx --dry-run
+
+# 在标签主机群上执行并跳过确认提示
+bssh snippet run restart-svc -t prod -p service=nginx --yes
+```
+
+`bssh snippet run` 在执行前始终会展示展开后的确切命令。你还可以配合 `--timeout <SECS>`（超时退出码为 `124`）和 `--max-output <BYTES>` 限制每台主机的执行时长与输出大小。
+
+## 导出与导入片段
+
+将运维手册导出为可移植 JSON 文件，方便团队共享或纳入版本控制：
+
+```sh
+# 导出全部片段（或用 -t 按标签筛选）到文件
+bssh snippet export -o runbooks.json
+bssh snippet export -t ops -o ops-runbooks.json
+
+# 从 JSON 文件导入片段
+bssh snippet import runbooks.json
+
+# 覆盖同名的已有片段
+bssh snippet import runbooks.json --overwrite
+```
+
+## 桌面 Console 与 AI 代理访问
+
+<Tabs syncKey="surface">
+<TabItem label="桌面应用">
+
+在 **Console** 中打开 **Snippets** 抽屉，可按标签或关键字检索片段。点击片段后会打开运行弹窗，填入参数并预览展开后的命令，然后选择：
+
+- **插入当前终端**：将渲染后的命令直接输入到当前聚焦的终端窗格中。
+- **在主机上执行**：针对所选主机或标签组批量执行命令，并按主机展示输出结果。
+
+当远程 shell 支持 OSC 133 命令块标记时，也可以在终端内右键选择 **Save last command as snippet**，直接将刚执行的命令存入片段库。
+
+</TabItem>
+<TabItem label="AI 代理">
+
+已保存的片段也可通过 MCP 工具 `list_snippets` 供已连接的 AI 编程代理发现，使代理在你的 AI 策略护栏下复用团队认可的运维手册。详见 [工具与终端接管](/zh-cn/ai/tools-and-handoff/)。
+
+</TabItem>
+</Tabs>
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="远程命令与文件传输" description="并行执行临时命令并上传或下载文件。" href="/zh-cn/guides/remote-commands/" />
+	<LinkCard title="终端与运维体验" description="利用 OSC 133 命令块将终端命令保存为片段。" href="/zh-cn/desktop/terminals/" />
+</CardGrid>

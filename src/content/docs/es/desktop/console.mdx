@@ -1,0 +1,166 @@
+---
+title: Consola y espacios de trabajo
+description: Usa la Console unificada de la aplicación de escritorio, organiza pestañas en grupos y divisiones, guarda espacios de trabajo y maneja la app desde el teclado.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+
+La aplicación de escritorio de Bayesian SSH (`bayesian-ssh-desktop`) comparte la misma base de datos SQLite, entornos, túneles, fragmentos y políticas de IA que la CLI `bssh`. Su espacio principal es la **Console** unificada, que reúne tu inventario de hosts, terminales SSH activos, túneles y fragmentos en una sola ventana.
+
+## Iniciar la aplicación de escritorio
+
+Abre Bayesian SSH desde el lanzador de aplicaciones o ejecútala desde un terminal:
+
+```sh
+bssh desktop
+```
+
+El comando inicia `bayesian-ssh-desktop` desvinculado de tu shell. Para abrir directamente un entorno concreto, pasa `--env`:
+
+```sh
+bssh desktop --env staging
+```
+
+También puedes ejecutar directamente el binario `bayesian-ssh-desktop`.
+
+<DemoVideo
+	src="/demo/console-overview.mp4"
+	poster="/demo/console-overview.jpg"
+	frame="desktop"
+	title="bayesian-ssh-desktop — Console"
+	label="Demostración: navegación por la Console unificada, apertura de terminales, paneles divididos, grupos de pestañas y cajones Tunnels y Snippets."
+	caption="La Console unificada: hosts, terminales en vivo, paneles divididos, grupos de pestañas y cajones en un solo espacio orientado al teclado."
+/>
+
+## Console unificada y barra lateral
+
+La barra lateral organiza cada vista en tres secciones con atajos numéricos de una tecla (<kbd>1</kbd>–<kbd>7</kbd>, activos fuera de campos de texto y terminales):
+
+| Sección | Vista | Atajo | Uso |
+| --- | --- | --- | --- |
+| **Operate** | **Console** | <kbd>1</kbd> | Lista de hosts, terminales activos, divisiones, grupos de pestañas, espacios de trabajo y cajones. |
+| **Operate** | **Files** | <kbd>2</kbd> | Gestor de archivos SFTP (se puede ocultar en **Settings** → **Terminal & files**). |
+| **Operate** | **AI agents** | <kbd>3</kbd> | Actividad de IA en directo, aprobaciones pendientes, políticas y **AI reports**. |
+| **Secure** | **Keys** | <kbd>4</kbd> | Claves SSH locales, estado del agente y certificados de usuario OpenSSH. |
+| **Secure** | **Security check** | <kbd>5</kbd> | Auditoría local de seguridad (`bssh audit`). |
+| **Secure** | **Teams** | <kbd>6</kbd> | Bóvedas de equipo cifradas de extremo a extremo, miembros y registros de auditoría. |
+| **Review** | **History** | <kbd>7</kbd> | Sesiones pasadas, códigos de salida y reproducción de grabaciones asciicast. |
+
+El pie de la barra lateral muestra los controles de estado de **SSH agent**, **Kerberos** (visible cuando alguna conexión del perfil activo usa Kerberos), sesiones en segundo plano **Background** (cuando existen) y **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd> / <kbd>⌘</kbd><kbd>,</kbd>).
+
+### Hosts y sesiones activas
+
+**Console** combina la lista de hosts y las sesiones de terminal en una misma vista:
+
+- Cuando no hay sesiones abiertas, **Console** muestra la lista **Hosts** por defecto.
+- En cuanto abres una sesión, la lista **Hosts** queda fijada como pestaña de inicio a la izquierda de la barra de pestañas para volver a ella en cualquier momento.
+- Cada fila de host muestra un indicador luminoso de sesiones activas, etiquetas de ruta para hosts de salto y transportes cloud (AWS SSM, GCP IAP, Cloudflare Access, Azure Bastion), etiquetas y un menú contextual con clic derecho.
+
+![La Console de escritorio mostrando la lista de hosts, indicadores de sesión activa, etiquetas de ruta y barra lateral](../../../../assets/screenshots/app-console-hosts.png)
+
+### Why this rank?
+
+Bayesian SSH clasifica los hosts en la lista **Hosts** y en la paleta de comandos según tu historial de sesiones y contexto local. Haz clic en el indicador de clasificación de cualquier fila para abrir el panel **Why this rank?** y consultar el desglose exacto de la puntuación (frecuencia, recencia, tasa de éxito, repositorio, rama, hora del día, día de la semana, red y conexión anterior). La paleta de comandos también muestra el motivo principal como subtítulo bajo los hosts sugeridos.
+
+Consulta [Búsqueda y clasificación](/es/guides/search-and-ranking/) para entender cómo funciona el modelo de puntuación.
+
+## Grupos de pestañas
+
+Los grupos de pestañas mantienen sesiones relacionadas juntas en la barra de pestañas bajo un nombre y un color compartidos.
+
+- Haz clic derecho en cualquier pestaña de terminal (o pulsa <kbd>Shift</kbd>+<kbd>F10</kbd> con la pestaña enfocada) y elige **Add to new group**.
+- Asigna un nombre al grupo y elige uno de los siete colores de la paleta (`blue`, `green`, `yellow`, `red`, `magenta`, `cyan`, `grey`).
+- Haz clic en la cabecera del grupo para plegarlo o desplegarlo en un chip compacto, o haz clic derecho sobre ella para renombrarlo, elegir **Collapse group**, **Ungroup** o **Close N sessions**.
+- Los grupos recuerdan sus hosts tras reiniciar. Las nuevas sesiones hacia un host recordado se unen automáticamente a su grupo, y el lanzador de hosts incluye una entrada **Open `<group>`** para reabrir todo el grupo a la vez.
+
+## Pantalla dividida
+
+Compara registros, edita configuraciones y supervisa métricas en paralelo sin salir de la barra de pestañas.
+
+- Haz clic derecho en la pestaña activa y elige **Split right…** o **Split down…** para lanzar otro host a la derecha o debajo.
+- Haz clic derecho en una pestaña inactiva y elige **Show right of current tab** o **Show below current tab** para añadir una sesión existente a la división activa.
+- Las divisiones se pueden anidar libremente. Arrastra el divisor con el ratón o enfócalo con el teclado para redimensionarlo con las flechas.
+- Haz clic derecho en la pestaña de cualquier panel dividido y elige **Remove from split** para sacarlo como pestaña independiente sin cerrar la sesión.
+
+![Paneles de terminal divididos organizados con grupos de pestañas de colores en la Console](../../../../assets/screenshots/app-console-splits.png)
+
+## Arrastrar y soltar pestañas
+
+Puedes organizar pestañas directamente con el puntero:
+
+- Arrastra una pestaña hacia la izquierda o la derecha en la barra para reordenarla.
+- Arrastra una pestaña dentro o fuera de un grupo para cambiar su pertenencia.
+- Arrastra una pestaña sobre el área de terminal para dividirla contra un borde (**Split left**, **Split right**, **Split top**, **Split bottom**) o suéltala en el centro para **Open in new window**.
+- Pulsa <kbd>Esc</kbd> en cualquier momento durante el arrastre para cancelar sin cambiar el diseño.
+
+## Espacios de trabajo guardados
+
+Un espacio de trabajo guarda tus pestañas abiertas, grupos de pestañas y diseños divididos para restaurar un entorno de guardia o despliegue con un clic. Los espacios de trabajo pertenecen al entorno activo.
+
+- En **Console**, abre el lanzador de hosts para guardar el diseño actual con nombre, restaurar un espacio guardado o eliminarlo.
+- Desde la línea de comandos, inspecciona o elimina espacios guardados con `bssh workspace`:
+
+```sh
+# Listar los espacios de trabajo guardados en el entorno activo
+bssh workspace list
+
+# Mostrar los resúmenes en JSON
+bssh workspace list --json
+
+# Eliminar un espacio de trabajo guardado por nombre o ID
+bssh workspace remove oncall
+```
+
+## Cajones de Tunnels y Snippets
+
+Dos cajones deslizables integrados en **Console** permiten gestionar reenvíos de puertos y procedimientos sin salir de tus terminales:
+
+- **Cajón Tunnels**: consulta, inicia, detiene y añade túneles SSH guardados (`-L`, `-R`, `-D`) en el entorno activo. Los cambios permanecen sincronizados con `bssh tunnel`. Consulta [Túneles](/es/guides/tunnels/).
+- **Cajón Snippets**: busca comandos parametrizados por etiqueta o texto, rellena los parámetros e inserta el comando en el terminal activo o ejecútalo en varios hosts. Consulta [Fragmentos y runbooks](/es/guides/snippets/).
+
+![La Console con los cajones Tunnels y Snippets abiertos junto a una sesión de terminal](../../../../assets/screenshots/app-console-drawers.png)
+
+## Paleta de comandos y atajos de teclado
+
+Abre la paleta de comandos desde cualquier parte con <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd><kbd>K</kbd> en macOS). Dentro de un terminal en Linux o Windows, pulsa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> para que las combinaciones simples con <kbd>Ctrl</kbd> sigan llegando al shell remoto.
+
+![La paleta de comandos buscando hosts, vistas, informes de IA y acciones](../../../../assets/screenshots/app-palette.png)
+
+Usa la paleta de comandos para conectarte a hosts, saltar a cualquier vista (incluida **AI reports**), abrir secciones de ajustes, explorar archivos remotos o lanzar acciones por lotes. Pulsa <kbd>?</kbd>, <kbd>F1</kbd> o <kbd>Ctrl</kbd>+<kbd>/</kbd> (<kbd>⌘</kbd><kbd>/</kbd> en macOS) en cualquier momento para ver la hoja de atajos.
+
+### Atajos de teclado
+
+| Acción | Linux / Windows | macOS | Contexto |
+| --- | --- | --- | --- |
+| Paleta de comandos | <kbd>Ctrl</kbd>+<kbd>K</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | En cualquier lugar |
+| Paleta de comandos (en terminal) | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | Terminal |
+| Settings | <kbd>Ctrl</kbd>+<kbd>,</kbd> | <kbd>⌘</kbd><kbd>,</kbd> | En cualquier lugar |
+| Atajos de teclado | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>Ctrl</kbd>+<kbd>/</kbd> | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>⌘</kbd><kbd>/</kbd> | En cualquier lugar |
+| Enfocar filtro | <kbd>/</kbd> | <kbd>/</kbd> | Global |
+| Cambiar de vista (<kbd>1</kbd>–<kbd>7</kbd>) | <kbd>1</kbd>–<kbd>7</kbd> | <kbd>1</kbd>–<kbd>7</kbd> | Global |
+| Nuevo host | <kbd>N</kbd> o <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>N</kbd> o <kbd>⌘</kbd><kbd>N</kbd> | Global |
+| Mover selección | <kbd>↑</kbd> / <kbd>↓</kbd> o <kbd>J</kbd> / <kbd>K</kbd> | <kbd>↑</kbd> / <kbd>↓</kbd> o <kbd>J</kbd> / <kbd>K</kbd> | Hosts |
+| Conectar | <kbd>Enter</kbd> | <kbd>Enter</kbd> | Hosts |
+| Conectar en una pestaña nueva | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>Shift</kbd>+<kbd>Enter</kbd> | Hosts |
+| Explorar archivos | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | <kbd>⌘</kbd><kbd>Enter</kbd> | Hosts |
+| Copiar comando ssh | <kbd>C</kbd> | <kbd>C</kbd> | Hosts |
+| Editar | <kbd>E</kbd> | <kbd>E</kbd> | Hosts |
+| **Share with a team…** | <kbd>S</kbd> | <kbd>S</kbd> | Hosts |
+| Eliminar | <kbd>Delete</kbd> | <kbd>Delete</kbd> | Hosts |
+| Pestaña siguiente | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | Terminal |
+| Pestaña anterior | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | Terminal |
+| Cerrar pestaña | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | <kbd>⌘</kbd><kbd>W</kbd> | Terminal |
+| Reabrir pestaña cerrada | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | <kbd>⌘</kbd><kbd>T</kbd> | Terminal |
+| Copiar | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | <kbd>⌘</kbd><kbd>C</kbd> | Terminal |
+| Pegar | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | <kbd>⌘</kbd><kbd>V</kbd> | Terminal |
+| Buscar | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>⌘</kbd><kbd>F</kbd> | Terminal |
+| Aumentar / reducir / restablecer texto | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | <kbd>⌘</kbd><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Terminal |
+| Cancelar conexión en curso | <kbd>Esc</kbd> | <kbd>Esc</kbd> | Terminal |
+
+## Siguientes pasos
+
+<CardGrid>
+	<LinkCard title="Terminales y ergonomía operativa" description="Difusión de entrada, integración de shell, disparadores y protección al pegar." href="/es/desktop/terminals/" />
+	<LinkCard title="Archivos, claves y revisión de seguridad" description="Gestor SFTP, certificados SSH, auditoría y reproducción de sesiones." href="/es/desktop/files-and-keys/" />
+</CardGrid>

@@ -5,7 +5,7 @@ description: Consultez les connexions SSH passées, affichez les statistiques d'
 
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Bayesian SSH consigne chaque connexion dans sa base de données locale, en enregistrant les horodatages de début, la durée et le code de sortie. Vous pouvez inspecter les sessions passées, analyser vos habitudes d'utilisation et gérer les connexions en cours d'exécution depuis la ligne de commande ou l'application de bureau.
+Bayesian SSH consigne chaque connexion dans sa base de données locale, en enregistrant les horodatages de début, la durée et le code de sortie. Depuis la version 10 du schéma, chaque session enregistre également la cible résolue (`user@host:port`) lors de la connexion ; l'historique conserve ainsi la session même si l'hôte est supprimé ultérieurement ou retiré par une synchronisation d'inventaire. Vous pouvez inspecter les sessions passées, analyser vos habitudes d'utilisation et gérer les connexions en cours d'exécution depuis la ligne de commande ou l'application de bureau.
 
 ## Consulter l'historique des sessions
 
@@ -18,28 +18,23 @@ bssh history
 La sortie affiche un en-tête récapitulatif suivi des sessions récentes, de la plus récente à la plus ancienne :
 
 ```text
-📋 Session History
-
-────────────────────────────────────────────────────────────────────────────────────────
-📊 Summary: 4 sessions | ✅ 3 successful (75.0%) | ❌ 1 failed | ⏱️  Avg duration: 12m 45s
-────────────────────────────────────────────────────────────────────────────────────────
-
-SESSION    CONNECTION           STARTED              DURATION     STATUS          EXIT CODE
-────────────────────────────────────────────────────────────────────────────────────────
-3f2a91c0 ● web-prod             2026-10-23 09:14:22  18m 10s      Success         0
-8c4e12a9   db-primary           2026-10-23 08:30:05  42m 02s      Success         0
-1b7d55f0   bastion-ext          2026-10-23 07:15:40  2m 11s       Error           255
-f4a10e82 ● staging-api          2026-10-22 17:05:12  5m 28s       Success         0
+Session History  4 sessions · 3 ok (75.0%) · 1 failed · avg 12m 45s
+SESSION     CONNECTION   STARTED              DURATION  STATUS      EXIT
+──────────────────────────────────────────────────────────────────────────
+3f2a91c0 ●  web-prod     2026-10-23 09:14:22   18m 10s  ✓ ok           0
+8c4e12a9    db-primary   2026-10-23 08:30:05   42m 02s  ✓ ok           0
+1b7d55f0    bastion-ext  2026-10-23 07:15:40    2m 11s  ✗ exit 255   255
+f4a10e82 ●  staging-api  2026-10-22 17:05:12    5m 28s  ✓ ok           0
 ```
 
 Chaque ligne comprend :
 
 - **SESSION** : un préfixe de 8 caractères de l'UUID de la session. Un marqueur `●` à côté de l'identifiant indique qu'un enregistrement de session est disponible.
-- **CONNECTION** : le nom de la connexion enregistrée.
+- **CONNECTION** : le nom de la connexion enregistrée, ou la cible `user@host:port` enregistrée si l'hôte a été supprimé ou retiré par une synchronisation d'inventaire.
 - **STARTED** : l'horodatage d'ouverture de la connexion.
 - **DURATION** : la durée totale écoulée, ou `ongoing` pour les sessions actives.
-- **STATUS** : l'état de la session (`Success`, `Error`, `Terminated` ou `Active`).
-- **EXIT CODE** : le code de sortie SSH distant, ou `-` en cas d'arrêt anormal.
+- **STATUS** : l'état de la session (`ok`, `exit <code>`, `error` ou `active`).
+- **EXIT** : le code de sortie SSH distant, ou `-` en cas d'arrêt anormal.
 
 Lorsque vous exécutez `bssh history`, `bssh` détecte automatiquement les sessions dont les processus locaux ne fonctionnent plus et met à jour leur état dans la base de données.
 
@@ -82,15 +77,13 @@ bssh close
 ```
 
 ```text
-📋 Active Sessions
+Active Sessions  2
+CONNECTION  PID    STARTED              DURATION  STATUS
+──────────────────────────────────────────────────────────
+web-prod    41208  2026-10-23 09:14:22   18m 10s  ● active
+db-primary  41355  2026-10-23 08:30:05   42m 02s  ● active
 
-CONNECTION           PID        STARTED              DURATION
-──────────────────────────────────────────────────────────────────────
-web-prod             41208      2026-10-23 09:14:22  18m 10s 🟢
-db-primary           41355      2026-10-23 08:30:05  42m 02s 🟢
-
-💡 Use 'bssh close <connection>' to close a session
-   Use 'bssh close --cleanup' to remove stale sessions
+Use 'bssh close <connection>' to close a session, or 'bssh close --cleanup' for stale ones.
 ```
 
 ### Fermer une session
@@ -105,7 +98,7 @@ bssh close web-prod
 
 ```text
 Close session for 'web-prod' (PID 41208)? [y/N] y
-✅ Sent SIGTERM to session 'web-prod' (PID 41208)
+✓ Sent SIGTERM to session 'web-prod' (PID 41208)
 ```
 
 Pour ignorer l'invite interactive, ajoutez `-f` ou `--force` :
@@ -137,9 +130,9 @@ bssh close --cleanup
 ```
 
 ```text
-🧹 Cleaned stale session: web-prod (PID 41208)
+✓ Cleaned stale session: web-prod (PID 41208)
 
-✅ Cleaned 1 stale session(s)
+✓ Cleaned 1 stale session(s).
 ```
 
 Si vous avez configuré une durée de rétention des enregistrements, `bssh close --cleanup` supprime également les enregistrements `.cast` expirés ainsi que leurs entrées dans l'index de recherche.
@@ -153,23 +146,26 @@ bssh stats
 ```
 
 ```text
-📊 Bayesian SSH Statistics
+Bayesian SSH Statistics
+  Total connections  28
+  Most used          web-prod (last: 2026-10-23 09:14:22)
 
-Total Connections: 28
-Most Used: web-prod (last: 2026-10-23 09:14:22)
+Recently Used
+#  CONNECTION    LAST USED
+───────────────────────────────
+1  web-prod      10-23 09:14
+2  db-primary    10-23 08:30
+3  bastion-ext   10-23 07:15
+4  staging-api   10-22 17:05
+5  monitoring    10-22 14:10
 
-Recently Used:
-  1. web-prod - 10-23 09:14
-  2. db-primary - 10-23 08:30
-  3. bastion-ext - 10-23 07:15
-  4. staging-api - 10-22 17:05
-  5. monitoring - 10-22 14:10
-
-Connections by Tag:
-  prod: 12 connection(s)
-  aws: 8 connection(s)
-  database: 5 connection(s)
-  staging: 3 connection(s)
+Connections by Tag
+TAG       CONNECTIONS
+─────────────────────
+prod               12
+aws                 8
+database            5
+staging             3
 ```
 
 En plus de renseigner sur l'utilisation, l'historique des sessions alimente le moteur de classement : chaque session terminée met à jour les probabilités bayésiennes qui déterminent quel hôte apparaît en premier lorsque vous lancez `bssh connect`. Consultez [Recherche et classement](/fr/guides/search-and-ranking/) pour plus de détails.
@@ -180,9 +176,9 @@ L'application de bureau intègre le suivi des sessions dans son interface :
 
 ![La vue History de l'application de bureau montrant les sessions passées, les états et les filtres](../../../../assets/screenshots/app-history.png)
 
-- **Vue History** : cliquez sur l'onglet **History** dans la barre latérale pour examiner les sessions passées. Vous pouvez filtrer par nom de connexion ou par état, vérifier les horodatages d'exécution et cliquer sur une session enregistrée pour lancer le lecteur de terminal intégré.
-- **Terminaux actifs** : les onglets de terminal en cours d'exécution s'affichent dans la barre d'onglets supérieure. Fermer un onglet arrête le processus SSH correspondant.
-- **Sessions détachées** : si l'application de bureau détecte des sessions s'exécutant en arrière-plan, accédez-y depuis la palette de commandes (<kbd>Ctrl</kbd>+<kbd>K</kbd>) en cherchant **Detached sessions**.
+- **Vue History** : cliquez sur **History** (<kbd>7</kbd>) dans la barre latérale pour examiner les sessions passées. Vous pouvez filtrer par nom d'hôte, source d'inventaire ou code de sortie, consulter les cibles `user@host:port` enregistrées même après suppression de l'hôte, et cliquer sur une session enregistrée pour lancer le lecteur de relecture intégré. Consultez [Fichiers, clés et contrôle de sécurité](/fr/desktop/files-and-keys/).
+- **Terminaux actifs** : les onglets de terminal en cours d'exécution s'affichent dans la barre d'onglets supérieure de **Console** (<kbd>1</kbd>). Fermer un onglet arrête le processus SSH correspondant. Consultez [Console et espaces de travail](/fr/desktop/console/).
+- **Sessions détachées** : si l'application de bureau détecte des sessions s'exécutant en arrière-plan, accédez-y depuis le pied de barre latérale (**Background**) ou la palette de commandes (<kbd>Ctrl</kbd>+<kbd>K</kbd>) en cherchant **Detached sessions**.
 
 ## Pour continuer
 

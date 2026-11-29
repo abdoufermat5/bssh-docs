@@ -1,39 +1,38 @@
 ---
 title: 安装
-description: 使用单行安装脚本、预编译 Linux 软件包、Snap 或从源码编译安装 Bayesian SSH。
+description: 通过一键脚本、软件源、Linux 安装包、Snap 或源码安装 Bayesian SSH，并启用动态 shell 补全。
 ---
 
 import { CardGrid, Code, LinkCard, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
 import { latestVersion } from '../../../../lib/github.mjs';
+import InstallBar from '../../../../components/InstallBar.astro';
 
-Bayesian SSH 提供了适用于 `x86_64` (amd64) 与 `aarch64` (arm64) 的预编译 Linux 软件包及二进制文件、自动化安装脚本、Snap 软件包以及源码编译支持。
+Bayesian SSH 提供面向 `x86_64`（amd64）与 `aarch64`（arm64）的预编译 Linux 软件包和二进制文件、一键安装脚本、签名 APT/RPM 软件源、Snap 软件包以及源码编译方式。
 
-## 单行安装脚本
+## 一键安装脚本
 
-安装脚本会自动检测系统架构并下载对应的最新预编译发布版本，校验校验和后将 `bayesian-ssh` 及 `bssh` 别名安装至 `/usr/local/bin`。
+安装脚本会下载与你当前架构匹配的最新预编译版本，校验文件哈希（在已安装 `cosign` 时还会校验 Sigstore 签名），并将 `bayesian-ssh` 与 `bssh` 别名安装到 `/usr/local/bin`。
 
-```sh
-curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
-```
+<InstallBar />
 
-默认情况下，该脚本会同时安装命令行工具与桌面应用，并配置应用程序菜单入口与桌面图标。
+默认情况下，安装脚本会同时安装 CLI 和桌面端 Operator Console，并创建应用菜单入口与桌面图标。
 
 ### 安装脚本选项
 
-可以通过 `bash -s -- <选项>` 为安装脚本传递参数：
+通过 `bash -s -- <选项>` 向脚本传递参数：
 
-- **仅安装命令行工具**（适用于服务器与无图形界面环境）：
+- **仅安装 CLI**（适用于服务器与无桌面环境）：
   ```sh
   curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash -s -- --no-gui
   ```
-- **交互式安装模式**（提示选择预编译版本或源码编译，并可选择是否包含桌面应用）：
+- **交互模式**（在预编译包与源码构建、是否安装桌面应用之间进行选择）：
   ```sh
   curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash -s -- --interactive
   ```
 
-### 桌面应用运行时依赖
+### 桌面端运行时依赖
 
-桌面应用依赖 WebKitGTK 4.1。如果是在精简版桌面环境中运行图形界面，请安装所需的运行时依赖库：
+桌面端 Operator Console 需要 WebKitGTK 4.1。如果你使用的是精简版 Linux 桌面系统，请先安装对应的运行时库：
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -50,12 +49,12 @@ curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
 
 ## 软件源
 
-添加一次经过签名的 Bayesian SSH 软件源，之后即可用系统的包管理器安装和更新。软件源提供最新版本。
+一次性添加签名的 Bayesian SSH 软件源，之后直接通过系统包管理器安装与更新。
 
-| 软件包 | 内容 | 架构 |
+| 软件包 | 包含内容 | 架构 |
 | --- | --- | --- |
-| `bayesian-ssh` | 命令行工具与桌面应用 | `x86_64` |
-| `bayesian-ssh-cli` | 仅命令行工具，适用于服务器和无图形界面的机器 | `x86_64`, `aarch64` |
+| `bayesian-ssh` | CLI 与桌面端 Operator Console | `x86_64` |
+| `bayesian-ssh-cli` | 仅 CLI，适合服务器与无图形界面主机 | `x86_64`、`aarch64` |
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -82,11 +81,11 @@ curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
 	</TabItem>
 </Tabs>
 
-之后通过 `sudo apt upgrade`、`sudo dnf upgrade` 或 `sudo zypper update` 获取更新。两个软件包可以互相替换，切换时直接安装另一个即可。
+后续通过 `sudo apt upgrade`、`sudo dnf upgrade` 或 `sudo zypper update` 即可升级。两个软件包彼此互斥，直接安装另一个包即可平滑切换。
 
-## Linux 软件包
+## Linux 安装包
 
-每个 [GitHub Releases 发布版本](https://github.com/abdoufermat5/bayesian-ssh/releases) 都会提供集成了命令行工具与桌面应用的统一 `.deb` 与 `.rpm` 软件包，支持 `x86_64` 架构（仅含命令行工具的 `bayesian-ssh-cli` 也提供 `aarch64` 版本）。
+每个 [GitHub 发布版本](https://github.com/abdoufermat5/bayesian-ssh/releases)都会提供包含 CLI 和桌面应用的 `x86_64` 统一 `.deb` / `.rpm` 安装包（仅包含 CLI 的 `bayesian-ssh-cli` 也同时提供 `aarch64` 构建）。
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -99,7 +98,7 @@ curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
 
 ## Snap 软件包
 
-通过 Snap Store 安装 `bayesian-ssh`：
+从 Snap Store 安装 `bayesian-ssh`：
 
 ```sh
 sudo snap install bayesian-ssh
@@ -107,50 +106,50 @@ sudo snap install bayesian-ssh
 
 ### 安装后配置
 
-由于 Snap 运行在严格限制（strict confinement）模式下，安装后需手动授予读取 SSH 配置与私钥的权限：
+由于 Snap 运行在严格沙箱限制下，需要授予其读取 SSH 配置与私钥的权限：
 
 ```sh
 sudo snap connect bayesian-ssh:ssh-keys
 ```
 
-你也可以选择启用简短的 `bssh` 命令别名：
+可选启用简短的 `bssh` 命令别名：
 
 ```sh
 sudo snap alias bayesian-ssh bssh
 ```
 
-### 限制说明
+### 沙箱限制
 
-严格限制模式带来以下环境约束：
+Snap 严格沙箱会带来以下限制：
 
-- `~/.ssh` 以只读方式挂载。Snap 无法更新 `known_hosts`，也无法向 `~/.ssh` 写入新生成的密钥。
-- 配置文件与数据库保存在 `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`，与系统的原生安装相互隔离。
-- Snap 内置了独立的 `ssh`、`kinit` 与 `klist` 工具。
-- 主机 Kerberos 凭据：若需复用主机上通过 `KRB5CCNAME=FILE:/tmp/krb5cc_*` 创建的票据缓存，连接票据插件接口：
+- `~/.ssh` 以只读方式挂载。Snap 无法更新 `known_hosts` 或向 `~/.ssh` 写入新密钥。
+- 配置与数据库文件位于 `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`，与原生安装相互隔离。
+- Snap 内置独立的 `ssh`、`kinit` 和 `klist` 副本。
+- 宿主机 Kerberos 凭据：如需复用宿主机上通过 `KRB5CCNAME=FILE:/tmp/krb5cc_*` 创建的票据缓存，请连接对应接口：
   ```sh
   sudo snap connect bayesian-ssh:kerberos-tickets
   ```
-  现代 Fedora、RHEL 和 SSSD 默认使用的 KCM 与 KEYRING 票据缓存在严格限制下无法被访问。在此类系统上建议使用原生软件包或安装脚本。
-- Snap 版本中禁用了应用内置更新器，所有更新均由 Snap Store 统一分发。
+  KCM 和 KEYRING 缓存（现代 Fedora、RHEL 和 SSSD 的默认配置）在严格沙箱中无法访问。使用此类缓存的系统请改用原生软件包或安装脚本。
+- Snap 版本禁用应用内更新，所有更新均由 Snap Store 推送。
 
-## 源码编译
+## 从源码构建
 
-从源码构建需要 Git 以及稳定版 Rust 工具链（`cargo`）。如需构建桌面应用，还需安装 Make、Node.js（含 `npm`）以及 GTK 3 和 WebKitGTK 4.1 的开发头文件。
+源码构建需要 Git 和稳定版 Rust 工具链（`cargo`）。构建桌面应用还需要 Make、Node.js（含 `npm`）以及 GTK 3 和 WebKitGTK 4.1 开发头文件。
 
 <Steps>
-1. 克隆代码仓库：
+1. 克隆仓库：
    ```sh
    git clone https://github.com/abdoufermat5/bayesian-ssh.git
    cd bayesian-ssh
    ```
 
-2. 编译并安装命令行工具与桌面应用：
+2. 构建并安装 CLI 与桌面应用：
    ```sh
    make release && make install
    ```
 </Steps>
 
-如果只需要构建无图形界面依赖的命令行工具：
+如仅构建无图形依赖的 CLI 二进制文件：
 
 ```sh
 cargo build --release --locked --package bayesian-ssh
@@ -158,9 +157,20 @@ sudo install -m 755 target/release/bayesian-ssh /usr/local/bin/bayesian-ssh
 sudo ln -sf /usr/local/bin/bayesian-ssh /usr/local/bin/bssh
 ```
 
-## Shell 补全
+## 验证安装
 
-使用 `bssh completions <SHELL>` 生成对应的命令行自动补全脚本：
+查看已安装的版本并运行环境诊断：
+
+```sh
+bssh --version
+bssh doctor
+```
+
+`bssh doctor` 会检查 OpenSSH 客户端、`ssh-agent` 套接字、密钥权限、数据库状态以及可选的云传输 CLI（`aws`、`gcloud`、`cloudflared`、`az`）。
+
+## 动态 shell 补全
+
+使用 `bssh completions <SHELL>` 生成补全脚本：
 
 <Tabs syncKey="shell">
 	<TabItem label="Bash">
@@ -170,8 +180,10 @@ sudo ln -sf /usr/local/bin/bayesian-ssh /usr/local/bin/bssh
 	</TabItem>
 	<TabItem label="Zsh">
 		```sh
+		mkdir -p ~/.zfunc
 		bssh completions zsh > ~/.zfunc/_bssh
 		```
+		确保在 `~/.zshrc` 调用 `compinit` 之前已将 `~/.zfunc` 加入 `fpath`。
 	</TabItem>
 	<TabItem label="Fish">
 		```sh
@@ -180,26 +192,30 @@ sudo ln -sf /usr/local/bin/bayesian-ssh /usr/local/bin/bssh
 	</TabItem>
 </Tabs>
 
-支持的 Shell：`bash`、`elvish`、`fish`、`powershell` 与 `zsh`。生成补全脚本后，请重启终端或重新加载 Shell 配置文件。
+支持的 shell：`bash`、`elvish`、`fish`、`powershell` 和 `zsh`。
+
+针对 `bash`、`zsh` 与 `fish`，生成的脚本会自动附加动态补全钩子，在后台调用 `bssh _complete <hosts|tags|envs>`。在 `bssh connect`、`bssh exec`、`-t` / `--tag` 或 `bssh env use` 后按 <kbd>Tab</kbd>，将按贝叶斯排序返回你保存的主机、标签和环境（在 Zsh 与 Fish 中还会附带 `user@host` 描述）。
+
+写入补全脚本后，重新启动 shell 或重新加载配置文件。
 
 ## 更新
 
-更新步骤取决于最初的安装方式：
+更新方式取决于你的安装渠道：
 
-- **软件源**：与系统其他软件一样，使用 `sudo apt upgrade`、`sudo dnf upgrade` 或 `sudo zypper update` 更新。
-- **桌面应用内置更新**：GitHub Releases 提供的独立 `.AppImage` 以及 `bayesian-ssh-desktop` 的 `.deb`/`.rpm` 软件包支持在 **Settings** → **Updates** 中自动检查更新并在原地安装。应用更新时会关闭当前打开的会话。
-- **Snap**：更新由 snapd 自动推送，也可以执行 `sudo snap refresh bayesian-ssh` 手动更新。
-- **安装脚本与系统软件包**：重新运行单行安装脚本，或安装新版 `.deb`/`.rpm` 软件包，亦或拉取最新仓库源码后重新执行 `make release && make install`。
+- **软件源**：执行 `sudo apt upgrade`、`sudo dnf upgrade` 或 `sudo zypper update`。
+- **桌面端应用内更新**：独立 `.AppImage` 与 `bayesian-ssh-desktop` 的 `.deb`/`.rpm` 包可在 **Settings** → **Updates** 中检查并就地安装更新。应用更新时会关闭已打开的会话。
+- **Snap**：由 `snapd` 自动更新，或手动运行 `sudo snap refresh bayesian-ssh`。
+- **安装脚本与手动包**：重新运行一键安装脚本、安装新版 `.deb`/`.rpm` 包，或拉取最新代码后重新执行 `make release && make install`。
 
 ## 验证发布版本
 
-所有发布文件与校验和均使用 Sigstore 无密钥工作流签名。GitHub 还会为每个发布资源生成可验证的构建来源证明（attestations）。
+所有发布制品与校验文件均采用无密钥 Sigstore 工作流签名，同时由 GitHub 生成可验证的构建溯源证明。
 
-有关使用 `cosign` 验证 `SHA256SUMS` 以及使用 `gh attestation verify` 校验构建证明的详细步骤，请参阅[安全参考](/zh-cn/reference/security/)。
+有关使用 `cosign` 校验 `SHA256SUMS` 以及用 `gh attestation verify` 校验构建溯源的命令，请参见[安全参考](/zh-cn/reference/security/)。
 
 ## 卸载
 
-`install.sh` 脚本本身不提供专门的卸载参数。要清理安装脚本写入的二进制文件及资源：
+移除由 `install.sh` 安装的二进制文件与桌面入口：
 
 ```sh
 sudo rm -f /usr/local/bin/bayesian-ssh /usr/local/bin/bssh /usr/local/bin/bayesian-ssh-desktop /usr/local/bin/bayesian-ssh-gui
@@ -207,13 +223,13 @@ sudo rm -f /usr/share/applications/bayesian-ssh-desktop.desktop
 sudo rm -f /usr/share/icons/hicolor/128x128/apps/bayesian-ssh-desktop.png
 ```
 
-如果最初是通过 Makefile 从源码安装的，执行：
+如通过 Makefile 从源码安装：
 
 ```sh
 make uninstall
 ```
 
-如果是通过系统的包管理器安装的：
+如通过包管理器安装：
 
 <Tabs syncKey="os">
 	<TabItem label="Debian / Ubuntu">
@@ -236,6 +252,6 @@ make uninstall
 ## 下一步
 
 <CardGrid>
-	<LinkCard title="快速开始" description="添加你的第一台主机并完成连接。" href="/zh-cn/start/quick-start/" />
-	<LinkCard title="配置" description="设置默认用户、端口和跳板机。" href="/zh-cn/start/configuration/" />
+	<LinkCard title="快速开始" description="保存第一台主机、建立连接并打开 Operator Console。" href="/zh-cn/start/quick-start/" />
+	<LinkCard title="配置" description="设置默认用户、端口、跳板机、主机密钥策略与 ssh-agent。" href="/zh-cn/start/configuration/" />
 </CardGrid>

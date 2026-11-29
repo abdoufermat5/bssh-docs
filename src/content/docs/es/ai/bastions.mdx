@@ -1,0 +1,68 @@
+---
+title: Bastiones y hosts de salto
+description: Cómo llega bssh AI a hosts detrás de un host de salto, un bastión Kerberos tipo OVH, un transporte en la nube (SSM, IAP, Cloudflared, Azure Bastion) o ProxyJump en ~/.ssh/config, y qué comprobar antes de que un agente lo use.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Un agente ejecuta `bssh ai mcp` sin terminal, así que cada salto que atraviesa debe autenticarse sin ninguna pregunta interactiva. bssh mantiene esa regla en cada salto de la ruta, no solo en el último host. `bssh ai doctor` imprime la ruta que usará para cada host.
+
+Se admiten cuatro rutas.
+
+## Un host de salto
+
+La conexión guarda un `bastion` y no usa Kerberos. bssh construye el salto por sí mismo y ambos procesos `ssh` se ejecutan de forma no interactiva:
+
+- `BatchMode=yes` y un tiempo límite de conexión, para que cualquier salto que pida contraseña, frase de contraseña o código de un solo uso falle al instante en vez de colgarse;
+- `-T -a -x` y `ClearAllForwardings=yes`, para que no se abra terminal, reenvío de agente ni reenvío X11;
+- el bastión solo necesita permitir reenvío TCP (`-W`); no se ejecuta nada en él.
+
+La autenticación en ambos saltos usa clave o `ssh-agent` (`ssh -A` no se usa, y los certificados ligados a la aprobación son las únicas credenciales temporales). Un bastión que pida contraseña u OTP no sirve para un agente: dale al bastión una clave para tu usuario o ejecuta la pasarela en un host que alcance el destino directamente.
+
+## Un bastión Kerberos (OVH «The Bastion»)
+
+La conexión guarda un `bastion` **y** usa Kerberos: inicias sesión en el bastión y este ejecuta el comando en el destino por ti. Es una ruta distinta de un host de salto y el agente la usa igual que la CLI:
+
+- obtén primero un ticket Kerberos con `kinit`. Un agente no puede pedir contraseña y un ticket caducado aparece como un fallo de autenticación, no como una solicitud de aprobación. `bssh ai doctor` ejecuta `klist -s` en hosts Kerberos y te avisa de lanzar `kinit` cuando no hay ticket válido;
+- los comandos se ejecutan **como tu usuario en el destino, a través del bastión**. El destino ve la conexión del bastión y el bastión aplica sus propias reglas de acceso a tu cuenta. El `ssh` del agente hacia el bastión usa `BatchMode=yes`, fuerza un `TERM` real (las shells de agentes suelen poner `TERM=dumb`, que algunos bastiones rechazan con un mensaje engañoso «add -t») y — a diferencia de un inicio de sesión Kerberos directo — **delega el TGT** y respeta `forward_agent` si está configurado, porque el salto del bastión al destino necesita esas credenciales;
+- la ruta no admite certificados: `bssh ai ca trust` y el usuario `bssh-agent` no cambian cómo corren los comandos, de modo que los pasos aprobados corren como tu usuario y no como el agente sin privilegios;
+- las lecturas, ediciones y transferencias de archivos van por el mismo canal de comandos en lugar de SFTP, siguiendo el enrutamiento del bastión sin necesitar puertos extra desde tu máquina.
+
+Como los comandos corren como tú, `observe` y `run_readonly` funcionan como siempre, mientras que los [certificados ligados a la aprobación](/es/ai/host-setup/#certificados-ligados-a-la-aprobación) y el usuario agente separado no están disponibles. Si necesitas esas capas, alcanza el destino directamente o mediante un host de salto normal.
+
+<Aside type="caution">
+Un ticket Kerberos ausente o caducado y una clave rechazada pueden parecerse en la salida del agente. Ejecuta `klist` y `bssh ping <host>` antes de una sesión cuando un host Kerberos falle al conectar.
+</Aside>
+
+## Transportes en la nube
+
+Las conexiones cuyo campo `bastion` utiliza uno de los esquemas URI de transporte en la nube de bssh funcionan con agentes de IA y `bssh ai doctor` sin configuración SSH extra:
+
+| Esquema URI | Servicio en la nube | CLI local necesaria |
+| --- | --- | --- |
+| `ssm://[region][?profile=<aws-profile>]` | AWS Systems Manager Session Manager | `aws` (con el plugin Session Manager) |
+| `iap://<project>/<zone>` | Túnel Google Cloud IAP | `gcloud` |
+| `cloudflared://` o `cf://` | Cloudflare Access | `cloudflared` |
+| `az-bastion://<resource-group>/<bastion-name>` | Azure Bastion | `az` |
+
+bssh construye el `ProxyCommand` no interactivo correspondiente para cada transporte y mantiene `BatchMode=yes` en la sesión SSH. Como un agente no puede responder inicios de sesión en navegador ni avisos MFA, asegúrate de que la sesión de la CLI en la nube ya esté autenticada (`aws sso login`, `gcloud auth login`, `cloudflared access login` o `az login`) antes de iniciar una ejecución. Consulta [Bastiones y hosts de salto](/es/guides/bastions/) para la configuración completa de los transportes en la nube.
+
+## ProxyJump en `~/.ssh/config`
+
+Si el host no tiene un bastión guardado en bssh pero `~/.ssh/config` llega a él mediante `ProxyJump` (o `ProxyCommand`), bssh delega en el `ssh` del sistema, que lee ese archivo. Todo lo que OpenSSH admite allí funciona, incluidas cadenas multisalto y claves por host.
+
+El `ssh` del sistema también recibe `BatchMode=yes` y un tiempo límite de conexión, así que cualquier salto que pida entrada interactiva falla limpiamente en lugar de quedar bloqueado.
+
+`bssh ai doctor` informa esta ruta como `ssh_config ProxyJump <hop>`, diferenciándola de un bastión guardado.
+
+## Qué comprobar
+
+```sh
+bssh ai doctor            # ruta, ticket y accesibilidad para cada host en alcance
+bssh ai doctor web-1      # un host
+bssh ai doctor --json     # los mismos datos para scripts
+```
+
+Para cada host, `bssh ai doctor` imprime la ruta junto a las comprobaciones de accesibilidad y aislamiento. Cuando un host detrás de un bastión o transporte en la nube no responde, comprueba primero el ticket Kerberos o la sesión de la CLI en la nube, y después confirma que tu clave SSH está autorizada en cada salto.
+
+Las herramientas de archivos (`read_file`, `fetch_artifact`, `edit_file`, `push_file` y las ediciones de un plan) siguen siempre la misma ruta que los comandos, por lo que un host detrás de un bastión o transporte en la nube nunca recurre a una conexión SFTP directa.

@@ -1,21 +1,21 @@
 ---
 title: Configuration
-description: Configure default usernames, ports, bastions, and Kerberos settings for your SSH connections.
+description: Configure default users, ports, bastions, unified host-key verification, ssh-agent socket, Kerberos, and predictive ranking.
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Bayesian SSH provides sensible defaults out of the box. You can customize global settings such as default users, default ports, jump hosts, and authentication methods using the `bssh config` command.
+Bayesian SSH uses sensible defaults out of the box. You can update global settings from the CLI with `bssh config` or edit the environment's `config.json` directly.
 
 ## View current settings
 
-Run `bssh config` without arguments to display your active configuration:
+Run `bssh config` without arguments to print your active configuration:
 
 ```sh
 bssh config
 ```
 
-The output shows current settings: default user, bastion, bastion user, port, Kerberos default, log level, search mode, session recording, prediction, and working directory capture.
+The output displays default user, default bastion and bastion user, default port, Kerberos default, log level, `strict_host_key_checking`, search mode, session recording, prediction, and `capture_cwd`.
 
 ## Set default values
 
@@ -25,39 +25,70 @@ Update one or more settings by passing flags to `bssh config`:
 bssh config --default-user deploy --default-port 2222
 ```
 
-When you add a new connection with `bssh add`, omitting `--user` or `--port` applies these configured defaults.
+When you add a new connection with `bssh add`, omitting `--user` or `--port` applies these defaults.
 
 ## Configure a default bastion
 
-If your infrastructure routes connections through a central jump host, configure a default bastion:
+If your infrastructure routes connections through a central jump host or cloud transport, set a default bastion:
 
 ```sh
 bssh config --default-bastion bastion.example.com --default-bastion-user jump
 ```
 
-New connections created with `bssh add` will route through this bastion by default. To create a direct connection that bypasses the default bastion, pass `--no-bastion` when adding the host:
+New connections created with `bssh add` inherit this bastion. Pass `--no-bastion` to create a direct connection instead:
 
 ```sh
 bssh add web-direct 192.168.1.50 --no-bastion
 ```
 
-To remove the default bastion and route new connections directly:
+To remove the default bastion so new connections are direct:
 
 ```sh
 bssh config --clear-bastion
 ```
 
+## Host-key verification
+
+One unified `strict_host_key_checking` setting governs every SSH, SFTP, SCP, tunnel, and bssh AI connection:
+
+```sh
+bssh config --strict-host-key-checking accept-new
+```
+
+| Policy | Behavior |
+| --- | --- |
+| `strict` | Requires the host key to exist in `known_hosts` and refuses unknown or changed keys. |
+| `accept-new` | Pins the first-seen key for new hosts and refuses changed keys. This is the default. |
+| `off` | Disables host-key verification. Avoid on production hosts. |
+
+`yes` and `no` are accepted as aliases for `strict` and `off`. Unrecognized values are rejected.
+
+## SSH agent socket (`auth.agent_socket`)
+
+By default, Bayesian SSH reads `SSH_AUTH_SOCK` from your environment. If you use a non-standard agent (such as 1Password, KeePassXC, gpg-agent, or a pinned systemd user socket), set `auth.agent_socket` in `config.json`:
+
+```json
+{
+  "auth": {
+    "use_agent": true,
+    "agent_socket": "/run/user/1000/ssh-agent.socket"
+  }
+}
+```
+
+When configured, `auth.agent_socket` overrides `SSH_AUTH_SOCK` uniformly across interactive SSH, remote `exec`, SFTP, SCP transfers, managed tunnels, `bssh ping`, and desktop terminals. Run `bssh doctor` to verify that the socket is reachable.
+
 ## Kerberos authentication
 
-If your network relies on Kerberos or GSSAPI tickets (such as FreeIPA or Active Directory), enable Kerberos by default:
+If your network uses Kerberos or GSSAPI tickets (such as FreeIPA or Active Directory), enable Kerberos by default:
 
 ```sh
 bssh config --use-kerberos true
 ```
 
-New connections will attempt Kerberos authentication automatically. To turn it off by default, run `bssh config --use-kerberos false`.
+New connections will attempt Kerberos authentication automatically. Turn it off with `bssh config --use-kerberos false`.
 
-## Search mode
+## Search, prediction, and working-directory context
 
 Bayesian SSH supports two search ranking modes:
 
@@ -65,18 +96,26 @@ Bayesian SSH supports two search ranking modes:
 bssh config --search-mode bayesian
 ```
 
-- `bayesian`: Combines match quality with usage frequency and recency. This is the default.
-- `fuzzy`: Standard substring matching without history weighting.
+- `bayesian`: Combines match quality with usage frequency, recency, and context. This is the default.
+- `fuzzy`: Substring matching without history weighting.
+
+Control context-aware prediction and whether `bssh` records the current working directory and Git root for ranking:
+
+```sh
+bssh config --prediction on --capture-cwd on
+```
+
+Set `--capture-cwd off` if you prefer not to store local directory paths in the ranking context, or `--prediction off` to disable context-aware ranking and `bssh predict`.
 
 ## Configuration file
 
-Configuration is stored per environment in `~/.config/bayesian-ssh/environments/<env>/config.json` (using `~/.config/bayesian-ssh/environments/default/config.json` for the default environment). For environment variables, file locations, and an exhaustive list of all configuration fields, see the [configuration reference](/reference/configuration/).
+Settings are stored per environment in `~/.config/bayesian-ssh/environments/<env>/config.json` (`~/.config/bayesian-ssh/environments/default/config.json` for the default environment). For environment variables, file locations, and every configuration field, see the [configuration reference](/reference/configuration/).
 
 ## Next steps
 
 <CardGrid>
-	<LinkCard title="Quick start" description="Add a host and connect in two minutes." href="/start/quick-start/" />
-	<LinkCard title="Bastion hosts" description="Set up jump hosts, chaining, and interactive bastions." href="/guides/bastions/" />
-	<LinkCard title="Authentication" description="Manage SSH keys, ssh-agent, and Kerberos." href="/guides/authentication/" />
+	<LinkCard title="Quick start" description="Add a host, connect, and launch the Operator Console." href="/start/quick-start/" />
+	<LinkCard title="Bastions and cloud transports" description="Configure jump hosts, chaining, interactive bastions, and cloud URIs." href="/guides/bastions/" />
+	<LinkCard title="Authentication" description="Manage SSH keys, OpenSSH user certificates, ssh-agent, and Kerberos." href="/guides/authentication/" />
 	<LinkCard title="Configuration reference" description="Complete reference for all settings, files, and environment variables." href="/reference/configuration/" />
 </CardGrid>

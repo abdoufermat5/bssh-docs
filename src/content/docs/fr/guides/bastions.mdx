@@ -1,34 +1,34 @@
 ---
-title: Hôtes bastions
-description: Acheminez vos connexions SSH via des hôtes de rebond et des bastions interactifs.
+title: Bastions et transports cloud
+description: Acheminez vos connexions SSH via des hôtes de rebond, des bastions interactifs Kerberos, ProxyJump/ProxyCommand et des transports cloud (AWS SSM, GCP IAP, Cloudflare Access, Azure Bastion).
 ---
 
 import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
 import FlowDiagram from '../../../../components/FlowDiagram.astro';
 
-Les hôtes bastions (ou hôtes de rebond) vous permettent d'atteindre des serveurs situés derrière des pare-feux ou des réseaux privés isolés. Bayesian SSH prend en charge aussi bien les hôtes de rebond classiques utilisant la redirection de port TCP que les bastions interactifs nécessitant des protocoles de shell de rebond dédiés.
+Les bastions et transports cloud natifs vous permettent d'atteindre des serveurs sur des réseaux privés sans exposer le port 22 sur Internet. Bayesian SSH prend en charge les hôtes de rebond classiques, les bastions interactifs Kerberos, le routage `~/.ssh/config` et quatre transports cloud sans port ouvert.
 
 <FlowDiagram
-	label="Une connexion via un bastion"
-	nodes={[{"title": "Votre machine", "detail": "bssh connect web-1"}, {"title": "Bastion", "detail": "Hôte de rebond, ou bastion interactif", "tone": "accent"}, {"title": "web-1", "detail": "Injoignable depuis l'extérieur"}]}
-	links={["SSH", "SSH"]}
+	label="Une connexion via un bastion ou un transport cloud"
+	nodes={[{"title": "Votre machine", "detail": "bssh connect web-1"}, {"title": "Bastion ou tunnel cloud", "detail": "Rebond, SSM, IAP, CF, Azure", "tone": "accent"}, {"title": "web-1", "detail": "Réseau privé"}]}
+	links={["SSH / tunnel", "SSH"]}
 	group={{"from": 1, "to": 2, "label": "Réseau privé"}}
 />
 
 ## Configurer un bastion par défaut
 
-Lorsque la majorité de vos serveurs se trouvent derrière la même passerelle, configurez un bastion par défaut dans vos paramètres globaux :
+Lorsque la plupart de vos serveurs passent par la même passerelle, définissez un bastion par défaut dans votre environnement actif :
 
 ```sh
 bssh config --default-bastion bastion.example.com --default-bastion-user jump
 ```
 
-Les nouvelles connexions ajoutées héritent automatiquement de ces paramètres :
+Les nouvelles connexions héritent automatiquement de ces réglages sauf indication contraire :
 
-- `--default-bastion <HOST>` : Hôte passerelle appliqué aux nouvelles connexions.
-- `--default-bastion-user <USER>` : Nom d'utilisateur pour l'hôte passerelle.
+- `--default-bastion <HOST>` : hôte passerelle ou URI de transport cloud appliqué aux nouvelles connexions.
+- `--default-bastion-user <USER>` : nom d'utilisateur sur la passerelle.
 
-Affichez votre configuration actuelle en exécutant `bssh config` sans argument :
+Consultez la configuration active avec `bssh config` :
 
 ```sh
 bssh config
@@ -43,7 +43,7 @@ Current settings:
   Use Kerberos by default: No
 ```
 
-Pour supprimer le bastion par défaut afin que les futures connexions soient directes par défaut, exécutez :
+Pour supprimer le bastion par défaut afin que les nouvelles connexions soient directes :
 
 ```sh
 bssh config --clear-bastion
@@ -51,57 +51,70 @@ bssh config --clear-bastion
 
 ## Définir un bastion sur une connexion
 
-Vous pouvez configurer un bastion pour un hôte spécifique lors de l'ajout ou de la modification d'une connexion.
-
 <Tabs syncKey="surface">
 <TabItem label="Ligne de commande">
 
-Transmettez `-b` (ou `--bastion`) et facultativement `-B` (ou `--bastion-user`) lors de l'enregistrement d'un hôte :
+Passez `-b` (`--bastion`) et éventuellement `-B` (`--bastion-user`) lors de l'ajout ou de la modification d'un hôte :
 
 ```sh
 bssh add db-prod 10.0.4.12 -b bastion.example.com -B jump
-```
-
-Si vous omettez `-B`, le nom d'utilisateur du bastion correspond par défaut à l'utilisateur de la connexion.
-
-Pour modifier ou ajouter un bastion sur une connexion existante :
-
-```sh
 bssh edit db-prod --bastion bastion.example.com --bastion-user jump
 ```
+
+Si `-B` est omis, le nom d'utilisateur du bastion reprend celui de la connexion.
 
 </TabItem>
 <TabItem label="Application de bureau">
 
-Dans l'application de bureau, ouvrez la fenêtre de connexion en cliquant sur **New host** ou en modifiant un hôte existant.
-
-Remplissez le champ **Jump host** avec l'adresse du bastion (telle que `bastion.example.com`) et le champ **Jump user** si l'identifiant du bastion diffère de celui de l'hôte. Les hôtes enregistrés acheminés via un bastion affichent un badge **Jump** dans la liste des hôtes.
+Cliquez sur **New host** ou modifiez un hôte existant dans **Console**. Choisissez un hôte de rebond ou un transport cloud dans la fenêtre de connexion et remplissez **Jump host** et **Jump user** si nécessaire. Les hôtes acheminés via un bastion ou un transport cloud affichent une pastille de routage dans la liste **Hosts**.
 
 </TabItem>
 </Tabs>
 
+## Transports SSH cloud natifs
+
+Connectez-vous à vos instances privées sans ouvrir de port SSH entrant ni maintenir de serveur de rebond en plaçant une URI de transport cloud dans le champ `bastion` (ou en choisissant le transport dans la fenêtre de connexion de bureau). Bayesian SSH génère une commande `ProxyCommand` OpenSSH sûre et vérifie la présence du client requis via `bssh doctor`.
+
+| Fournisseur | Format de l'URI bastion | Champ `host` cible | CLI locale requise |
+| --- | --- | --- | --- |
+| **AWS SSM Session Manager** | `ssm://[region][?profile=<aws-profile>]` | ID d'instance EC2 (par exemple `i-0123456789abcdef0`) | CLI `aws` + `session-manager-plugin` |
+| **GCP Identity-Aware Proxy** | `iap://<project>/<zone>` | Nom de l'instance Compute Engine | CLI `gcloud` |
+| **Cloudflare Access** | `cloudflared://` ou `cf://` | Nom d'hôte SSH protégé par Access | `cloudflared` |
+| **Azure Bastion** | `az-bastion://<resource-group>/<bastion-name>` | ID de ressource VM Azure (`/subscriptions/.../virtualMachines/...`) | CLI `az` + extension `bastion` |
+
+### Exemples
+
+```sh
+# AWS SSM Session Manager (avec région et profil AWS explicites)
+bssh add app-ec2 i-0123456789abcdef0 -u ec2-user -b "ssm://eu-west-1?profile=prod"
+
+# AWS SSM avec la région et le profil AWS par défaut
+bssh add worker-ec2 i-0abcdef0123456789 -u ubuntu -b "ssm://"
+
+# Google Cloud Identity-Aware Proxy (IAP)
+bssh add gcp-web web-1 -u debian -b "iap://my-gcp-project/europe-west1-b"
+
+# Cloudflare Access
+bssh add cf-box ssh.example.com -u ana -b "cloudflared://"
+
+# Azure Bastion
+bssh add az-db "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-prod/providers/Microsoft.Compute/virtualMachines/db-1" \
+  -u azureuser \
+  -b "az-bastion://rg-prod/bastion-eu"
+```
+
+Dans **Console** sur le bureau, chaque connexion routée par le cloud affiche sa pastille de transport (SSM, IAP, Cloudflare ou Azure Bastion) directement dans la ligne d'hôte.
+
 ## Se connecter directement sans bastion
 
-Pour contourner tout bastion configuré :
+Contournez un bastion enregistré ou par défaut à tout moment :
 
-- **Lors de l'ajout d'un hôte** : Transmettez `--no-bastion` pour empêcher l'assignation du bastion par défaut global :
-  ```sh
-  bssh add direct-srv 192.168.1.50 --no-bastion
-  ```
-- **Lors de la modification d'un hôte** : Supprimez la configuration de bastion existante :
-  ```sh
-  bssh edit db-prod --no-bastion
-  ```
-- **Lors de la connexion** : Contournez le bastion enregistré pour une session unique :
-  ```sh
-  bssh connect db-prod --no-bastion
-  ```
-- **Lors de l'importation** : marquez chaque hôte importé comme connexion directe, pour qu'aucun n'utilise le bastion par défaut :
-  ```sh
-  bssh import --no-bastion
-  ```
+- **À l'ajout d'un hôte** : `bssh add direct-srv 192.168.1.50 --no-bastion`
+- **À la modification d'un hôte** : `bssh edit db-prod --no-bastion`
+- **Pour une seule session** : `bssh connect db-prod --no-bastion`
+- **À l'import** : `bssh import --no-bastion`
 
-Vous pouvez également remplacer temporairement le bastion pour une seule session de connexion :
+Vous pouvez également remplacer le bastion pour une session unique :
 
 ```sh
 bssh connect db-prod -b temp-bastion.example.com -B jump
@@ -109,48 +122,46 @@ bssh connect db-prod -b temp-bastion.example.com -B jump
 
 ## Comment la route est choisie
 
-Lorsque vous initiez une connexion, `bssh` résout la route selon la hiérarchie suivante :
+Lors de l'ouverture d'une connexion, `bssh` résout la route dans cet ordre :
 
-1. **Options de session** : Les options transmises à `bssh connect` en ligne de commande (`-b`, `-B`, `--no-bastion`) prévalent sur les paramètres enregistrés.
-2. **Paramètres de connexion enregistrés** : Les valeurs stockées dans la connexion (`bastion` et `bastion_user`).
-3. **Valeurs par défaut globales** : Les valeurs `default_bastion` et `default_bastion_user` définies via `bssh config` sont appliquées lors de l'ajout de nouvelles connexions, sauf si `--no-bastion` ou un bastion explicite est spécifié.
+1. **Options de session** : `-b`, `-B` ou `--no-bastion` passés à `bssh connect`.
+2. **Paramètres enregistrés** : `bastion` et `bastion_user` stockés sur la connexion.
+3. **Valeurs globales par défaut** : `default_bastion` et `default_bastion_user` appliqués à la création.
 
-Une fois la route résolue, `bssh` choisit le mécanisme de transport :
+Selon la route résolue et votre fichier `~/.ssh/config`, `bssh` sélectionne le transport :
 
-- **Connexion directe** : Lorsqu'aucun bastion n'est configuré et que Kerberos est désactivé, `bssh` se connecte directement avec son transport SSH Rust natif (`russh`).
-- **Hôte de rebond classique** : Lorsqu'un bastion est configuré et que Kerberos est désactivé (`use_kerberos: false`), `bssh` délègue à un sous-processus OpenSSH utilisant `ProxyCommand` (`ssh -W %h:%p`). Cela achemine le trafic TCP à travers le bastion tout en appliquant vos règles de vérification de clés d'hôte sur les deux sauts.
-- **Bastion interactif** : Lorsqu'un bastion et Kerberos sont tous deux configurés (`use_kerberos: true`), `bssh` applique le protocole de bastion interactif.
+- **Transport cloud** : lorsque `bastion` commence par `ssm://`, `iap://`, `cloudflared://`, `cf://` ou `az-bastion://`, `bssh` lance OpenSSH avec le `ProxyCommand` du fournisseur.
+- **`ProxyJump` / `ProxyCommand` OpenSSH** : lorsqu'un hôte correspond à une entrée `ProxyJump` ou `ProxyCommand` dans `~/.ssh/config`, `bssh` délègue à OpenSSH afin que votre routage existant fonctionne sans modification.
+- **Connexion directe** : lorsqu'aucun bastion, transport cloud, Kerberos ni proxy SSH config ne s'applique, `bssh` se connecte directement via son transport SSH natif en Rust (`russh`).
+- **Hôte de rebond classique** : lorsqu'un nom d'hôte bastion est configuré et Kerberos désactivé, `bssh` délègue à OpenSSH avec `ProxyCommand` (`ssh -W %h:%p`), en appliquant vos politiques de clés d'hôte sur les deux sauts.
+- **Bastion interactif** : lorsqu'un nom d'hôte bastion et Kerberos (`use_kerberos: true`) sont tous deux actifs, `bssh` utilise le mode bastion interactif.
 
 ## Bastions interactifs
 
-Certaines passerelles de sécurité n'autorisent pas le transfert TCP (`-W` ou `-J`). Elles fonctionnent comme des passerelles applicatives (comme « The Bastion » d'OVH exécutant `--osh`). Les utilisateurs s'authentifient auprès du bastion avec Kerberos, et le bastion ouvre un shell interactif recevant `target_user@target_host` en argument.
+Certaines passerelles interdisent la redirection TCP (`-W` ou `-J`) et agissent en passerelles applicatives (comme « The Bastion » d'OVH avec `--osh`), en authentifiant via Kerberos et en acceptant `target_user@target_host` comme argument de commande.
 
-Bayesian SSH identifie un bastion interactif dès qu'une connexion possède à la fois un bastion configuré et Kerberos activé :
+Activez la prise en charge bastion interactif en définissant à la fois un bastion et Kerberos :
 
 ```sh
 bssh add secure-db 10.0.8.20 -b bastion.example.com -B jump -k true
 ```
 
-### Sessions de shell interactives
+### Sessions shell interactives
 
-Lors d'une connexion interactive, `bssh` se connecte au port 22 du bastion et transmet la cible de destination en tant qu'argument de commande distante :
+`bssh` se connecte au port 22 du bastion et passe la cible comme commande distante :
 
 ```sh
 ssh -p 22 -- jump@bastion.example.com ana@10.0.8.20
 ```
 
-La passerelle authentifie votre ticket Kerberos et vous place dans la session de l'hôte cible.
-
 ### Commandes à distance et transferts de fichiers
 
-Comme les bastions interactifs refusent le relais standard d'arguments OpenSSH et le transfert de sous-systèmes :
+- **Exécution de commandes** : `bssh` utilise des marqueurs de sortie PTY pour séparer la sortie des commandes des bannières de la passerelle.
+- **Transferts de fichiers** : les bastions interactifs bloquent le sous-système SFTP ; `bssh` bascule alors sur SCP. Pour les passerelles de type OVH, `bssh` génère un script enveloppe dans `~/.local/share/bayesian-ssh/scp-wrapper.sh` qui traduit les transferts en `--osh scp`.
 
-- **Exécution de commandes** : Pour exécuter des commandes non interactives ou lister des répertoires à travers un bastion interactif, `bssh` gère la communication PTY à l'aide de marqueurs de sortie pour séparer la sortie de la commande des bannières de connexion de la passerelle.
-- **Transferts de fichiers** : Les bastions interactifs bloquent les canaux du sous-système SFTP standard. Lors de l'envoi ou du téléchargement de fichiers, `bssh` détecte automatiquement la passerelle interactive et bascule vers SCP. Pour les passerelles de type OVH, `bssh` génère automatiquement un script wrapper dans `~/.local/share/bayesian-ssh/scp-wrapper.sh` qui traduit les requêtes SCP vers le protocole `--osh scp` de la passerelle.
-
-## Prochaines étapes
+## Étapes suivantes
 
 <CardGrid>
-	<LinkCard title="Authentification" description="Clés SSH, transmission d'agent, Kerberos et vérification des clés d'hôte." href="/fr/guides/authentication/" />
-	<LinkCard title="Tunnels" description="Redirection de port et proxys dynamiques SOCKS5." href="/fr/guides/tunnels/" />
+	<LinkCard title="Authentification" description="Clés SSH, certificats OpenSSH, ssh-agent et Kerberos." href="/fr/guides/authentication/" />
+	<LinkCard title="Tunnels" description="Redirection de ports locale, distante, proxy SOCKS5 et profils de tunnels gérés." href="/fr/guides/tunnels/" />
 </CardGrid>

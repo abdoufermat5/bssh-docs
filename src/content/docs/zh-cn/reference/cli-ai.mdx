@@ -1,0 +1,335 @@
+---
+title: bssh AI 命令
+description: 所有用于 MCP 服务器、策略、审批、审计日志、回放、清理、主机准备和网关的 bssh ai 子命令与选项。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+`bssh ai` 让 AI 智能体通过 MCP 服务器操作你的服务器，并受明确的策略、只读沙箱、人工审批与签名审计日志的约束。每条 `bssh ai` 命令都接受全局 `--env <ENV_NAME>` 选项。
+
+有关概念介绍与操作指南，请先阅读 [bssh AI 概述](/zh-cn/ai/overview/)。核心命令与 Teams 命令请参见[命令参考](/zh-cn/reference/cli/)与 [Teams 与组织命令](/zh-cn/reference/cli-teams/)。
+
+## 命令摘要
+
+```text
+Usage: bssh ai [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `mcp` | 为智能体客户端运行 stdio MCP 服务器。 |
+| `install` | 配置 MCP 客户端（`claude-code`、`codex`、`cursor`、`vscode`、`claude-desktop`、`omp`、`antigravity`/`agy`）。 |
+| `policy` | 列出、查看、设置或测试智能体策略。 |
+| `explain` | 显示一条命令如何被解析、打标和判定。 |
+| `watch` | 实时跟踪智能体活动并响应审批请求。 |
+| `approve` | 批准、拒绝或列出待处理的审批请求。 |
+| `resume` | 恢复因断路器暂停的运行。 |
+| `stop` | 停止一个或所有运行中的智能体会话。 |
+| `status` | 显示运行中的智能体会话、待处理审批和临时授权。 |
+| `log` | 检查运行、事件或生成报告（`txt`、`md`、`html`、`pdf`、`json`）。 |
+| `replay` | 回放智能体运行的录制输出。 |
+| `prune` | 在保持审计链完整的前提下删除或归档旧运行。 |
+| `setup` | 通过创建低权限 `bssh-agent` 用户为主机做准备。 |
+| `doctor` | 检查每台主机的路由、沙箱、证书、智能体用户和客户端配置。 |
+| `ca` | 管理用于签发与审批绑定的短期证书的本地证书颁发机构。 |
+| `serve` | 为无人值守的 Teams 智能体通过 HTTP 提供 MCP 服务。 |
+| `token` | 为 Teams 智能体身份签发短期网关令牌。 |
+
+## MCP 服务器与客户端配置
+
+### bssh ai mcp
+
+通过 stdio 运行 MCP 服务器。请在 MCP 客户端配置中指向该命令（通常通过 `bssh ai install` 完成），而不要手动交互式运行。
+
+```text
+Usage: bssh ai mcp [OPTIONS]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--policy <POLICY>` | 来自 `config.json` 中 `ai.policies` 的策略名称（默认：`default`）。 |
+
+### bssh ai install
+
+向受支持的智能体客户端配置写入或移除 `bssh ai mcp` 条目。会固定当前活动的 `--env`，因此日后切换环境不会改变该客户端看到的主机或策略。
+
+```text
+Usage: bssh ai install [OPTIONS] <CLIENT>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<CLIENT>` | 客户端名称：`claude-code`、`codex`、`cursor`、`vscode`、`claude-desktop`、`omp` 或 `antigravity`（`agy`）。 |
+| `--policy <POLICY>` | 绑定到客户端 MCP 条目的策略名称（默认：`default`）。 |
+| `--guard` | 同时安装一个钩子，将直接的 `ssh`/`scp` 调用引导至 `bssh` 工具（例如 Claude Code `PreToolUse` 钩子）。 |
+| `--dry-run` | 打印将要做的更改，不修改任何文件。 |
+| `--uninstall` | 从客户端配置中移除 `bssh`。 |
+
+## 策略与测试
+
+### bssh ai policy
+
+在当前活动环境的 `config.json` 中列出、查看、写入或测试智能体策略。参见[策略](/zh-cn/ai/policies/)。
+
+```text
+Usage: bssh ai policy [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `list` | 列出已定义的策略。 |
+| `show [NAME]` | 以 JSON 格式打印策略，并应用内置配置档默认值（默认：`default`）。 |
+| `set <NAME>` | 在当前活动环境的 `config.json` 中写入或更新策略。 |
+| `test <FILE>` | 针对策略评估 `<FILE>` 中的每条命令。 |
+
+#### bssh ai policy set
+
+```text
+Usage: bssh ai policy set [OPTIONS] <NAME>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<NAME>` | 策略名称，例如 `default`。 |
+| `--profile <PROFILE>` | 内置配置档：`observe`、`operate`、`oncall` 或 `yolo`（省略时保留现有配置档）。 |
+| `--tag <TAG>` | 带有此标签的主机处于作用域内（可重复；替换已保存的作用域标签）。 |
+| `--host <HOST>` | 处于作用域内的连接名称或通配模式（可重复；替换已保存的作用域主机）。 |
+| `--all-hosts` | 将所有主机纳入作用域（`scope.tags` 变为 `["*"]`）。 |
+
+#### bssh ai policy test
+
+针对策略运行 `<FILE>` 中的每条命令（每行一条；可选 `# expect: allow|ask|deny` 注释），并报告所有不匹配项。
+
+```text
+Usage: bssh ai policy test [OPTIONS] <FILE>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<FILE>` | 包含待测命令的文件。 |
+| `--policy <POLICY>` | 用于测试的策略名称（默认：`default`）。 |
+| `--host <HOST>` | 目标主机（像 `bssh show` 一样模糊匹配），其标签与强制规则会参与判定。 |
+
+### bssh ai explain
+
+使用 AST 分析器解析一条 shell 命令，并打印其子命令、风险标签与最终策略判定，不执行任何操作。
+
+```text
+Usage: bssh ai explain [OPTIONS] <COMMAND>...
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--policy <POLICY>` | 用于评估的策略（默认：`default`）。 |
+| `--host <HOST>` | 用于评估的目标主机（模糊匹配；其标签与强制规则会参与判定）。 |
+| `--json` | 以 JSON 格式输出完整的分析与判定结果。 |
+| `<COMMAND>...` | 要检查的命令，使用引号括起或在 `--` 后传入。 |
+
+## 实时监督与审批
+
+### bssh ai watch
+
+在终端中实时流式输出智能体调用、判定与终端接管事件，并在审批请求到达时即时响应。参见[审批](/zh-cn/ai/approvals/)。
+
+```text
+Usage: bssh ai watch [OPTIONS]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--run <RUN>` | 仅跟踪此运行（ID 或唯一前缀）。 |
+| `--host <HOST>` | 仅显示以该主机为目标的调用。 |
+| `--json` | 每行打印一条 JSON 事件；禁用交互提示和原始终端模式。 |
+
+### bssh ai approve
+
+列出、批准或拒绝运行中的智能体会话发出的待处理审批请求。
+
+```text
+Usage: bssh ai approve [OPTIONS] [REQUEST_ID]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[REQUEST_ID]` | 请求 ID（省略时从待处理列表中选择）。 |
+| `--follow` | 持续等待并响应新到达的请求，直到按下 <kbd>Ctrl</kbd>+<kbd>C</kbd>。 |
+| `--grant <MINUTES>` | 同时为同类调用授予持续指定分钟数的临时许可。 |
+| `--deny` | 拒绝而非批准该请求。 |
+| `--list` | 列出待处理请求并退出。 |
+| `--reason <REASON>` | 随批准或拒绝一并记录的可选原因。 |
+
+### bssh ai resume
+
+清除活动运行上的断路器暂停状态，使智能体可以继续发起调用。
+
+```text
+Usage: bssh ai resume [OPTIONS] [RUN]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[RUN]` | 运行 ID 或唯一前缀（仅有一个活动运行时可省略）。 |
+
+### bssh ai stop
+
+立即停止一个运行中的智能体会话，并销毁该次运行期间打开的所有临时隧道。
+
+```text
+Usage: bssh ai stop [OPTIONS] [RUN]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[RUN]` | 运行 ID 或唯一前缀（使用 `--all` 或仅有一个活动运行时可省略）。 |
+| `--all` | 停止所有运行中的智能体会话。 |
+
+### bssh ai status
+
+显示活动的智能体会话、待处理的审批请求与有效的限时授权。
+
+```text
+Usage: bssh ai status [OPTIONS]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--json` | 以 JSON 格式打印状态。 |
+
+## 审计日志、报告、回放与清理
+
+### bssh ai log
+
+查看近期运行、查看某次运行的事件，或根据签名审计日志和变更记录生成可分享的运行报告。
+
+```text
+Usage: bssh ai log [OPTIONS] [RUN]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[RUN]` | 运行 ID 或唯一前缀（省略时列出近期运行）。 |
+| `--limit <LIMIT>` | 最多显示的运行或事件条数（默认：`20`）。 |
+| `--json` | 打印原始 JSON 输出。 |
+| `--report` | 打印运行报告（摘要、变更、diff 与撤销点），而非事件列表。 |
+| `--format <FORMAT>` | 将完整报告文档渲染为 `txt`、`md`、`html`、`pdf` 或 `json`。 |
+| `-o, --output <FILE>` | 将报告文档写入 `<FILE>`（`pdf` 必填；格式默认取自文件扩展名）。 |
+
+### bssh ai replay
+
+回放智能体运行的录制终端输出。
+
+```text
+Usage: bssh ai replay [OPTIONS] <RUN>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<RUN>` | 运行 ID 或唯一前缀。 |
+| `--call <CALL>` | 仅回放此调用 ID。 |
+
+### bssh ai prune
+
+删除或归档已结束运行的数据（日志条目、`.cast` 录制文件、变更备份和运行数据库行），同时通过签名的 `audit/anchor.json` 保持审计签名链完整。活动运行不会被修改。
+
+```text
+Usage: bssh ai prune [OPTIONS]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--older-than <AGE>` | 选择早于此时长的已结束运行（`30d`、`12h`、`2w`；向上取整为天）。 |
+| `--run <ID>` | 按 ID 或唯一前缀选择特定的已结束运行（可重复）。 |
+| `--all` | 选择所有已结束运行。 |
+| `--archive [DIR]` | 删除前将匹配的工件连同 `manifest.json` 逐字节复制归档（默认：`<ai 目录>/archive/<timestamp>`）。 |
+| `--wipe` | 重置审计链并移除所有 AI 工件（需要 `--all` 且无活动运行；保留审计签名密钥）。 |
+| `--keep-recordings` | 保留 `.cast` 录制文件。 |
+| `--keep-backups` | 保留变更备份（即 `undo` 恢复点）。 |
+| `--keep-runs-db` | 保留运行数据库中的行。 |
+| `--dry-run` | 打印清理计划而不做任何修改。 |
+| `-y, --yes` | 跳过确认提示（无终端运行时必需）。 |
+| `--json` | 以 JSON 格式输出计划或结果。 |
+| `--stats` | 打印各类 AI 数据占用的磁盘空间并退出。 |
+
+## 主机准备、诊断与证书颁发机构
+
+### bssh ai setup
+
+通过创建低权限的 `bssh-agent` 用户，为一台主机或带标签的机群做好准备，以供 AI 智能体使用（需要执行一次 root 权限操作）。参见[主机准备](/zh-cn/ai/host-setup/)。
+
+```text
+Usage: bssh ai setup [OPTIONS] [TARGET]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[TARGET]` | 连接名称（或使用 `--tag`）。 |
+| `-t, --tag <TAG>` | 为所有匹配该标签的连接做准备。 |
+| `--dry-run` | 显示将要运行的命令而不做任何修改。 |
+| `-y, --yes` | 不询问确认。 |
+
+### bssh ai doctor
+
+检查本地 MCP 客户端条目，并探测每台目标主机的路由（直连、跳板机、Kerberos 堡垒机或 `ssh_config` `ProxyJump`）、沙箱支持（Landlock 或 Bubblewrap）、CA 证书信任、`bssh-agent` 用户和 Kerberos 票据有效期。
+
+```text
+Usage: bssh ai doctor [OPTIONS] [TARGET]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[TARGET]` | 要检查的连接名称（省略时检查作用域内的所有主机）。 |
+| `-t, --tag <TAG>` | 仅检查带有此标签的主机。 |
+| `--policy <POLICY>` | 用于推导 sudoers 建议写入路径的策略（默认：`default`）。 |
+| `--json` | 以 JSON 格式打印结果。 |
+
+### bssh ai ca
+
+管理本地证书颁发机构，用于为已批准的智能体调用签发受限强制命令的短期证书。
+
+```text
+Usage: bssh ai ca [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `init` | 创建本地 CA 密钥（像本地保险库一样封装保护）。 |
+| `show` | 打印 CA 公钥。 |
+| `trust [TARGET] [-t <TAG>] [--dry-run] [-y]` | 配置主机为 `bssh-agent` 主体信任该 CA（需要执行一次 root 权限操作）。 |
+
+## 无人值守网关与令牌
+
+### bssh ai serve
+
+为无人值守的 Teams 智能体通过 HTTP 提供 MCP 服务。将其暴露到回环地址之外前，请在前面配置 TLS 反向代理。参见[团队智能体](/zh-cn/ai/teams-agents/)。
+
+```text
+Usage: bssh ai serve [OPTIONS] --agent <TEAM/AGENT>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--agent <TEAM/AGENT>` | 要运行的智能体身份，通过 `bssh teams agent add` 创建。 |
+| `--listen <ADDR>` | 监听地址（默认：`127.0.0.1:8765`）。 |
+| `--policy <POLICY>` | 策略名称；Teams 智能体始终运行其凭据中由管理员签名的策略（默认：`default`）。 |
+| `--allow-remote` | 允许将 `--listen` 绑定到非回环地址。 |
+
+### bssh ai token
+
+为 Teams 智能体身份签发短期网关 Bearer 令牌。
+
+```text
+Usage: bssh ai token [OPTIONS] <AGENT>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<AGENT>` | `team/name` 形式的智能体身份。 |
+| `--ttl <DURATION>` | 令牌有效期（默认：`1h`）。 |
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="核心命令参考" description="连接、exec、文件传输、代码片段、隧道与诊断。" href="/zh-cn/reference/cli/" />
+	<LinkCard title="bssh AI 策略" description="配置档、作用域、路径规则、预算与 allow_tunnels。" href="/zh-cn/ai/policies/" />
+	<LinkCard title="bssh AI 安全" description="AST 分析、Landlock V6 沙箱、证书与脱敏。" href="/zh-cn/ai/security/" />
+</CardGrid>

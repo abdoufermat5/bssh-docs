@@ -2,49 +2,67 @@
 title: 安全
 sidebar:
   label: 概述
-description: bssh 在哪里保存你的数据、如何验证发布的版本，以及如何报告漏洞。
+description: bssh 在哪里保存你的数据、主机密钥与桌面端加固措施、如何验证发布的版本，以及如何报告漏洞。
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-bssh 把数据保存在你的机器上，从不介于你和服务器之间。本页列出相关文件、它们的保护方式，以及如何确认下载的文件是真实的。
+bssh 把数据保存在你的机器上，从不介于你和服务器之间。本页列出相关文件、它们的保护方式、CLI 和桌面应用中的本地加固措施，以及如何验证发布的版本。
 
 ## 概览
 
 - **密钥始终属于你。** bssh 直接使用你现有的 SSH 密钥和 agent，从不把它们复制到自己的文件中。AI 智能体完全不持有密钥。
 - **没有中转。** 连接直接从你的机器到主机，与 `ssh` 相同。
-- **智能体遵守你的规则。** 智能体能执行什么，由解析器和你的策略决定，而不是由模型决定。变更需等待人工审批，获批的命令使用仅对该命令有效的证书执行。参见 [bssh AI 安全](/zh-cn/ai/security/)。
+- **智能体遵守你的规则。** 智能体能执行什么，由 AST 解析器、你的策略和 Landlock V6 沙箱决定，而不是由模型决定。变更需等待人工审批，获批的命令使用仅对该命令有效的证书执行。参见 [bssh AI 安全](/zh-cn/ai/security/)。
 - **共享连接端到端加密。** Teams 同步服务器只存储密文，永远看不到主机、用户名或密钥。参见 [bssh Teams 安全](/zh-cn/teams/security/)。
 - **重要操作全部留痕。** 智能体的调用和团队会话都写入签名的哈希链日志，你可以在自己的机器上验证。
 - **发布版本经过签名。** 安装前可以确认下载内容来自本项目。参见[验证发布的版本](#验证发布的版本)。
 
 ## 数据存放位置
 
-在 Linux 上，bssh 自己的数据位于 `~/.config/bayesian-ssh/` 下。每个环境都有自己的目录 `environments/<name>/`，切换环境就是切换数据库和录制文件。
+在 Linux 上，bssh 自己的数据位于 `~/.config/bayesian-ssh/` 下。每个环境都有自己的目录 `environments/<name>/`，切换环境就是切换数据库、设置、录制文件和 AI 工件。
 
 | 数据 | 位置 | 保护 |
 | --- | --- | --- |
-| 连接、标签、会话历史、Teams 状态和此设备的 Teams 密钥（经口令封装） | `environments/<env>/history.db` | 目录 0700，文件 0600 |
-| 设置 | `environments/<env>/config.json` | 0600，原子写入 |
-| 会话录制 | `environments/<env>/recordings/<session-id>.cast` | 0600 |
-| 备份 | `environments/<env>/backups/` 或传给 `bssh backup` 的路径 | 0600，未加密 |
+| 连接、标签、隧道、代码片段、工作区、会话历史、Teams 状态和经封装的 Teams 密钥 | `environments/<env>/history.db` | 目录权限 0700，文件权限 0600 |
+| 设置与 AI 策略 | `environments/<env>/config.json` | 权限 0600，原子写入 |
+| 会话录制 | `environments/<env>/recordings/<session-id>.cast` | 权限 0600 |
+| 备份 | `environments/<env>/backups/` 或传给 `bssh backup` 的路径 | 权限 0600，未加密 |
+| AI 审计日志、录制文件与变更备份 | `environments/<env>/ai/` | 目录权限 0700，签名审计链 |
 | SSH 密钥、`known_hosts`、Kerberos 票据 | `~/.ssh` 和系统的凭据缓存 | 由操作系统和 SSH 工具管理，不会复制到 bssh 的文件中 |
 
-`active_env` 位于 `~/.config/bayesian-ssh/`，保存当前环境名称，权限同样是 0600。
+`active_env` 位于 `~/.config/bayesian-ssh/`，保存当前环境名称，权限为 0600。
 
-bssh 以 0700 创建这些目录、以 0600 创建这些文件，并在每次运行时重新应用目录权限。如果配置目录、数据库或某个私钥的权限被放宽，`bssh audit` 会报告，`bssh audit --fix` 会修复。参见[故障排查](/zh-cn/reference/troubleshooting/)。
+bssh 以 0700 创建这些目录、以 0600 创建这些文件，并在每次运行时重新应用目录权限。如果配置目录、数据库或某个私钥的权限被放宽，`bssh audit` 会报告，`bssh audit --fix` 会修复。
 
-Snap 包在同一棵目录树下使用 `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`，与原生安装相互独立。
+Snap 构建在同一棵目录树下使用 `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`，与原生安装相互独立。
 
-## 从不位于数据路径中
+## 传输与主机密钥验证
 
-bssh 像 `ssh` 一样从你的机器直接连接到主机。没有中继，也没有代理服务，因此任何第三方都无法读取或修改会话。跳板机、隧道和 SOCKS 代理都是你自行配置的路由，由你的机器直接建立。
+bssh 直接从你的机器向目标主机发起连接，或通过你自行配置的跳板机与云传输连接。没有中继，也没有代理服务。
 
-bssh Teams 增加了同步服务器，但它只保存团队数据，从不承载 SSH 流量。[Teams 安全](/zh-cn/teams/security/) 说明了它能看见和看不见什么。
+主机密钥验证（`transport.strict_host_key_checking`）会一次性解析为严格的类型化策略（`strict`、`accept-new` 或 `off`，其中 `yes`/`no` 作为 `strict`/`off` 的别名同样受支持），并统一应用到：
+
+- 内置 SSH 客户端、
+- `ssh` 和 `scp` 子进程调用、
+- 托管隧道（`bssh forward`、`bssh tunnel`、`bssh proxy` 与桌面隧道），以及
+- 跳板机跳转节点。
+
+`config.json` 中无法识别的值会以 fail-closed 方式回退到 `strict` 并打印警告，绝不会静默放宽验证。在 `known_hosts` 中标记为 `@revoked` 的主机密钥始终会被拒绝。
+
+## 桌面端与 CLI 加固
+
+桌面后端与 CLI 在 webview、本地文件系统、子进程和外部链接之间强制执行明确边界：
+
+- **桌面 IPC 路径白名单（`AllowedPaths`）：** 读写本地文件的每一条桌面命令（SFTP 上传/下载、备份导入/导出、SSH 密钥选择、AI 报告导出和归档目录）都会针对会话作用域白名单校验传入路径，该白名单仅由原生系统文件对话框、系统拖放事件或应用在同一会话中写入的文件填充。校验前会先规范化路径，拒绝 `..` 遍历组件和末级符号链接，且每个类别上限为 512 条记录。
+- **有界的 PTY、隧道与 AI 资源：** 分离终端的回放缓冲区上限为 512 KiB，桌面隧道上限为 32 条活动隧道，会话录制读取上限为 50 MiB，桌面 AI 桥接层对存储事件（每次运行 1,000 条、20 个已结束运行、32 个待处理终端接管）、IPC 行（1 MiB）、拒绝原因（500 字符）和审批授权（8 小时）均设置了上限。
+- **账单 URL 校验：** 在系统浏览器中打开 Teams 结账或账单门户 URL 之前，桌面应用会校验 URL 协议与主机，防止被篡改的服务器响应启动本地命令或任意协议。
+- **进程环境隔离：** 在桌面应用中更改 `auth.agent_socket` 或启动 agent 时，会将 `SSH_AUTH_SOCK` 显式传递给每个连接和 `ssh-add` 子进程，而不是跨线程修改应用自身的进程环境。
+- **Landlock V6 AI 沙箱：** 在 Linux 主机上，`bssh-ai-jail` 为只读智能体调用强制执行 Landlock V6 作用域、环境隔离和严格的 `--read` 路径校验。完整强制模型参见 [bssh AI 安全](/zh-cn/ai/security/)。
 
 ## 备份与加密导出
 
-`bssh backup` 写入数据库快照，而不是加密容器：文件是明文 SQLite 数据库，权限 0600。它包含与当前数据库相同的数据，因此请同样谨慎保管。
+`bssh backup` 写入数据库快照，而不是加密容器：文件是权限为 0600 的明文 SQLite 数据库。请像保管实时数据库一样妥善保管它。
 
 `bssh export` 可以加密其输出。口令通过 Argon2id 派生为密钥，载荷用 AES-256-GCM 封装：
 
@@ -53,7 +71,7 @@ bssh export --format json -p '<passphrase>' -o hosts.enc
 bssh import -f hosts.enc --passphrase '<passphrase>'
 ```
 
-`--passphrase` 需要配合 `--output`，导出的文件以 0600 创建。口令错误会失败并显示 `Decryption failed: invalid passphrase or corrupted file`；密文损坏时也是同样的消息，因为解密无法区分两者。
+`--passphrase` 需要配合 `--output`，导出的文件以 0600 权限创建。口令错误或密文损坏会失败并显示 `Decryption failed: invalid passphrase or corrupted file`。
 
 :::caution
 用 `-p` 传入的口令是命令行参数：它可能进入 shell 历史记录，并在命令运行期间出现在进程列表中。如果这台机器上这很重要，请删除历史记录条目。
@@ -61,15 +79,15 @@ bssh import -f hosts.enc --passphrase '<passphrase>'
 
 ## 会话录制
 
-录制是终端在会话中显示内容的 asciicast 文件，包括所有打印、回显或粘贴的内容。因此录制可能包含机密。它们是权限 0600 的明文文件，其他用户不可读，磁盘上也没有加密。
+录制是终端在会话中显示内容的 asciicast 文件，包括所有打印、回显或粘贴的内容。录制可能包含机密。它们是权限为 0600 的明文文件，其他用户不可读，磁盘上也没有加密。
 
-- 录制默认关闭。用 `bssh config --recording on` 开启，可用 `bssh config --recording-tags prod` 只录制部分连接，再用 `bssh config --recording off` 关闭。
-- 用 `bssh replay <session-id>` 回放；`bssh history` 可以找到 id。
+- 录制默认关闭。用 `bssh config --recording on` 开启，可用 `bssh config --recording-tags prod` 只录制带特定标签的连接，再用 `bssh config --recording off` 关闭。
+- 用 `bssh replay <session-id>` 回放；`bssh history` 可以找到 ID。
 - 删除录制文件即可移除。录制始终留在本地；bssh 没有任何上传它们的命令。
 
 ## 验证发布的版本
 
-每个发布文件都有两重保障：对 `SHA256SUMS` 的无密钥签名，以及构建来源证明。安装 `cosign` 和 `gh` CLI 后，在下载文件所在目录执行：
+每个发布资产都有两重保障：对 `SHA256SUMS` 的无密钥签名，以及构建来源证明。安装 `cosign` 和 `gh` CLI 后，在下载文件所在目录执行：
 
 ```sh
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
@@ -97,10 +115,10 @@ gh attestation verify bayesian-ssh-linux-x86_64.tar.gz --repo abdoufermat5/bayes
 
 ## bssh AI 与 bssh Teams
 
-如果你让 AI 智能体操作服务器，请阅读 [bssh AI 安全](/zh-cn/ai/security/)：各项限制在哪里执行、如何处理提示注入和密钥，以及需要了解的局限。如果你使用 bssh Teams，请阅读 [bssh Teams 安全](/zh-cn/teams/security/)：同步服务器的信任模型、密码学，以及恢复能力的有无。
+如果你让 AI 智能体操作服务器，请阅读 [bssh AI 安全](/zh-cn/ai/security/)：各项限制在哪里执行、Landlock V6 沙箱、提示注入和脱敏。如果你使用 bssh Teams，请阅读 [bssh Teams 安全](/zh-cn/teams/security/)：同步服务器的信任模型、密码学、通信加固和恢复规则。
 
 <CardGrid>
-	<LinkCard title="bssh AI 安全" description="智能体能做什么、不能做什么，以及每项限制在哪里执行。" href="/zh-cn/ai/security/" />
-	<LinkCard title="bssh Teams 安全" description="同步服务器能看到什么，以及团队密钥如何运作。" href="/zh-cn/teams/security/" />
-	<LinkCard title="配置参考" description="所有设置、文件和环境变量。" href="/zh-cn/reference/configuration/" />
+	<LinkCard title="bssh AI 安全" description="智能体能做什么与不能做什么、Landlock V6 沙箱和证书。" href="/zh-cn/ai/security/" />
+	<LinkCard title="bssh Teams 安全" description="同步服务器能看到什么、通信加固和团队密钥轮换。" href="/zh-cn/teams/security/" />
+	<LinkCard title="配置参考" description="所有设置、SQLite v14 数据库结构和环境变量。" href="/zh-cn/reference/configuration/" />
 </CardGrid>

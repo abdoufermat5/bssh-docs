@@ -55,7 +55,9 @@ bssh add staging-app 10.0.2.10 -t staging,backend
   <TabItem label="Desktop app">
     Click **New host** in the toolbar or press <kbd>Ctrl</kbd>+<kbd>N</kbd> (<kbd>Cmd</kbd>+<kbd>N</kbd> on macOS) to open the connection form.
 
-    ![Host list in desktop app](../../../assets/screenshots/app-hosts.png)
+    In **Console**, each host row shows a live session lamp, route chips for jump hosts, Kerberos, and cloud transports (`ssm://`, `iap://`, `cloudflared://`, `az-bastion://`), and tags. Right-click any host row for quick actions (**Connect**, **Browse files**, **Copy ssh command**, **Edit**, **Duplicate**, **Why this rank?**, **Share with a team…**, **Delete…**). See [Bastion hosts](/guides/bastions/) and [Console and workspaces](/desktop/console/).
+
+    ![The desktop Console showing the host list, live patch-bay lamps, route chips, and sidebar navigation](../../../assets/screenshots/app-console-hosts.png)
   </TabItem>
 </Tabs>
 
@@ -68,13 +70,12 @@ bssh list
 ```
 
 ```text
-🔗 Connections
-══════════════════════════════════════════════════════════════════════
-#   NAME                 HOST                      PORT     INFO
-──────────────────────────────────────────────────────────────────────
-1   web-prod             deploy@web.example.com    22       [prod,web]
-2   db01                 postgres@10.0.1.5         2222     [db,prod]
-──────────────────────────────────────────────────────────────────────
+Connections  2
+#  NAME      TARGET                  PORT  INFO
+────────────────────────────────────────────────────
+1  web-prod  deploy@web.example.com    22  [prod,web]
+2  db01      postgres@10.0.1.5       2222  [db,prod]
+
 Total: 2 connection(s)
 ```
 
@@ -100,16 +101,15 @@ bssh show web-prod
 ```
 
 ```text
-🔗 Connection Details: web-prod
+web-prod  id 9a699d0b-7607-4ee2-8ebc-1f00596ed6d1
 
-  ID:       9a699d0b-7607-4ee2-8ebc-1f00596ed6d1
-  Host:     web.example.com:22
-  User:     deploy
-  Kerberos: Disabled
-  Created:  2026-10-23 08:39:36 UTC
-  Tags:     prod, web
-
-  SSH Command: ssh -p 22 deploy@web.example.com
+  Host              web.example.com:22
+  User              deploy
+  Kerberos          Disabled
+  Agent forwarding  Disabled
+  Created           2026-10-23 08:39:36 UTC
+  Tags              prod, web
+  SSH Command       ssh -p 22 deploy@web.example.com
 ```
 
 The output displays all stored fields and the exact `ssh` command `bssh` constructs when establishing the session.
@@ -237,8 +237,8 @@ bssh remove -t staging
 bssh remove -t staging -f
 ```
 
-:::caution
-Removing a connection permanently deletes its associated session history in the active environment.
+:::note
+Removing a connection deletes the saved host entry, its tags, and its aliases. Past session records remain in session history under the recorded `user@host:port` target.
 :::
 
 ## Next steps

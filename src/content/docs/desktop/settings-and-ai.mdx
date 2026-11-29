@@ -1,0 +1,97 @@
+---
+title: Settings, appearance, and AI agents
+description: Customize theme and density, configure AI agent policies and MCP clients, switch environments, and manage updates in the desktop app.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Open **Settings** from the sidebar footer or press <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd><kbd>,</kbd> on macOS). Settings are organized into eight sections: **Workspace**, **Connection**, **Terminal & files**, **Privacy & history**, **Appearance**, **Sources**, **AI agents**, and **Updates**.
+
+## Appearance and density
+
+Open **Settings** → **Appearance** to choose your color theme, interface density, and display timezone.
+
+![Appearance settings showing Dark, Light, and Match system themes alongside density choices](../../../assets/screenshots/app-settings-appearance.png)
+
+### Themes
+
+Bayesian SSH uses a cool-neutral palette with indigo signal accents:
+
+- **Dark**: High-contrast dark palette built for extended terminal sessions.
+- **Light**: Crisp light palette for bright environments.
+- **Match system**: Automatically follows your operating system's light or dark preference.
+
+![The desktop Console in the Light theme](../../../assets/screenshots/app-console-hosts-light.png)
+
+### Density
+
+Density adjusts spacing consistently across host tables, sidebar navigation, context menus, and settings rows:
+
+- **Compact** (`32 px`): Tight vertical rhythm for large inventories.
+- **Comfortable** (`40 px`): Default balanced spacing.
+- **Spacious** (`48 px`): Relaxed spacing for high-DPI or touch displays.
+
+### Locale
+
+Set **Timezone** under **Locale** to control how timestamps appear in **History**, logs, and audit views (defaults to your system timezone).
+
+## AI agents settings
+
+Open **Settings** → **AI agents** to configure bssh AI without editing TOML by hand. Every setting maps directly to your environment's AI configuration.
+
+![Settings for AI agents showing global defaults, policies, and MCP client installers](../../../assets/screenshots/app-settings-ai.png)
+
+### Global AI defaults
+
+Configure environment-wide safeguards:
+
+- **Approver channel and timeout**: Choose how change proposals are approved (desktop dialog, terminal prompt, or headless deny) and how long approvals stay open.
+- **Output recording and secret redaction**: Record agent command output to the audit trail and redact detected secrets before returning output to the model.
+- **Trusted tag sources**: Specify which inventory sources are allowed to supply tags used in policy selectors.
+
+### Policy management
+
+Create, edit, reorder, and delete AI policies directly from the policy editor modal:
+
+- **Scope**: Target all hosts, specific host names, or tags.
+- **Paths and hard deny rules**: Restrict file reads/writes to allowed paths and block dangerous command patterns.
+- **Execution budgets**: Cap commands per session, output size, and command timeouts.
+- **Approval rules**: Configure T1 (read-only) and T3 (mutating/high-risk) behaviors, opt into ephemeral tunnels (`allow_tunnels`), or enable autonomous mode (`yolo`—no approval prompts, while hard deny rules remain active).
+
+### MCP client installer
+
+Install or remove the bssh AI MCP server integration for supported coding agents directly from **Settings** → **AI agents**:
+
+- **Claude Code** (with an optional `PreToolUse` guard hook that routes raw `ssh` calls through bssh AI)
+- **Codex**
+- **Cursor**
+- **VS Code**
+- **Claude Desktop**
+- **omp**
+- **Antigravity**
+
+See [bssh AI overview](/ai/overview/) and [Connect an agent](/ai/quick-start/) for details on how policies and approvals work.
+
+## Profiles, sources, and accessibility
+
+- **Environment profiles**: Switch profiles from the **Profile** menu at the top of the sidebar or manage them in **Settings** → **Workspace**. Each profile isolates its own hosts, history, tunnels, snippets, workspaces, and Kerberos monitoring.
+- **Inventory sources**: Register and sync SSH config, Ansible, Tailscale, cloud, and infrastructure providers in **Settings** → **Sources**. See [Inventory sources](/guides/inventory-sources/).
+- **Keyboard accessibility**: Menus, radio groups, and tables use roving keyboard navigation (<kbd>↑</kbd>/<kbd>↓</kbd>/<kbd>←</kbd>/<kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd>) with ARIA landmarks and reduced-motion support.
+
+## Software updates
+
+Open **Settings** → **Updates** to see your current version and update channel. Update behavior matches how you installed the app:
+
+- **Snap package**: Managed automatically by the Snap Store, or refresh manually with:
+  ```sh
+  sudo snap refresh bayesian-ssh
+  ```
+- **Package repository or `install.sh`**: Update through your operating system package manager or by re-running the install script.
+- **Signed GitHub release**: Click **Check for updates** to query GitHub for newer signed releases, then click **Install update** to download and apply it. If terminal sessions are open, the app asks for confirmation before restarting.
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Console and workspaces" description="Master the unified Console, splits, tab groups, and shortcuts." href="/desktop/console/" />
+	<LinkCard title="bssh AI overview" description="Learn how AI agents operate safely under policies and approvals." href="/ai/overview/" />
+</CardGrid>

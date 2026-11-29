@@ -1,0 +1,349 @@
+---
+title: Teams 与组织命令
+description: 用于端到端加密团队保险库、成员、设备、审计日志、无人值守智能体与计费的所有 bssh teams 和 bssh org 子命令。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+`bssh teams` 和 `bssh org` 用于管理端到端加密的团队保险库、设备身份、签名审计日志、无人值守 AI 智能体身份、组织与计费。每条命令都接受全局 `--env <ENV_NAME>` 选项。
+
+你的设备密钥受口令保护，可在交互式提示中输入，或在脚本中通过 `BSSH_TEAMS_PASSPHRASE` 提供。有关操作指南，请先阅读 [Teams 概述](/zh-cn/teams/overview/)。核心命令与 AI 命令请参见[命令参考](/zh-cn/reference/cli/)与 [bssh AI 命令](/zh-cn/reference/cli-ai/)。
+
+## Teams
+
+通过端到端加密保险库与团队共享连接。同步服务器只存储密文。团队连接像其他主机一样出现在 `bssh list` 和 `bssh connect` 中，连接其中任一台主机都会在下次同步时向团队审计日志写入一条签名事件。
+
+### bssh teams
+
+```text
+Usage: bssh teams [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `init` | 初始化此机器：创建你的账号与此设备的密钥（需要时验证邮箱）。 |
+| `whoami` | 显示此机器的账号、设备 ID 与指纹。 |
+| `create` | 创建一个团队；你将成为其管理员。 |
+| `list` | 列出此机器上的团队。 |
+| `invite` | 通过邮箱邀请他人（管理员）。 |
+| `uninvite` | 撤销待处理的邀请（管理员）：其令牌停止生效，占用的席位也会释放。 |
+| `join` | 使用邀请令牌与管理员的设备指纹加入团队。 |
+| `grant` | 向等待中的设备授予团队密钥（管理员）；不带 `--fingerprint` 时列出等待中的设备。 |
+| `sync` | 同步一个团队，或同步所有团队。 |
+| `share` | 与团队共享已保存的连接，或向团队连接推送本地修改。 |
+| `unshare` | 为团队中的所有成员删除一条团队连接。 |
+| `members` | 列出团队的成员、其设备以及待处理的邀请。 |
+| `billing` | 显示团队所属组织的方案和席位；订阅或管理订阅（所有者）。 |
+| `remove` | 移除一名成员并轮换团队密钥（管理员）。 |
+| `audit` | 显示并验证团队的完整审计日志（管理员）。 |
+| `device` | 撤销你自己账号的设备，或团队成员的设备（管理员）。 |
+| `agent` | 管理无人值守 AI 智能体身份及其审批请求（管理员）。 |
+
+### bssh teams init
+
+初始化此机器：创建你的账号与此设备的密钥。
+
+```text
+Usage: bssh teams init [OPTIONS] --server <URL> --email <EMAIL>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--server <URL>` | 同步服务器 URL（`https`；仅 localhost 接受 `http`）。 |
+| `--email <EMAIL>` | 你的电子邮箱地址（邀请将发往该邮箱）。 |
+| `--device-name <NAME>` | 此设备的名称，会展示给团队管理员（默认：主机名）。 |
+| `--invite <TOKEN>` | 管理员提供的邀请令牌（仅限受邀注册的服务器必填）。 |
+| `--email-code <CODE>` | 当服务器启用邮箱验证时发送到邮箱的验证码。 |
+
+### bssh teams whoami
+
+显示此机器的账号、设备 ID 和 `SHA256:...` 指纹。
+
+```text
+Usage: bssh teams whoami [OPTIONS]
+```
+
+### bssh teams create
+
+创建一个团队；你将成为其管理员。
+
+```text
+Usage: bssh teams create [OPTIONS] <NAME>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<NAME>` | 团队名称，同时也是它在 `bssh list` 中的清单源名称。 |
+| `--org <ORG>` | 要在其中创建团队的组织：ID 前缀或该组织下某个团队的名称（默认：你拥有的最早的组织，或创建一个新组织）。 |
+
+### bssh teams list
+
+列出此机器上的团队。
+
+```text
+Usage: bssh teams list [OPTIONS]
+```
+
+### bssh teams invite
+
+通过邮箱邀请他人（管理员）。服务器配置了发信时会自动发送令牌邮件，并打印邀请消息。
+
+```text
+Usage: bssh teams invite [OPTIONS] <TEAM> <EMAIL>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+| `<EMAIL>` | 受邀人的电子邮箱地址。 |
+| `--admin` | 将其设为管理员而非普通成员。 |
+
+### bssh teams uninvite
+
+撤销待处理的邀请（管理员）：其令牌停止生效，占用的席位也会释放。
+
+```text
+Usage: bssh teams uninvite [OPTIONS] <TEAM> <EMAIL>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+| `<EMAIL>` | 邀请发送到的电子邮箱地址。 |
+
+### bssh teams join
+
+使用邀请令牌与管理员的设备指纹加入团队。
+
+```text
+Usage: bssh teams join [OPTIONS] --fingerprint <SHA256:...> [TOKEN]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[TOKEN]` | 一次性邀请令牌（除非传入 `--team`，否则必填）。 |
+| `--team <TEAM_ID>` | 通过团队 UUID 完成之前因指纹校验失败而中断的加入。 |
+| `--fingerprint <SHA256:...>` | 与邀请通过带外渠道收到的管理员指纹。 |
+
+### bssh teams grant
+
+向等待中的设备授予团队密钥（管理员）。不带 `--fingerprint` 时，列出等待获取密钥的设备。
+
+```text
+Usage: bssh teams grant [OPTIONS] <TEAM>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+| `--fingerprint <SHA256:...>` | 成员加入后发给你的设备指纹。 |
+
+### bssh teams sync
+
+拉取保险库更新，上传排队中的修改和审计事件，并执行所有待处理的团队密钥轮换。
+
+```text
+Usage: bssh teams sync [OPTIONS] [TEAM]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[TEAM]` | 要同步的团队（默认：此机器上的所有团队）。 |
+
+### bssh teams share
+
+将已保存的连接共享给团队，或将你的本地修改推送到现有团队连接。
+
+```text
+Usage: bssh teams share [OPTIONS] --team <TEAM> <CONNECTION>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<CONNECTION>` | 连接名称或别名。 |
+| `--team <TEAM>` | 要共享连接的目标团队。 |
+
+### bssh teams unshare
+
+为团队中的所有成员删除一条团队连接。
+
+```text
+Usage: bssh teams unshare [OPTIONS] <CONNECTION>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<CONNECTION>` | 连接名称或别名。 |
+
+### bssh teams members
+
+列出团队成员及其设备。每台设备都会显示名称、指纹和完整 UUID（供 `bssh teams device revoke` 使用）；已撤销的设备仍会保留在列表中，并标记为 `revoked <date>`。
+
+```text
+Usage: bssh teams members [OPTIONS] <TEAM>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+
+### bssh teams billing
+
+显示团队所属组织的方案与席位数，或以组织所有者身份打开结账或账单门户。参见 [`bssh org billing`](#bssh-org-billing)。
+
+```text
+Usage: bssh teams billing [OPTIONS] <TEAM>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+| `--checkout` | 打开结账页面为团队所属组织订阅（所有者）。 |
+| `--seats <SEATS>` | 要订阅的席位数（需要 `--checkout`；默认：当前已用席位数，且至少比免费方案多 1 个）。 |
+| `--yearly` | 按年支付而非按月支付（需要 `--checkout`）。 |
+| `--manage` | 打开账单门户，管理银行卡、发票、席位和取消订阅（所有者）。 |
+
+### bssh teams remove
+
+移除一名成员并轮换团队密钥（管理员）。
+
+```text
+Usage: bssh teams remove [OPTIONS] <TEAM> <EMAIL>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+| `<EMAIL>` | 要移除成员的电子邮箱地址。 |
+
+### bssh teams audit
+
+显示并验证团队的审计日志（管理员）。逐页读取日志并从头验证每一条签名和每台设备的哈希链。如有任何部分验证失败，以非零状态退出。
+
+```text
+Usage: bssh teams audit [OPTIONS] <TEAM>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<TEAM>` | 团队名称。 |
+| `--host <CONNECTION>` | 仅显示此团队连接的事件。 |
+| `--member <EMAIL>` | 仅显示此成员的事件。 |
+| `--since <DATE>` | 仅显示自此日期以来收到的事件（`YYYY-MM-DD` 或 RFC 3339）。 |
+| `--limit <N>` | 要显示的最新匹配事件数量（默认：`100`）。验证始终覆盖整个日志。 |
+| `--all` | 显示所有匹配的事件而非仅最新的事件（与 `--limit` 互斥）。 |
+
+### bssh teams device
+
+撤销你自己账号的设备，或在你担任管理员的团队中撤销任何成员的设备。
+
+```text
+Usage: bssh teams device [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `revoke <DEVICE_ID>` | 通过完整 UUID 永久撤销一台设备，立即使该设备的令牌失效，并在其账号所属的每个团队上安排密钥轮换。 |
+
+#### bssh teams device revoke
+
+```text
+Usage: bssh teams device revoke [OPTIONS] <DEVICE_ID>
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `<DEVICE_ID>` | 设备的完整 UUID（由 `bssh teams whoami` 和 `bssh teams members <TEAM>` 显示）。 |
+
+之后请以管理员身份运行 `bssh teams sync` 以发布轮换后的团队密钥。参见[撤销设备](/zh-cn/teams/members/#撤销设备)。
+
+### bssh teams agent
+
+为团队管理无人值守 AI 智能体身份（管理员）。智能体通过 `bssh ai serve` 运行。参见[团队智能体](/zh-cn/ai/teams-agents/)。
+
+```text
+Usage: bssh teams agent [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `add <TEAM> <NAME> [--policy <NAME>]` | 创建一个智能体（独立设备密钥、占用一个席位、使用来自 `ai.policies` 的签名策略，默认 `default`），并写出其凭据文件。 |
+| `list <TEAM>` | 列出团队的智能体。 |
+| `remove <TEAM> <NAME>` | 移除一个智能体、释放其席位并轮换团队密钥。 |
+| `policy <TEAM> <NAME> [--policy <NAME>]` | 使用 `config.json` 中的策略重新签名智能体策略（默认：`default`）。 |
+| `pending <TEAM>` | 列出团队智能体待处理的审批请求。 |
+| `approve <TEAM> <REQUEST> [--reason <REASON>]` | 批准待处理请求（提供唯一 ID 前缀即可）。 |
+| `deny <TEAM> <REQUEST> [--reason <REASON>]` | 拒绝待处理请求。 |
+
+## 组织
+
+一个组织拥有多个团队，并在启用计费的服务器上管理其订阅和席位。席位按组织计算：同一个人在组织内的多个团队中只占一个席位，一条待处理的邀请也会占用一个席位。参见[组织](/zh-cn/teams/organizations/)。
+
+### bssh org
+
+```text
+Usage: bssh org [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `list` | 列出你可见的组织。 |
+| `show [ORG]` | 显示组织的所有者、团队和席位。 |
+| `create` | 创建一个空组织（每个账号可免费拥有一个）。 |
+| `owners` | 添加或移除组织所有者（所有者）。 |
+| `billing [ORG]` | 显示方案与席位，或打开结账/账单门户（所有者）。 |
+
+### bssh org list
+
+```text
+Usage: bssh org list [OPTIONS]
+```
+
+### bssh org show
+
+```text
+Usage: bssh org show [OPTIONS] [ORG]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[ORG]` | 组织 ID 前缀或该组织下某个团队的名称（默认：你唯一的组织）。 |
+
+### bssh org create
+
+```text
+Usage: bssh org create [OPTIONS]
+```
+
+### bssh org owners
+
+```text
+Usage: bssh org owners [OPTIONS] <COMMAND>
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `add <ORG> <EMAIL>` | 将组织内某个团队的成员设为所有者（所有者）。 |
+| `remove <ORG> <EMAIL>` | 移除一位所有者（所有者；最后一位所有者无法被移除）。 |
+
+### bssh org billing
+
+```text
+Usage: bssh org billing [OPTIONS] [ORG]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `[ORG]` | 组织 ID 前缀或该组织下某个团队的名称（默认：你唯一的组织）。 |
+| `--checkout` | 打开结账页面为组织订阅（所有者）。 |
+| `--seats <SEATS>` | 要订阅的席位数（需要 `--checkout`；默认：当前已用席位数，且至少比免费方案多 1 个）。 |
+| `--yearly` | 按年支付而非按月支付（需要 `--checkout`）。 |
+| `--manage` | 打开账单门户：银行卡、发票、席位和取消订阅（所有者）。 |
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="核心命令参考" description="连接、exec、文件传输、代码片段、隧道与诊断。" href="/zh-cn/reference/cli/" />
+	<LinkCard title="bssh AI 命令" description="MCP 服务器、策略、审批、审计日志与网关。" href="/zh-cn/reference/cli-ai/" />
+	<LinkCard title="Teams 安全" description="零知识信任边界、密码学与恢复规则。" href="/zh-cn/teams/security/" />
+</CardGrid>

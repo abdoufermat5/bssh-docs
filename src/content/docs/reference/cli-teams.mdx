@@ -1,0 +1,349 @@
+---
+title: Teams and organizations commands
+description: Every bssh teams and bssh org subcommand for end-to-end encrypted team vaults, members, devices, audit logs, unattended agents and billing.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+`bssh teams` and `bssh org` manage end-to-end encrypted team vaults, device identities, signed audit logs, unattended AI agent identities, organizations and billing. Every command accepts the global `--env <ENV_NAME>` flag.
+
+Your device keys are protected by a passphrase, prompted interactively or read from `BSSH_TEAMS_PASSPHRASE` for scripts. For walkthroughs, start with [Teams overview](/teams/overview/). For core commands and AI commands, see [Command reference](/reference/cli/) and [bssh AI commands](/reference/cli-ai/).
+
+## Teams
+
+Share connections with your team through an end-to-end encrypted vault. The sync server stores only ciphertext. Team connections appear in `bssh list` and `bssh connect` like any other host, and connecting to one records a signed event in the team's audit log at the next sync.
+
+### bssh teams
+
+```text
+Usage: bssh teams [OPTIONS] <COMMAND>
+```
+
+| Command | Description |
+| --- | --- |
+| `init` | Set up this machine: create your account and this device's keys (verifies email when required). |
+| `whoami` | Show this machine's account, device ID and fingerprint. |
+| `create` | Create a team; you become its admin. |
+| `list` | List the teams on this machine. |
+| `invite` | Invite someone by email (admin). |
+| `uninvite` | Revoke a pending invite (admin): its token stops working and its seat is free again. |
+| `join` | Join a team with an invite token and the admin's device fingerprint. |
+| `grant` | Give the team key to a waiting device (admin); lists waiting devices without `--fingerprint`. |
+| `sync` | Sync one team, or every team. |
+| `share` | Share a saved connection with a team, or push edits to a team connection. |
+| `unshare` | Delete a team connection for everyone in the team. |
+| `members` | List a team's members, their devices and pending invites. |
+| `billing` | Show the plan and seats of a team's organization; subscribe or manage the subscription (owner). |
+| `remove` | Remove a member and rotate the team key (admin). |
+| `audit` | Show and verify the team's entire audit log (admin). |
+| `device` | Revoke a device of your account or of a team member (admin). |
+| `agent` | Manage unattended AI agent identities and their approval requests (admin). |
+
+### bssh teams init
+
+Set up this machine: create your account and this device's keys.
+
+```text
+Usage: bssh teams init [OPTIONS] --server <URL> --email <EMAIL>
+```
+
+| Flag | Description |
+| --- | --- |
+| `--server <URL>` | Sync server URL (`https`; `http` is accepted only for localhost). |
+| `--email <EMAIL>` | Your email address (invites are sent to it). |
+| `--device-name <NAME>` | Name for this device, shown to team admins (default: hostname). |
+| `--invite <TOKEN>` | Invite token from your admin (required on invite-only servers). |
+| `--email-code <CODE>` | Verification code emailed by the server when email verification is enabled. |
+
+### bssh teams whoami
+
+Show this machine's account, device ID and `SHA256:...` fingerprint.
+
+```text
+Usage: bssh teams whoami [OPTIONS]
+```
+
+### bssh teams create
+
+Create a team; you become its admin.
+
+```text
+Usage: bssh teams create [OPTIONS] <NAME>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<NAME>` | Team name, also used as its source name in `bssh list`. |
+| `--org <ORG>` | Organization to create it in: an ID prefix or one of its team names (default: the oldest organization you own, or a new one). |
+
+### bssh teams list
+
+List the teams on this machine.
+
+```text
+Usage: bssh teams list [OPTIONS]
+```
+
+### bssh teams invite
+
+Invite someone by email (admin). The server emails the token when configured to do so, and prints the invite message.
+
+```text
+Usage: bssh teams invite [OPTIONS] <TEAM> <EMAIL>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+| `<EMAIL>` | Email address of the person to invite. |
+| `--admin` | Make them an admin instead of a regular member. |
+
+### bssh teams uninvite
+
+Revoke a pending invite (admin): its token stops working and its seat is free again.
+
+```text
+Usage: bssh teams uninvite [OPTIONS] <TEAM> <EMAIL>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+| `<EMAIL>` | Email address the invite was sent to. |
+
+### bssh teams join
+
+Join a team with an invite token and the admin's device fingerprint.
+
+```text
+Usage: bssh teams join [OPTIONS] --fingerprint <SHA256:...> [TOKEN]
+```
+
+| Flag | Description |
+| --- | --- |
+| `[TOKEN]` | Single-use invite token (required unless `--team` is passed). |
+| `--team <TEAM_ID>` | Finish a join whose fingerprint check failed, by team UUID. |
+| `--fingerprint <SHA256:...>` | The admin's fingerprint, received out of band with the invite. |
+
+### bssh teams grant
+
+Give the team key to a waiting device (admin). Without `--fingerprint`, lists the devices waiting for the key.
+
+```text
+Usage: bssh teams grant [OPTIONS] <TEAM>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+| `--fingerprint <SHA256:...>` | Fingerprint the member sent you after joining. |
+
+### bssh teams sync
+
+Pull vault updates, upload queued edits and audit events, and run any pending team key rotation.
+
+```text
+Usage: bssh teams sync [OPTIONS] [TEAM]
+```
+
+| Flag | Description |
+| --- | --- |
+| `[TEAM]` | Team to sync (default: all teams on this machine). |
+
+### bssh teams share
+
+Share a saved connection with a team, or push your local edits to an existing team connection.
+
+```text
+Usage: bssh teams share [OPTIONS] --team <TEAM> <CONNECTION>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<CONNECTION>` | Connection name or alias. |
+| `--team <TEAM>` | Team to share the connection with. |
+
+### bssh teams unshare
+
+Delete a team connection for everyone in the team.
+
+```text
+Usage: bssh teams unshare [OPTIONS] <CONNECTION>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<CONNECTION>` | Connection name or alias. |
+
+### bssh teams members
+
+List a team's members and their devices. Each device shows its name, fingerprint and full UUID (for `bssh teams device revoke`); revoked devices stay listed, marked `revoked <date>`.
+
+```text
+Usage: bssh teams members [OPTIONS] <TEAM>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+
+### bssh teams billing
+
+Show the plan and seats of a team's organization, or open checkout / billing portal as an organization owner. See [`bssh org billing`](#bssh-org-billing).
+
+```text
+Usage: bssh teams billing [OPTIONS] <TEAM>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+| `--checkout` | Open a checkout page to subscribe the team's organization (owner). |
+| `--seats <SEATS>` | Seats to subscribe for (requires `--checkout`; default: seats in use, at least one above the free plan). |
+| `--yearly` | Pay yearly instead of monthly (requires `--checkout`). |
+| `--manage` | Open the billing portal for card, invoices, seats and cancellation (owner). |
+
+### bssh teams remove
+
+Remove a member and rotate the team key (admin).
+
+```text
+Usage: bssh teams remove [OPTIONS] <TEAM> <EMAIL>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+| `<EMAIL>` | Email address of the member to remove. |
+
+### bssh teams audit
+
+Show and verify the team's audit log (admin). Reads the log page by page and verifies every signature and per-device hash chain from the beginning. Exits non-zero if anything fails to verify.
+
+```text
+Usage: bssh teams audit [OPTIONS] <TEAM>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<TEAM>` | Team name. |
+| `--host <CONNECTION>` | Show only events for this team connection. |
+| `--member <EMAIL>` | Show only events by this member. |
+| `--since <DATE>` | Show only events received since this date (`YYYY-MM-DD` or RFC 3339). |
+| `--limit <N>` | Number of newest matching events to display (default: `100`). Verification always covers the entire log. |
+| `--all` | Show every matching event instead of the newest ones (conflicts with `--limit`). |
+
+### bssh teams device
+
+Revoke a device of your own account, or of any member in a team where you are an admin.
+
+```text
+Usage: bssh teams device [OPTIONS] <COMMAND>
+```
+
+| Command | Description |
+| --- | --- |
+| `revoke <DEVICE_ID>` | Permanently revoke a device by full UUID, invalidating its tokens immediately and scheduling key rotation on every team its account belongs to. |
+
+#### bssh teams device revoke
+
+```text
+Usage: bssh teams device revoke [OPTIONS] <DEVICE_ID>
+```
+
+| Flag | Description |
+| --- | --- |
+| `<DEVICE_ID>` | Full UUID of the device (shown by `bssh teams whoami` and `bssh teams members <TEAM>`). |
+
+Run `bssh teams sync` as an admin afterwards to post the rotated team key. See [Revoke a device](/teams/members/#revoke-a-device).
+
+### bssh teams agent
+
+Manage unattended AI agent identities for a team (admin). Agents run via `bssh ai serve`. See [Teams agents](/ai/teams-agents/).
+
+```text
+Usage: bssh teams agent [OPTIONS] <COMMAND>
+```
+
+| Command | Description |
+| --- | --- |
+| `add <TEAM> <NAME> [--policy <NAME>]` | Create an agent (own device keys, one seat, signed policy from `ai.policies`, default `default`) and write its credential file. |
+| `list <TEAM>` | List the team's agents. |
+| `remove <TEAM> <NAME>` | Remove an agent, free its seat and rotate the team key. |
+| `policy <TEAM> <NAME> [--policy <NAME>]` | Re-sign an agent's policy from `config.json` (default: `default`). |
+| `pending <TEAM>` | List pending approval requests from team agents. |
+| `approve <TEAM> <REQUEST> [--reason <REASON>]` | Approve a pending request (a unique ID prefix is enough). |
+| `deny <TEAM> <REQUEST> [--reason <REASON>]` | Deny a pending request. |
+
+## Organizations
+
+An organization owns teams and, on servers with billing, their subscription and seats. Seats are counted per organization: someone in several of its teams uses one seat, and a pending invite holds one. See [Organizations](/teams/organizations/).
+
+### bssh org
+
+```text
+Usage: bssh org [OPTIONS] <COMMAND>
+```
+
+| Command | Description |
+| --- | --- |
+| `list` | List the organizations you can see. |
+| `show [ORG]` | Show an organization's owners, teams and seats. |
+| `create` | Create an empty organization (one is free per account). |
+| `owners` | Add or remove organization owners (owner). |
+| `billing [ORG]` | Show plan and seats, or open checkout / billing portal (owner). |
+
+### bssh org list
+
+```text
+Usage: bssh org list [OPTIONS]
+```
+
+### bssh org show
+
+```text
+Usage: bssh org show [OPTIONS] [ORG]
+```
+
+| Flag | Description |
+| --- | --- |
+| `[ORG]` | Organization ID prefix or one of its team names (default: your only organization). |
+
+### bssh org create
+
+```text
+Usage: bssh org create [OPTIONS]
+```
+
+### bssh org owners
+
+```text
+Usage: bssh org owners [OPTIONS] <COMMAND>
+```
+
+| Command | Description |
+| --- | --- |
+| `add <ORG> <EMAIL>` | Make a member of one of the organization's teams an owner (owner). |
+| `remove <ORG> <EMAIL>` | Remove an owner (owner; the last owner cannot be removed). |
+
+### bssh org billing
+
+```text
+Usage: bssh org billing [OPTIONS] [ORG]
+```
+
+| Flag | Description |
+| --- | --- |
+| `[ORG]` | Organization ID prefix or one of its team names (default: your only organization). |
+| `--checkout` | Open a checkout page to subscribe the organization (owner). |
+| `--seats <SEATS>` | Seats to subscribe for (requires `--checkout`; default: seats in use, at least one above the free plan). |
+| `--yearly` | Pay yearly instead of monthly (requires `--checkout`). |
+| `--manage` | Open the billing portal: card, invoices, seats and cancellation (owner). |
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Core command reference" description="Connections, exec, transfers, snippets, tunnels and diagnostics." href="/reference/cli/" />
+	<LinkCard title="bssh AI commands" description="MCP server, policies, approvals, audit logs and gateways." href="/reference/cli-ai/" />
+	<LinkCard title="Teams security" description="Zero-knowledge trust perimeter, cryptography and recovery rules." href="/teams/security/" />
+</CardGrid>

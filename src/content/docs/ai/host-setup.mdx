@@ -1,28 +1,32 @@
 ---
 title: Host setup
-description: Prepare servers for bssh AI agents with a low-privilege agent user, a read-only jail for reads, and a local CA so each approved step runs with a certificate for that one command.
+description: Prepare servers for bssh AI agents with a low-privilege agent user, a Landlock V6 or bubblewrap read-only jail, and a local CA so each approved step runs with a certificate for that one command.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-bssh AI works on any host you can already reach: the policy, the approvals and the log don't depend on the server. Three things on the host make the limits hold even if bssh on your machine were bypassed. None of them is required, and `bssh ai doctor` tells you which ones a host has.
+bssh AI works on any host you can already reach: the policy, the approvals and the signed audit log don't depend on the server. Three optional layers on the host make those limits hold even if bssh on your machine were bypassed. `bssh ai doctor` tells you which ones each host has.
 
 | On the host | What it gives you |
 | --- | --- |
-| A read-only jail (Landlock or bubblewrap) | Reads that can't write or open a network connection, so they run without asking |
-| The `bssh-agent` user | A separate, unprivileged account for agent writes, with no password and no sudo |
+| A read-only jail (Landlock V6 or bubblewrap) | Reads that can't write, open TCP sockets or signal outside the sandbox |
+| The `bssh-agent` user | A separate, unprivileged account for agent commands, with no password and no sudo |
 | Trust in your local CA | Approved steps run with a two-minute certificate that only allows that exact command |
 
 ## The read-only jail
 
-bssh looks for a jail the first time an agent uses a host, and uses the best one available:
+bssh probes for a jail the first time an agent uses a host and picks the strongest one available:
 
-1. **Landlock**, through `setpriv` from util-linux 2.40 or later: no writes anywhere, reads limited to the policy's `read_paths`, and no TCP connections on kernels whose Landlock supports it.
-2. **bubblewrap** (`bwrap`): the whole file system mounted read-only, a private `/tmp`, and no network.
+1. **Landlock**, through `setpriv --landlock-access` (util-linux 2.40 or later) or the `bssh-jail` (`bssh-ai-jail`) helper installed under `~bssh-agent/.local/bin`:
+   - targets **Landlock ABI V6**: no filesystem writes anywhere (except `/dev/null`), reads restricted to system library paths plus the policy's `read_paths`, no TCP bind or connect (ABI 4+), and **abstract Unix socket and signal scopes** (ABI 6);
+   - closes inherited file descriptors (`>= 3`), clears the environment to minimal `PATH=/usr/bin:/bin`, `HOME=/nonexistent` and `LC_ALL=C`;
+   - validates every `--read` path strictly (must be absolute, must not contain `..`, and never `/`);
+   - fails closed (exit 126 without running the command) when the kernel cannot enforce the full ruleset unless `--allow-partial` was explicitly requested.
+2. **bubblewrap** (`bwrap`): mounts the file system read-only, provides a private `/tmp`, unshares the network namespace (`--unshare-net`), and masks literal `deny_paths` entries.
 
-On a host with a jail, `run_readonly` and `run_many` run whatever the agent sends inside it, and the policy allows them without asking. A command that turns out to write simply fails. On a host without one, bssh only allows commands its parser judges read-only, and anything else asks.
+When a host has both a jail and a trusted local CA (so reads run inside the jail as the low-privilege `bssh-agent` principal), `run_readonly` and `run_many` run inside the jail without asking: any command that tries to write or connect fails at the kernel boundary. On a host without a jail—or when reads still run as your login user where Landlock cannot express globbed `deny_paths`—bssh allows only commands its analyzer proves read-only, and asks for anything else.
 
-Installing `bwrap` (`apt install bubblewrap`, `dnf install bubblewrap`) is usually the quickest way to get a jail on a host.
+Installing `bwrap` (`apt install bubblewrap`, `dnf install bubblewrap`) is usually the quickest way to add a jail on older kernels, while a Linux kernel with Landlock V6 plus `bssh-jail` or util-linux 2.40+ provides native kernel scoping with no container wrapper.
 
 ## The agent user
 
@@ -31,7 +35,7 @@ bssh ai setup web-1          # one host
 bssh ai setup -t staging     # every host with a tag
 ```
 
-`bssh ai setup` needs root once, through sudo, and shows the exact script before it runs anything:
+`bssh ai setup` needs root once, through sudo, and prints the exact script before it runs anything:
 
 ```text frame="terminal"
 $ bssh ai setup web-1 --dry-run
@@ -43,24 +47,24 @@ It does not change firewalls or sudoers.
 Dry run: nothing was changed.
 ```
 
-The user is in the `systemd-journal` and `adm` groups when they exist, so it can read logs. bssh doesn't install sudo rules or firewall rules: those are yours to decide. `bssh ai doctor` suggests the narrowest sudo lines the policy needs, for example:
+The user is added to the `systemd-journal` and `adm` groups when they exist so it can read logs. bssh never installs sudoers or firewall rules automatically: those remain yours to decide. `bssh ai doctor` suggests the narrowest sudo lines your policy needs, for example:
 
 ```text
 bssh-agent ALL=(root) NOPASSWD: /usr/bin/systemctl reload nginx
 ```
 
-and reminds you to restrict the agent user's outbound traffic on your firewall if you can.
+and reminds you to restrict the agent user's outbound traffic on your firewall where possible.
 
 ## Approval-bound certificates
 
-With a local certificate authority, an approved command doesn't run with a long-lived key. For each one, from `run`, `service` or a change plan, bssh signs a new certificate, valid for that command only:
+With a local certificate authority, an approved command doesn't run with a long-lived key. For each approved command—from `run`, `service` or a change plan—bssh signs a fresh certificate valid for that one command only:
 
 - principal `bssh-agent`, so it logs in as the agent user only;
 - the step's command as a forced command, so the certificate can run nothing else;
-- no terminal, no port or agent forwarding;
+- no terminal, no port forwarding and no agent forwarding;
 - valid for two minutes.
 
-File edits are written over SFTP with your connection's own credentials, after approval and once the original is backed up.
+File edits (`edit_file`) and uploads (`push_file`) transfer over SFTP with your connection's credentials after approval and after backing up any existing target.
 
 <Steps>
 
@@ -70,7 +74,7 @@ File edits are written over SFTP with your connection's own credentials, after a
    bssh ai ca init
    ```
 
-   The key stays on your machine, in a 0600 file. To protect it with a passphrase, set `BSSH_AI_CA_PASSPHRASE` when you run `ca init`.
+   The key stays on your machine in a `0600` file. To protect it with a passphrase, set `BSSH_AI_CA_PASSPHRASE` when running `ca init`.
 
 2. Make hosts trust it:
 
@@ -79,12 +83,12 @@ File edits are written over SFTP with your connection's own credentials, after a
    bssh ai ca trust -t staging
    ```
 
-   This adds the CA to `TrustedUserCAKeys` (next to any CA the host already trusts), maps the `bssh-agent` principal to the `bssh-agent` user only, and checks the new configuration with `sshd -t` before it reloads `sshd`. If the check fails, the previous configuration is put back. Like `setup`, it shows the script first and `--dry-run` stops there.
+   This adds the CA to `TrustedUserCAKeys` (alongside any CA the host already trusts), maps the `bssh-agent` principal to the `bssh-agent` user only, and validates the configuration with `sshd -t` before reloading `sshd`. If the check fails, the previous configuration is restored. Like `setup`, it prints the script first and `--dry-run` stops there.
 
 </Steps>
 
 <Aside type="caution">
-Once a local CA exists, approved commands use certificates on every host. Run `bssh ai setup` and `bssh ai ca trust` on the hosts agents may change, or those commands fail. They fail closed: bssh never falls back to your own key for them.
+Once a local CA exists, approved commands use certificates on every certificate-capable host. Run `bssh ai setup` and `bssh ai ca trust` on the hosts agents may change, or those commands fail closed: bssh never falls back to your own key for them.
 </Aside>
 
 ## Check a host
@@ -94,6 +98,6 @@ bssh ai doctor web-1
 bssh ai doctor -t staging
 ```
 
-For each host: whether it is reachable, which route it takes (`direct`, `jump host <name>`, `Kerberos bastion <name>` or `ssh_config ProxyJump <hop>`), whether `bssh-agent` exists, which jail it has, whether it trusts your CA, and the sudo rules your policy would need. It also lists the agent clients bssh found on your machine and whether they are set up with `bssh ai install`.
+For each host, `bssh ai doctor` reports whether it is reachable, which route it takes (`direct`, `jump host <name>`, `Kerberos bastion <name>`, cloud transport or `ssh_config ProxyJump <hop>`), whether `bssh-agent` exists, which jail it has, whether it trusts your CA, and the sudo rules your policy would need. It also lists the MCP clients detected on your machine and whether they are configured with `bssh ai install`.
 
 A Kerberos bastion changes what is possible on a host: commands run as your user, and certificates and the separate agent user are not available. See [Bastions and jump hosts](/ai/bastions/).

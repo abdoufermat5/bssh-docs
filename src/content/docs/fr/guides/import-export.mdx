@@ -23,7 +23,7 @@ bssh import
 ```
 
 ```text
-✅ Successfully imported 14 connection(s) from SSH config
+Successfully imported 14 connection(s) from SSH config
 ```
 
 Pour indiquer un autre fichier de configuration :
@@ -52,8 +52,8 @@ bssh import -f hosts-backup.enc --passphrase "correct horse battery staple"
 ```
 
 ```text
-🔓 Decrypting import file with passphrase...
-✅ Imported 8 connection(s) from JSON backup (2 already existed).
+Decrypting import file with passphrase...
+Imported 8 connection(s) from JSON backup (2 already existed).
 ```
 
 ## Exporter des connexions
@@ -106,8 +106,8 @@ bssh export -o hosts-backup.enc --passphrase "correct horse battery staple"
 ```
 
 ```text
-🔒 Encrypting export with passphrase...
-✅ Exported 28 connections to hosts-backup.enc
+Encrypting export with passphrase...
+Exported 28 connections to hosts-backup.enc
 ```
 
 #### Conception cryptographique
@@ -119,16 +119,20 @@ Les exportations chiffrées utilisent un chiffrement authentifié pour garantir 
 - **Format de fichier** : un en-tête magique `BSSH` suivi d'un octet de version (`0x02`), d'un sel de 16 octets, d'un nonce de 12 octets et du texte chiffré auquel est ajoutée l'étiquette GCM.
 - **Écriture sécurisée** : les fichiers sont d'abord écrits dans un fichier temporaire aux droits stricts `0600` (`-rw-------`), puis renommés de façon atomique vers la destination finale.
 
+## Exporter et importer des extraits
+
+Pour transférer séparément des modèles de commandes réutilisables et des runbooks au format JSON portable, utilisez `bssh snippet export` et `bssh snippet import`. Consultez [Extraits et runbooks](/fr/guides/snippets/).
+
 ## Sauvegarder la base de données
 
-Tandis que `bssh export` sérialise les définitions de connexions, `bssh backup` capture l'intégralité de la base de données SQLite, y compris l'historique des sessions, les pondérations de classement et les alias.
+Tandis que `bssh export` sérialise les définitions de connexions, `bssh backup` capture l'intégralité de la base de données SQLite, y compris l'historique des sessions, les pondérations de classement, les alias, les extraits, les tunnels et les espaces de travail enregistrés.
 
 ```sh
 bssh backup
 ```
 
 ```text
-✅ Database successfully backed up to: /home/user/.local/share/bayesian-ssh/backups/backup-2026-10-23-093000.db
+Database successfully backed up to: /home/user/.local/share/bayesian-ssh/backups/backup-2026-10-23-093000.db
 ```
 
 ### Destination de la sauvegarde
@@ -156,12 +160,12 @@ bssh restore ~/backups/bssh-snapshot.db
 ```
 
 ```text
-⚠️  WARNING: This will replace your current database with:
-    ~/backups/bssh-snapshot.db
-    Your existing database will be safely backed up first.
+WARNING: This will overwrite your current connection database!
+Current database: /home/user/.local/share/bayesian-ssh/environments/default/history.db
+Restore file:     ~/backups/bssh-snapshot.db
 
 Are you sure you want to restore? [y/N] y
-✅ Database successfully restored from: ~/backups/bssh-snapshot.db
+Database successfully restored from: ~/backups/bssh-snapshot.db
 ```
 
 Pour ignorer l'invite de confirmation dans les scripts automatisés, ajoutez `-f` ou `--force` :

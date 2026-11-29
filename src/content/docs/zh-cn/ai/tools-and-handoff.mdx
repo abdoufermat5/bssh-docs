@@ -1,0 +1,106 @@
+---
+title: 工具与接管
+description: bssh AI 提供的全部 22 个 MCP 工具，包括文件传输、已保存的代码片段、按需启用的环回隧道以及向桌面端 Console 的运维人员接管。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+
+`bssh ai mcp` 通过 MCP 提供 22 个工具，分为四类：读取与观察主机、变更主机、开启临时环回隧道，以及协调接管与审批。在 `observe` 配置档下，写入与隧道工具会从工具列表中隐藏，智能体不会把轮次浪费在尝试调用它们上。
+
+## 读取与观察工具
+
+读取工具用于检查你的清单并从范围内的主机收集信息。服务器输出会作为不可信数据返回，并在模型看到之前对机密内容进行脱敏。
+
+| 工具 | 作用 | 策略行为 |
+| --- | --- | --- |
+| `list_hosts` | 列出策略范围内的已保存主机（名称、地址、标签）。范围外的主机不会显示。 | 始终允许 |
+| `host_info` | 返回主机的标签、内核、运行时间与防护状态（沙箱、证书、`bssh-agent`）。 | 范围内始终允许 |
+| `observe` | 不使用 shell 命令收集结构化主机信息：`services`、`failed_units`、`disk`、`memory`、`ports`、`processes`、`containers`、`packages`。 | 范围内始终允许 |
+| `read_file` | 读取远程文本文件，受大小上限限制并支持可选的字节范围。 | 在 `read_paths` 内允许；之外询问；拒绝 `deny_paths` |
+| `search_logs` | 在远程搜索 systemd 单元日志或日志文件，筛选在主机端完成。 | 范围内始终允许；拒绝 `deny_paths` |
+| `run_readonly` | 在一台主机上执行只读 shell 命令；主机配有只读沙箱时在沙箱内运行。 | 可证明为只读或以 `bssh-agent` 在沙箱内运行时允许；否则询问 |
+| `run_many` | 在所有带指定标签的范围内主机上并行运行一条只读命令。 | 与 `run_readonly` 相同，按主机逐台判定 |
+| `list_snippets` | 只读列出已保存的运维[代码片段](/zh-cn/guides/snippets/)和运维手册（支持按标签或关键词过滤）。代码片段正文中的机密会被脱敏。 | 始终允许 |
+| `fetch_artifact` | 将远程文件下载到此次运行本地的 artifacts 目录以供检查。 | 强制检查 `read_paths` 和 `deny_paths` |
+
+`fetch_artifact` 强制执行 **25 MiB** 的流式传输硬上限，在检查 `read_paths` 和 `deny_paths` 前会先解析远程符号链接，并返回本地文件路径、字节大小和 SHA-256 摘要。
+
+## 写入与变更工具
+
+写入工具会修改远程状态。所有写入工具在 `observe` 中隐藏，在 `operate` 和 `oncall` 中需要人工审批，并消耗本次运行的 `changes_per_run` 预算。
+
+| 工具 | 作用 | 安全机制 |
+| --- | --- | --- |
+| `propose_change` | 提交一个结构化变更计划（`steps`、`verify`、`rollback`），只需审批一次。 | 策略先检查每一个步骤；批准会签名该计划的 SHA-256 哈希 |
+| `apply_change` | 按顺序执行已批准的变更计划，遇到首次失败即停止，并执行其 `verify` 步骤。 | 拒绝哈希发生过变化的计划；跨多台主机时先将第一台作为金丝雀验证 |
+| `edit_file` | 对远程文本文件应用统一 diff。 | 审批人看到确切的 diff；强制检查 `write_paths` 和 `deny_paths`；在远程和本地备份原文件 |
+| `push_file` | 将本地文件上传到远程主机（25 MiB 硬上限）。 | 拒绝敏感的本地路径；强制检查远程 `write_paths` 和 `deny_paths`；为现有远程目标文件保留备份以便撤销 |
+| `service` | 对 systemd 单元执行 `start`、`stop`、`restart` 或 `reload`，随后检查单元是否处于 active 状态。 | 需要审批；配置了本地 CA 时使用强制命令证书 |
+| `run` | 在只读沙箱外执行任意命令。仅在变更计划不适用时作为最后手段使用。 | 解析、打标签并检查 `deny` 和 `deny_paths`；需要审批 |
+| `undo` | 恢复先前变更所备份的文件，并执行计划中的 `rollback` 步骤。 | 与其他变更一样需要审批 |
+
+## 临时隧道
+
+两个工具让智能体能够访问远程主机上仅绑定到环回地址的服务（例如本地健康检查端点、指标端口或数据库管理套接字），而无需将其暴露在网络上：
+
+| 工具 | 作用 |
+| --- | --- |
+| `open_tunnel` | 通过范围内的 SSH 主机开启一个仅限环回（`127.0.0.1:0`）的临时本地端口转发，并返回分配的本地端口和 `tunnel_id`。 |
+| `close_tunnel` | 根据 `tunnel_id` 关闭当前运行期间开启的活动隧道。 |
+
+在包括 `yolo` 在内的所有四个配置档中，隧道**默认关闭**。要允许使用隧道，必须在策略中显式启用（在 `config.json` 中设置 `"allow_tunnels": true`，或在 **Settings → AI agents** 中开启）。即使在 `observe` 策略中设置了该项，`observe` 依然拒绝隧道。
+
+智能体的每条隧道都有严格限制：
+
+- 仅绑定到 `127.0.0.1` 上由操作系统分配的临时端口（`127.0.0.1:0`）；
+- 开启时需要人工审批（`yolo` 配置档除外）；
+- 每次运行最多同时开启 **4 条活动隧道**；
+- 在运行停止、达到 `run_ttl` 超时或触发熔断器暂停时自动拆除。
+
+由运维人员管理的持久隧道和 SOCKS 代理，参见[隧道](/zh-cn/guides/tunnels/)。
+
+## 运维人员接管
+
+有些任务适合回到人工终端中处理：交互式迁移、密码提示、多步骤排障，或者你更希望亲自执行的生产变更。智能体不必在最后输出一大段文字，而是可以调用 `handoff_session`。
+
+`handoff_session` 会把目标主机、智能体发现结果的摘要、可选的工作目录（`cwd`）和可选的 `suggested_command` 发送到桌面应用：
+
+- bssh 会在此次运行的审计日志中写入一条签名的接管事件；
+- 如果桌面应用已通过 AI IPC 连接，**AI agents** 视图下的 **Operator handoffs** 中会立即弹出通知和卡片；
+- 点击 **Take over in Console** 会在桌面端 [Console](/zh-cn/desktop/console/) 中打开一个到该主机的交互式 SSH 标签页，并将 `suggested_command` 预填在提示符处，但不会执行；
+- 点击 **Dismiss** 会清除该待处理的接管卡片。
+
+<Aside type="note">
+`handoff_session` 永远不会自动执行 `suggested_command`。你可以在自己的终端中检查该命令，只有在确定要执行时才按 <kbd>Enter</kbd>。
+</Aside>
+
+<DemoVideo
+	label="演示：Claude Code 开启按需启用的环回隧道以检查内部服务，随后调用 handoff_session 将主机和建议命令转交给 bssh 桌面端 Console 中的运维人员。"
+	src="/demo/ai-claude-tunnels-handoff.mp4"
+	poster="/demo/ai-claude-tunnels-handoff.jpg"
+	frame="terminal"
+	title="Claude Code + bssh AI"
+	caption="同一次运行中的环回隧道与运维人员接管：open_tunnel 将内部端口转发到 127.0.0.1，随后 handoff_session 将上下文发送到桌面端 Console。"
+/>
+
+![桌面应用中的 AI agents 实时视图，显示活动运行、调用时间线与待处理的运维人员接管](../../../../assets/screenshots/app-ai-live.png)
+
+## 控制与审批工具
+
+三个工具让智能体可以跟踪自身限额、申请扩大范围以及规范地等待人工决定：
+
+| 工具 | 作用 |
+| --- | --- |
+| `status` | 返回此次运行的范围、剩余预算、待审批请求、有效临时授权、已开启的隧道和已记录的变更。 |
+| `request_access` | 向人工申请临时扩大范围（额外的主机或标签），而不是静默失败。即使在 `yolo` 下也始终需要人工审批。 |
+| `wait_approval` | 获取任何返回了 `{status: "pending"}` 的工具调用结果。传入 `request_id`；它会阻塞最多 50 秒，若仍无人决定则再次返回 `pending`，一旦获批则返回完成后的结果。 |
+
+已批准的操作**只会执行一次**。智能体应当重复调用 `wait_approval` 直到收到最终结果，而不是重新发送原始的写入调用。
+
+## 后续步骤
+
+- [策略](/zh-cn/ai/policies/)：配置 `read_paths`、`write_paths`、`deny_paths`、`allow_tunnels` 和配置档。
+- [审批](/zh-cn/ai/approvals/)：变更计划、审批级别和临时授权的工作方式。
+- [控制台与工作区](/zh-cn/desktop/console/)：接管之后如何使用桌面终端。
+- [AI 命令参考](/zh-cn/reference/cli-ai/)：每个 `bssh ai` 子命令与选项。

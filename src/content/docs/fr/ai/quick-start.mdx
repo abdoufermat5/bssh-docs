@@ -1,57 +1,78 @@
 ---
 title: Démarrage rapide
-description: Connecter Claude Code, Codex, Cursor ou un autre agent MCP à bssh AI, diagnostiquer un hôte sans une seule demande, puis approuver une première correction.
+description: Connectez Claude Code, Codex, Cursor, Antigravity ou un autre agent MCP à bssh AI, diagnostiquez un hôte sans aucune invite, puis approuvez une première correction.
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Aside, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
 
-Il vous faut Bayesian SSH 2.13 ou plus récent, quelques hôtes enregistrés dans `bssh`, et un agent qui parle MCP.
+Il vous faut Bayesian SSH 2.13 ou plus récent (2.18 pour les 22 outils MCP, le profil `yolo` et le bac à sable Landlock V6), quelques hôtes enregistrés dans `bssh`, et un agent compatible MCP.
 
-<Aside type="caution" title="Les agents ne tapent pas de mot de passe">
-Un agent lance `bssh ai mcp` sans terminal : bssh ne pose donc jamais de question pendant une session d'agent. Utilisez une authentification par clé ou par ssh-agent pour les hôtes concernés. Un hôte qui exige un mot de passe échoue avec un message clair au lieu de rester bloqué.
+<Aside type="caution" title="Les agents ne savent pas taper de mot de passe">
+Un agent lance `bssh ai mcp` sans terminal, donc bssh ne demande jamais de saisie pendant une exécution. Utilisez une clé, ssh-agent ou Kerberos (avec un ticket obtenu via `kinit`) pour les hôtes que vous ouvrez aux agents. Un hôte qui réclame un mot de passe, une phrase secrète ou un code à usage unique échoue avec une erreur claire au lieu de se bloquer.
 </Aside>
 
 ## Connecter votre agent
 
-<Steps>
+<Tabs syncKey="surface">
+	<TabItem label="Ligne de commande">
+		<Steps>
 
-1. Ajoutez bssh à la configuration MCP de votre agent :
+		1. Ajoutez bssh à la configuration MCP de votre agent :
 
-   ```sh
-   bssh ai install claude-code
-   ```
+		   ```sh
+		   bssh ai install claude-code
+		   ```
 
-   La même commande fonctionne avec `codex`, `cursor`, `vscode`, `claude-desktop` et `omp`. Elle ajoute une entrée nommée `bssh` et ne touche pas au reste du fichier, après en avoir fait une sauvegarde. `--dry-run` affiche la modification sans l'écrire :
+		   La même commande fonctionne avec `codex`, `cursor`, `vscode`, `claude-desktop`, `omp` (oh-my-pi) et `antigravity` (ou `agy`). Elle ajoute une entrée nommée `bssh`, préserve les liens symboliques lors de la mise à jour de dotfiles, et laisse le reste du fichier intact après une sauvegarde. `--dry-run` affiche le changement sans rien écrire :
 
-   ```json title="~/.claude.json"
-   {
-     "mcpServers": {
-       "bssh": {
-         "type": "stdio",
-         "command": "/usr/bin/bssh",
-         "args": ["ai", "mcp", "--policy", "default"]
-       }
-     }
-   }
-   ```
+		   ```json title="~/.claude.json"
+		   {
+		     "mcpServers": {
+		       "bssh": {
+		         "type": "stdio",
+		         "command": "/usr/bin/bssh",
+		         "args": ["ai", "mcp", "--policy", "default", "--env", "default"]
+		       }
+		     }
+		   }
+		   ```
 
-   Tout autre client MCP convient aussi : faites-le pointer vers `bssh ai mcp` en stdio.
+		   L'entrée est liée à l'environnement actif au moment de l'installation (`--env <environment>`), si bien que changer d'environnement avec `bssh env use` ne modifie pas silencieusement les hôtes et la politique que reçoit l'agent. Pour Codex, bssh règle aussi `tool_timeout_sec` sur la fenêtre d'approbation plus 30 secondes afin que Codex n'expire pas en attendant une personne.
 
-2. Redémarrez l'agent. Il dispose maintenant de 15 outils bssh, à commencer par `list_hosts`.
+		   Tout autre client MCP fonctionne aussi : pointez-le sur `bssh ai mcp` en stdio.
 
-3. Posez-lui une question sur un hôte :
+		2. Redémarrez l'agent. Il dispose maintenant des outils bssh, à commencer par `list_hosts` ; avec le profil `observe`, les outils d'écriture et de tunnel ne sont même pas listés. La commande d'installation affiche les étapes suivantes et ce que permet la politique active.
 
-   > Pourquoi nginx renvoie-t-il des 502 sur web-1 ?
+		3. Posez-lui une question sur un hôte :
 
-   Une session typique : `list_hosts`, `observe` pour les unités en échec, `search_logs` sur le journal de nginx, `read_file` sur la configuration du site. Rien de tout cela ne vous sollicite, parce que rien ne peut modifier l'hôte.
+		   > Pourquoi nginx renvoie-t-il 502 sur web-1 ?
 
-</Steps>
+		   Une session typique appelle `list_hosts`, `observe` pour les unités en échec, `search_logs` sur le journal de nginx et `read_file` sur la configuration du site. Rien ne vous demande confirmation, car rien ne peut modifier l'hôte.
+
+		</Steps>
+	</TabItem>
+	<TabItem label="Application de bureau">
+		<Steps>
+
+		1. Ouvrez **Settings → AI agents** (<kbd>Ctrl</kbd>+<kbd>,</kbd>, ou <kbd>⌘</kbd>+<kbd>,</kbd> sur macOS). Voir [Settings et agents IA](/fr/desktop/settings-and-ai/).
+
+		2. Sous les clients MCP détectés, cliquez sur **Install** à côté de `claude-code`, `codex`, `cursor`, `vscode`, `claude-desktop`, `omp` ou `antigravity`. Pour Claude Code, vous pouvez aussi activer le hook **PreToolUse** depuis la même carte.
+
+		3. Redémarrez l'agent et posez-lui une question en lecture seule sur l'un de vos hôtes enregistrés.
+
+		</Steps>
+	</TabItem>
+</Tabs>
+
+<Aside type="tip" title="Hôtes derrière un bastion ou un transport cloud">
+Les hôtes de rebond, les bastions Kerberos de type OVH, les transports cloud (`ssm://`, `iap://`, `cloudflared://`, `az-bastion://`) et un `ProxyJump` défini uniquement dans `~/.ssh/config` fonctionnent tous sans invite à aucune étape ; chacun a ses limites pour les certificats. Voir [Bastions et hôtes de rebond](/fr/ai/bastions/).
+</Aside>
 
 ## Ce que l'agent peut faire au départ
 
-Tant que vous n'avez pas écrit de politique, bssh applique le profil intégré **observe** sur tous les hôtes que vous avez enregistrés : l'agent peut lire, et toute écriture est refusée. Il agit pour vous : il voit les hôtes auxquels vous avez déjà accès, jamais plus.
+Tant que vous n'avez pas écrit de politique, bssh applique le profil intégré **observe** sur tous vos hôtes enregistrés : l'agent peut lire, et toute écriture ou ouverture de tunnel est refusée. Il agit pour vous : il voit les hôtes que vous avez déjà, jamais plus.
 
-Vérifiez comment une commande serait traitée, maintenant ou à tout moment :
+Vérifiez comment une commande serait traitée, ici ou à tout moment :
 
 ```text frame="terminal"
 $ bssh ai explain --host web-1 "journalctl -u nginx --since '10 min ago' | grep -i error"
@@ -70,7 +91,13 @@ decision: allow - analyzer: every command is read-only
 
 ## Le laisser corriger
 
-Donnez à la politique `default` le profil **operate** et un périmètre. Les politiques se trouvent sous `ai.policies` dans votre fichier de configuration, `~/.config/bayesian-ssh/environments/default/config.json` :
+Donnez à la politique `default` le profil **operate** et un périmètre :
+
+```sh
+bssh ai policy set default --profile operate --tag staging --tag prod
+```
+
+Vous pouvez aussi créer et modifier des politiques directement dans l'application de bureau sous **Settings → AI agents**, ou écrire la politique sous `ai.policies` dans `~/.config/bayesian-ssh/environments/default/config.json` lorsque vous souhaitez définir en un seul endroit les règles d'approbation, les chemins et les tunnels :
 
 ```json
 "ai": {
@@ -79,45 +106,52 @@ Donnez à la politique `default` le profil **operate** et un périmètre. Les po
       "profile": "operate",
       "scope": { "tags": ["staging", "prod"] },
       "approval": { "in_client": ["staging"], "two_person": ["prod"] },
-      "write_paths": ["/etc/nginx/**"]
+      "write_paths": ["/etc/nginx/**"],
+      "allow_tunnels": false
     }
   }
 }
 ```
 
-L'agent peut maintenant proposer des modifications sur les hôtes étiquetés `staging` ou `prod`, et modifier des fichiers sous `/etc/nginx`. Chaque modification demande d'abord. Sur `staging`, une modification à faible risque peut être confirmée dans le client de l'agent ; tout le reste passe par l'application de bureau ou le terminal. Chaque champ est détaillé dans [Politiques](/fr/ai/policies/).
+L'agent peut maintenant proposer des changements sur les hôtes portant le tag `staging` ou `prod`, et modifier ou envoyer des fichiers sous `/etc/nginx`. Chaque modification demande confirmation. Sur `staging`, un changement à faible risque peut être confirmé dans le client de l'agent ; tout le reste passe par l'application de bureau ou le terminal. Voir [Politiques](/fr/ai/policies/) pour chaque champ.
 
 ## Approuver la première modification
 
-Demandez à l'agent de corriger ce qu'il a trouvé. Il envoie un plan de modification : les étapes, le diff, la façon de vérifier la correction et celle de l'annuler. L'application de bureau l'affiche dans sa section IA ; dans un terminal :
+Demandez à l'agent de corriger ce qu'il a trouvé. Il envoie un plan de modification : les étapes, le diff, comment vérifier la correction et comment l'annuler. Gardez l'application de bureau ouverte sur **AI agents** (<kbd>3</kbd>), ou suivez l'exécution dans un autre terminal :
 
 ```sh
-bssh ai approve
+bssh ai watch
 ```
 
-`bssh ai approve` liste ce qui attend, affiche la requête en entier et vous demande votre décision. `--deny --reason "…"` refuse avec un motif que l'agent reçoit. Une fois le plan approuvé, bssh exécute exactement les étapes approuvées, puis ses étapes de vérification, et l'agent en rend compte.
+`bssh ai watch` affiche chaque appel et chaque décision en direct, et présente les requêtes en attente avec `a` pour approuver et `d` pour refuser. `bssh ai approve` tranche une seule requête (ajoutez `--follow` pour répondre à la suite), et `bssh ai approve --deny --reason "…"` refuse avec un motif transmis à l'agent. Une fois le plan approuvé, bssh exécute les étapes approuvées, lance les étapes de vérification du plan, puis renvoie le résultat à l'agent.
 
 ## Voir ce qui s'est passé
 
 ```sh
-bssh ai log                  # sessions récentes
-bssh ai log <run> --report   # hôtes touchés, modifications et diffs, approbations, points de retour
-bssh ai status               # agents en cours, approbations en attente, autorisations actives
-bssh ai stop                 # arrêter une session tout de suite
+bssh ai log                                 # exécutions récentes
+bssh ai log <run> --report                  # hôtes touchés, changements avec diffs, approbations, points d'annulation
+bssh ai log <run> --format html -o run.html # exporter un rapport signé (txt, md, html, pdf, json)
+bssh ai status                              # agents en cours, approbations en attente, autorisations actives
+bssh ai stop                                # arrêter une exécution maintenant (ou --all)
 ```
 
-Tout cela figure aussi dans un journal signé et chaîné sur votre machine.
+Tout repose dans un journal signé et chaîné sur votre machine, consultable, exportable et purgeable depuis la CLI ou l'application de bureau. Voir [Rapports et rétention](/fr/ai/reports-and-retention/).
 
 ## Garder les agents sur le chemin de bssh
 
-Un agent qui dispose aussi d'un outil shell peut toujours tenter un `ssh` direct. Pour Claude Code, bssh peut installer un hook qui bloque `ssh`, `scp`, `sftp` et `rsync` vers les hôtes connus de bssh et renvoie l'agent vers les outils bssh :
+Un agent qui possède aussi un outil shell peut encore tenter un `ssh` ordinaire. Pour Claude Code, bssh installe un hook `PreToolUse` qui bloque `ssh`, `scp`, `sftp` et `rsync` vers les hôtes connus de bssh et redirige l'agent vers les outils bssh :
 
 ```sh
 bssh ai install claude-code --guard
 ```
 
-## Pour aller plus loin
+Le même hook peut être activé ou désactivé depuis **Settings → AI agents** dans l'application de bureau.
 
-- [Politiques](/fr/ai/policies/) : profils, chemins, règles de refus, budgets, et tester une politique en CI.
-- [Préparer les hôtes](/fr/ai/host-setup/) : l'utilisateur agent sans privilège, le bac à sable en lecture seule et les certificats liés à l'approbation.
-- [Approbations](/fr/ai/approvals/) : plans, autorisations temporaires et application de bureau.
+## Étapes suivantes
+
+- [Outils et passage de relais](/fr/ai/tools-and-handoff/) : les 22 outils MCP, transferts de fichiers, tunnels en boucle locale et passage de relais vers la Console.
+- [Politiques](/fr/ai/policies/) : profils, chemins, règles de refus, budgets et test d'une politique en CI.
+- [Approbations](/fr/ai/approvals/) : plans, autorisations, mise en pause et arrêt des exécutions.
+- [Préparer les hôtes](/fr/ai/host-setup/) : utilisateur agent peu privilégié, bac à sable en lecture seule et certificats liés à l'approbation.
+- [Bastions et hôtes de rebond](/fr/ai/bastions/) : hôtes de rebond, bastions Kerberos et transports cloud.
+- [Rapports et rétention](/fr/ai/reports-and-retention/) : export de rapports signés et purge des anciennes exécutions.

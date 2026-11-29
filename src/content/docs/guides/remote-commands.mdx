@@ -42,7 +42,7 @@ bssh exec --all -- uptime
 Multi-host execution runs concurrently across up to 16 hosts at a time. Each host's output is separated by a header block:
 
 ```text
-🚀 Executing 'uptime' across 2 host(s)...
+Executing 'uptime' across 2 host(s)...
 
 ==================================================
 Host: web-prod (deploy@web.example.com)
@@ -59,6 +59,8 @@ Host: db-prod (deploy@10.0.4.12)
 
 If a command outputs to stderr, the output is captured in a separate `[STDERR]` block. If any host fails, `bssh exec` exits with an error indicating how many hosts failed.
 
+For reusable, parameterized fleet commands with typed defaults and risk levels, see [Snippets and runbooks](/guides/snippets/).
+
 ### Preview execution with --dry-run
 
 To inspect which hosts will be contacted before executing commands:
@@ -68,7 +70,7 @@ bssh exec -t prod --dry-run -- systemctl restart nginx
 ```
 
 ```text
-🔍 [DRY-RUN PREVIEW]
+[DRY-RUN PREVIEW]
 Command to execute: systemctl restart nginx
 Target hosts (2):
   - web01 (deploy@10.0.4.10)
@@ -146,7 +148,7 @@ Use `bssh upload [OPTIONS] [TARGETS] <LOCAL> <REMOTE>` in your terminal.
 </TabItem>
 <TabItem label="Desktop app">
 
-In the desktop app, click **Files** in the sidebar to open the SFTP file manager. You can browse remote directories, drag and drop files to upload, or open the **Upload files** modal from the host list to send files to multiple hosts simultaneously.
+In the desktop app, click **Files** in the sidebar to open the SFTP file manager. You can browse remote directories, drag and drop files to upload, or open the **Upload files** modal from the host list to send files to multiple hosts simultaneously. See [Files, keys, and security check](/desktop/files-and-keys/).
 
 </TabItem>
 </Tabs>

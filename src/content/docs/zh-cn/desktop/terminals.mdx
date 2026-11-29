@@ -1,0 +1,78 @@
+---
+title: 终端与运维体验
+description: 安全广播输入、使用 OSC 7 与 OSC 133 shell 集成、监控输出触发器并防范多行误粘贴。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+桌面端终端仿真器面向日常多主机运维而设计。常规 <kbd>Ctrl</kbd> 快捷键会直接发送给远程 shell，应用级快捷键在 Linux 和 Windows 上使用 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>（macOS 上使用 <kbd>⌘</kbd>）。
+
+## 广播输入
+
+当你同时打开两个及以上可见分屏窗格，或在同一标签分组中有多个已连接标签时，可以将键盘输入同时广播到所有会话。
+
+- 点击 **Console** 工具栏中的广播按钮，可将按键发送到当前分屏中的所有已连接窗格（未分屏时发送到当前分组内的所有已连接标签）。
+- 如果目标中包含带有生产环境标签的主机，**Console** 会在发送前弹出确认栏，点击 **Start broadcast** 后才开始广播。
+- **跳板机与认证提示保护**：一旦任意目标进入跳板机或 Kerberos 交互提示、认证提示，或会话断开，广播会自动暂停，防止凭据或命令泄漏到其他会话。
+- 随时点击顶部的广播状态条或工具栏按钮即可停止广播。
+
+## 断线重连与取消连接
+
+- 当远程服务器重启或网络中断时，终端提供原地重连操作，可在保留原标签、分组归属和分屏位置的前提下重新建立 SSH 会话。
+- 在连接握手阶段按 <kbd>Esc</kbd> 可立即取消本次连接。
+
+## Shell 集成（OSC 7 与 OSC 133）
+
+只要远程 shell 输出标准终端转义序列，桌面终端即可解锁目录联动与命令块操作。
+
+### 工作目录跟踪（OSC 7）
+
+当远程 shell 通过 OSC 7 上报当前工作目录时，在终端内右键点击并选择 **Browse files here**，应用会直接切换到该主机的 **Files** 视图并定位到当前远程目录，而不是默认的 `~`。
+
+### 命令块识别（OSC 133）
+
+当远程 shell 发送 OSC 133 提示符与命令边界标记时，终端会记录每一次命令执行，并在右键菜单中增加三项操作：
+
+- **Copy last command**：复制最近一次执行的命令文本。
+- **Copy last output**：复制上一条命令产生的输出内容。
+- **Save last command as snippet**：打开预填好该命令的片段编辑器，将临时排障命令保存为可复用的 [命令片段](/zh-cn/guides/snippets/)。
+
+## 输出触发器与标签状态提示
+
+终端会持续检测输出内容与状态序列，即使你正在操作其他窗格也能第一时间察觉异常：
+
+- **输出触发器**：对去除转义码后的终端输出进行被动扫描，命中关键模式（包括 `FATAL`、`PANIC`、`SEGFAULT`、`Out of memory`、`OOM-killer` 与 `Permission denied`）时立即弹出带上下文摘要的告警。
+- **动态标签标题**：响应远程 shell 与终端复用器发送的 OSC 0 和 OSC 2 标题更新。
+- **响铃与窗口提醒**：后台标签收到 BEL 信号时会显示提示圆点，并向系统请求窗口注意提醒。
+- **进度条**：当远程工具发出 OSC 9;4 进度序列时，在界面内展示进度指示。
+
+## 右键菜单、粘贴保护与选区
+
+在任意终端窗格内右键点击即可打开终端菜单：
+
+- **Copy**、**Paste** 与 **Select all**
+- **Copy last command**、**Copy last output** 与 **Save last command as snippet**（存在 OSC 133 命令块时显示）
+- **Find**（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>⌘</kbd><kbd>F</kbd>）与 **Browse files here**
+- **Clear** 与 **Export scrollback**（将当前终端缓冲区导出为文本文件）
+
+在运行 `vim`、`htop` 或 `tmux` 等启用鼠标模式的终端程序时，按住 <kbd>Shift</kbd> 再点击右键即可绕过程序捕获，直接打开桌面端右键菜单。
+
+### 多行粘贴保护
+
+粘贴包含多行内容的文本时，应用会弹出确认对话框（**Paste N lines?**），预览前 20 行并提示每一行都会作为命令执行。按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>（macOS 为 <kbd>⌘</kbd><kbd>Enter</kbd>）或点击 **Paste** 确认，点击 **Cancel** 取消。
+
+### Linux 主选区粘贴
+
+在 Linux 上，在终端内点击鼠标中键可直接粘贴 X11 或 Wayland 主选区内容。
+
+## 渲染与窗口切换
+
+- **GPU WebGL 渲染**：终端启用 WebGL 加速，并按可见标签动态管理 GPU 上下文，即使后台保持大量会话也依然流畅。
+- **独立窗口、停靠与后台分离**：右键点击标签可选择 **Open in new window** 或 **Run in background**。无论是弹出独立窗口、重新停靠回主窗口，还是从 **Background** 会话重新接管，`vim`、`tmux`、`htop` 等全屏终端程序都会完整保留状态。
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="控制台与工作区" description="标签分组、分屏、拖拽布局与已保存工作区。" href="/zh-cn/desktop/console/" />
+	<LinkCard title="命令片段与运维手册" description="在命令行或 Console 中保存并执行参数化命令。" href="/zh-cn/guides/snippets/" />
+</CardGrid>

@@ -1,0 +1,59 @@
+---
+title: Archivos, claves y revisión de seguridad
+description: Transfiere archivos por SFTP, inspecciona claves SSH y certificados de usuario OpenSSH, ejecuta auditorías de seguridad y reproduce el historial de sesiones.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Más allá de los terminales activos, la aplicación de escritorio ofrece vistas directas para gestión remota de archivos, higiene de claves y certificados, auditoría de seguridad y reproducción de sesiones.
+
+## Archivos (SFTP)
+
+Abre **Files** (<kbd>2</kbd>) desde la barra lateral —o pulsa <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd><kbd>Enter</kbd> en macOS) sobre un host seleccionado, o elige **Browse files here** desde el menú contextual de un terminal— para navegar por un host remoto mediante SFTP.
+
+![La vista Files de escritorio explorando directorios remotos mediante SFTP](../../../../assets/screenshots/app-files.png)
+
+Capacidades en **Files**:
+
+- **Navegación con expansión de tilde**: escribe rutas absolutas o relativas a `~` directamente en la barra de ruta.
+- **Operaciones de directorio**: crea carpetas, renombra archivos y carpetas, copia la ruta remota completa y elimina elementos (eliminar exige confirmar el nombre del destino).
+- **Modos de vista**: alterna entre lista y cuadrícula desde la barra de herramientas.
+- **Descarga y subida**: descarga archivos directamente o arrastra y suelta archivos desde el gestor de archivos del sistema sobre la vista para subirlos. Las rutas arrastradas se registran de forma segura mediante `AllowedPaths`, y el diálogo de subida permanece protegido mientras la transferencia está en curso para evitar cerrarla por accidente.
+
+Si no utilizas navegación SFTP, puedes ocultar **Files** de la barra lateral en **Settings** → **Terminal & files**.
+
+## Claves y certificados de usuario OpenSSH
+
+Abre **Keys** (<kbd>4</kbd>) para inspeccionar tus claves SSH locales en `~/.ssh/`, gestionar el agente SSH y controlar la vigencia de los certificados de usuario OpenSSH.
+
+![La vista Keys mostrando claves SSH locales, permisos y estado de caducidad de certificados de usuario OpenSSH](../../../../assets/screenshots/app-keys-certs.png)
+
+- **Inspeccionar y copiar `.pub`**: consulta el tipo, la huella, la ruta y los permisos de cada clave. Copia la clave pública en un clic (solo lee la mitad `.pub`, nunca la clave privada). Si alguna clave privada tiene permisos demasiado abiertos, aparece un aviso con el comando exacto `chmod 600`.
+- **Generar y desplegar**: haz clic en **Generate key** para crear un par Ed25519 o RSA de 4096 bits con permisos `0600`, o haz clic en **Deploy** en cualquier clave para instalar su parte pública en el `~/.ssh/authorized_keys` de un host.
+- **Agente SSH**: haz clic en **SSH agent** en el pie de la barra lateral para revisar las claves cargadas actualmente en tu socket de agente local.
+- **Certificados de usuario OpenSSH**: cuando existe un certificado compañero `<clave>-cert.pub` junto a una clave, **Keys** muestra la columna **Certificate** con el ID de clave, los principales permitidos y la insignia de vigencia (**Valid**, **Expiring soon** o **Expired**). Los certificados caducados o próximos a caducar muestran además un aviso de atención en **Keys** en la barra lateral.
+
+Consulta [Autenticación](/es/guides/authentication/) para los comandos CLI y detalles de certificados.
+
+## Revisión de seguridad
+
+Abre **Security check** (<kbd>5</kbd>) para ejecutar el equivalente a `bssh audit` dentro de la aplicación. Comprueba tu configuración activa y tu directorio `~/.ssh/` en busca de permisos inseguros en claves privadas, certificados próximos a vencer, algoritmos débiles y ajustes `strict_host_key_checking` inseguros, mostrando pasos concretos para corregir cada hallazgo.
+
+## Historial y reproducción de sesiones
+
+Abre **History** (<kbd>7</kbd>) para revisar las sesiones SSH pasadas del entorno activo.
+
+![La vista History mostrando sesiones pasadas, filtros y estado de grabación](../../../../assets/screenshots/app-history.png)
+
+- Filtra sesiones por nombre de host, fuente de inventario o estado de salida.
+- Los registros de sesión y las grabaciones se conservan incluso si el host se elimina después o desaparece de una sincronización de inventario; la fila muestra entonces el destino registrado `user@host:port`.
+- Haz clic en cualquier sesión marcada con icono de grabación para abrir el reproductor asciicast integrado con reproducción/pausa, barra de tiempo y controles de velocidad (1x, 2x, 4x).
+
+Consulta [Historial y sesiones activas](/es/guides/sessions/) y [Grabación y reproducción de sesiones](/es/guides/recording/) para detalles de retención y búsqueda desde CLI.
+
+## Siguientes pasos
+
+<CardGrid>
+	<LinkCard title="Ajustes, apariencia y agentes de IA" description="Temas, densidad, políticas de IA, instaladores MCP y actualizaciones." href="/es/desktop/settings-and-ai/" />
+	<LinkCard title="Autenticación" description="Claves SSH, certificados OpenSSH, ssh-agent y Kerberos." href="/es/guides/authentication/" />
+</CardGrid>

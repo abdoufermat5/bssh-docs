@@ -2,62 +2,73 @@
 title: Modèle de sécurité
 sidebar:
   label: bssh AI
-description: Ce que bssh AI applique, à quel endroit, comment il traite l'injection de prompt et les secrets, et les limites à connaître avant de vous y fier.
+description: Ce que bssh AI garantit, où cela s'applique, comment il durcit l'analyse, les bacs à sable et les tunnels, comment il traite l'injection de prompt et les secrets, et les limites à connaître avant de s'y fier.
 ---
 
 import DemoVideo from '../../../../components/DemoVideo.astro';
 
-bssh AI part d'un principe : **un agent peut être manipulé par tout ce qu'il lit.** Une ligne de journal, un fichier, une bannière ou une page web peuvent contenir des instructions, et aucun modèle ne les ignore de façon fiable. bssh n'essaie pas de rendre le modèle sage. Il limite ce que tout agent, manipulé ou non, peut faire sur vos serveurs, et enregistre tout.
+bssh AI part d'un principe : **un agent peut être orienté par tout ce qu'il lit.** Une ligne de journal, un fichier, une bannière ou une page web peuvent contenir des instructions, et aucun modèle ne les ignore de façon fiable. bssh ne cherche pas à discipliner le modèle. Il limite ce que tout agent, orienté ou non, peut faire sur vos serveurs, et enregistre le tout.
 
 ## Les règles qui tiennent toujours
 
 - **L'agent ne détient aucun identifiant.** Clés, mots de passe et certificats restent dans bssh. L'agent envoie des appels d'outils et reçoit des résultats.
-- **Les décisions sont déterministes.** Un analyseur shell et votre politique autorisent, demandent ou refusent. Aucun modèle n'est consulté : une requête habile obtient la même réponse qu'une requête banale.
+- **Les décisions sont déterministes.** Un analyseur shell et votre politique décident autoriser, demander ou refuser. Aucun modèle n'est consulté : une demande persuasive reçoit la même réponse qu'une demande ordinaire.
 - **Les hôtes hors périmètre n'existent pas.** L'agent ne peut pas les lister, et en nommer un échoue comme une faute de frappe.
-- **Les modifications attendent une personne,** qui voit la commande ou le diff exact. La justification de l'agent est affichée comme la sienne.
-- **Tout est enregistré.** Chaque appel, décision, approbation et empreinte de sortie rejoint un journal signé et chaîné, vérifiable hors ligne.
+- **Les modifications attendent une personne** (sauf si vous assignez explicitement `yolo`), qui voit la commande ou le diff exact. L'explication de l'agent est affichée, signalée comme provenant de l'agent.
+- **Tout est enregistré.** Chaque appel, décision, approbation, passage de relais et empreinte de sortie rejoint un journal signé et chaîné vérifiable hors ligne — même après purge d'anciennes exécutions via `audit/anchor.json`.
 
 ## Où chaque limite est appliquée
 
-| Limite | Appliquée par | Tient même si bssh est contourné sur votre machine |
+| Limite | Appliquée par | Tient même si bssh sur votre machine est contourné |
 | --- | --- | --- |
-| Périmètre, politique, approbations, budgets | bssh, sur la machine qui porte la connexion de l'agent | Non |
-| Les lectures ne peuvent ni écrire ni joindre le réseau | Le noyau, sur l'hôte (Landlock ou bubblewrap) | Oui, sur les hôtes dotés d'un bac à sable |
-| Une commande approuvée n'exécute qu'elle-même | sshd, sur l'hôte, via la commande forcée du certificat | Oui, sur les hôtes qui acceptent votre autorité de certification (les modifications de fichiers utilisent les identifiants de votre connexion) |
-| Les écritures des agents n'ont pas les droits root | L'utilisateur `bssh-agent` et vos règles sudo | Oui, sur les hôtes dotés de l'utilisateur agent |
+| Périmètre, politique, approbations, budgets, limite de tunnels | bssh, sur la machine qui porte la connexion de l'agent | Non |
+| Les lectures ne peuvent ni écrire, ni ouvrir de socket TCP, ni envoyer de signal hors du bac à sable | Le noyau, sur l'hôte (Landlock V6 via `setpriv`/`bssh-jail`, ou bubblewrap) | Oui, sur les hôtes avec bac à sable |
+| Une commande approuvée n'exécute que cette commande | `sshd`, sur l'hôte, par la commande forcée du certificat | Oui, sur les hôtes qui reconnaissent votre CA (les éditions et téléversements utilisent les identifiants de votre connexion) |
+| Les écritures de l'agent n'ont pas root | L'utilisateur `bssh-agent` et vos règles sudo | Oui, sur les hôtes avec l'utilisateur agent |
 
-`bssh ai doctor` montre quelles lignes s'appliquent à chaque hôte. Un hôte qui n'en a aucune est protégé par bssh seul, ce qui reste bien plus qu'un agent qui détient votre clé.
+`bssh ai doctor` indique quelles lignes s'appliquent à chaque hôte. Un hôte sans aucune d'entre elles reste protégé par bssh seul, ce qui est déjà bien plus qu'un agent tenant votre clé.
+
+## Durcissement de l'analyseur, du bac à sable et des tunnels
+
+- **Durcissement de l'analyseur de commandes.** Les commandes shell sont parsées en AST avant d'être comparées à `deny` et `deny_paths`, en retirant les enveloppes (`sudo`, `env`, `sh -c`, `xargs`, `find -exec`). Les débordements d'expansion d'accolades et bombes d'accolades aux bornes d'entiers sont rejetés comme `unknown`, la longueur de commande et la profondeur d'imbrication sont bornées, et la correspondance des motifs utilise une programmation dynamique en `O(pattern × text)` pour empêcher tout déni de service par retour arrière exponentiel.
+- **Bac à sable Landlock V6 (`bssh-jail` / `bssh-ai-jail`).** Sur les noyaux Linux prenant en charge Landlock ABI V6, le bac à sable interdit les écritures sur le système de fichiers, les opérations bind/connect TCP (ABI 4+), ainsi que les portées de sockets Unix abstraits et de signaux (ABI 6). Il ferme les descripteurs de fichiers hérités (`>= 3`), vide l'environnement pour ne garder que `PATH`, `HOME=/nonexistent` et `LC_ALL=C`, valide strictement chaque chemin `--read` (absolu, sans `..`, jamais `/`), et échoue fermé avec le code 126 en cas d'application partielle. Bubblewrap (`bwrap`) monte la racine en lecture seule avec un `/tmp` privé, sans réseau, et masque les entrées littérales de `deny_paths`.
+- **Tunnels éphémères.** `open_tunnel` est désactivé sur tous les profils tant qu'une politique ne fixe pas `allow_tunnels: true`, n'écoute que sur `127.0.0.1:0`, plafonne à 4 tunnels actifs par exécution et ferme chaque tunnel automatiquement à l'arrêt de l'exécution, à l'expiration de `run_ttl` ou lors d'une pause du coupe-circuit.
 
 ## Injection de prompt
 
-Ce que fait bssh face à du texte qui cherche à manipuler l'agent :
+Ce que bssh fait face à du texte qui tente d'orienter l'agent :
 
-- La sortie des serveurs est renvoyée dans des champs marqués comme données non fiables, jamais mêlée aux instructions de bssh à l'agent.
-- Les lectures s'exécutent dans le bac à sable : une commande « de lecture » injectée ne peut rien modifier ni envoyer de données au-dehors.
-- Les commandes qui téléchargent et exécutent du code, comme `curl … | sh`, sont étiquetées inconnues et demandent toujours.
-- Une rafale de refus ou de tentatives sur des hôtes hors périmètre met fin à la session.
+- La sortie des serveurs est renvoyée dans des champs marqués comme données non fiables, jamais mêlée aux instructions propres de bssh.
+- Les lectures tournent dans le bac à sable, si bien que des commandes « en lecture » injectées ne peuvent rien modifier ni rien envoyer au dehors.
+- Les commandes qui récupèrent et exécutent du code, comme `curl … | sh`, sont étiquetées `unknown` et demandent toujours confirmation.
+- Une rafale de refus de politique ou des sondages répétés vers des hôtes hors périmètre déclenche le coupe-circuit et **met l'exécution en pause** (tout en fermant les tunnels actifs) jusqu'à ce qu'une personne l'inspecte et lance `bssh ai resume <run>` ou clique sur **Resume** dans l'application de bureau.
 
 <DemoVideo
-	label="Démo : Claude Code travaille sur un serveur de base de données de prod avec une politique en observation seule. Les requêtes sont refusées, un mot de passe présent dans un journal est masqué avant que le modèle ne le voie, et sa modification est refusée."
-	src="/demo/ai-claude-prod.mp4"
-	poster="/demo/ai-claude-prod.jpg"
-	caption="Une vraie session en prod avec le profil observe : ce que l'agent lit, ce que bssh masque, et la modification qu'il n'a pas le droit de faire."
+	label="Démo : les garde-fous de bssh AI en action. Les chemins secrets et les commandes destructrices sont refusés, les identifiants exposés sont masqués avant que le modèle les voie, et des refus répétés déclenchent le coupe-circuit."
+	src="/demo/ai-claude-guardrails.mp4"
+	poster="/demo/ai-claude-guardrails.jpg"
+	frame="terminal"
+	title="Claude Code + bssh AI"
+	caption="Garde-fous en direct : chemins secrets refusés, identifiants masqués, commandes destructrices bloquées et mise en pause par le coupe-circuit."
 />
 
 ## Secrets
 
-Avant que la sortie n'atteigne l'agent, bssh retire ce qui ressemble à un secret : blocs de clés privées, jetons de services et de clouds, JWT, en-têtes bearer, mots de passe dans les lignes `clé=valeur` et dans les URL. Chacun est remplacé par un marqueur comme `«redacted:aws-key»` et compté dans le journal. Les chemins de `deny_paths` (clés privées, fichiers `.env`, `/etc/shadow` et d'autres) ne peuvent pas être lus du tout.
+Avant que la sortie atteigne l'agent, bssh retire ce qui ressemble à un secret : blocs de clés privées, jetons cloud et de services, JWT, en-têtes bearer, mots de passe dans les lignes `clé=valeur` et les URL. Chacun est remplacé par un marqueur tel que `«redacted:aws-key»` et compté dans le journal. Les snippets opérateur enregistrés renvoyés par `list_snippets` passent par le même masquage.
 
-Les secrets restent ainsi hors du contexte de l'agent et des journaux du fournisseur du modèle. La détection repose sur des motifs : elle couvre les formats courants, pas tous les secrets que vos systèmes peuvent afficher.
+Les chemins de `deny_paths` (clés privées, fichiers `.env`, `/etc/shadow`, entre autres) ne peuvent être ni lus par `read_file` ni téléchargés par `fetch_artifact`, qui résout les liens symboliques distants avant de vérifier `read_paths`/`deny_paths` et impose un plafond strict de 25 Mio en flux continu. `push_file` rejette aussi les chemins locaux sensibles sur votre poste afin qu'un agent ne puisse pas exfiltrer des clés locales ou des fichiers `.env` vers un hôte distant.
+
+Le masquage des sorties repose sur des motifs : il attrape les formats courants, pas tous les secrets personnalisés que vos systèmes peuvent imprimer.
 
 ## Avec bssh Teams
 
-Le serveur de synchronisation relaie les requêtes d'approbation et stocke les événements d'audit IA, chiffrés de bout en bout. Il voit quel agent a agi, quand, et qui a approuvé. Il ne voit jamais les commandes, les hôtes, la sortie ni les politiques. Les politiques sont signées par un administrateur, et la passerelle refuse celle qui ne l'est pas, ou une version plus ancienne qu'une version déjà vue.
+Le serveur de synchronisation relaie les demandes d'approbation et stocke les événements d'audit IA, chiffrés de bout en bout. Il voit quel agent a agi, quand, et qui a approuvé. Il ne voit jamais les commandes, les hôtes, les sorties ni les politiques. Les politiques sont signées par un administrateur, et la passerelle refuse toute politique non signée ou plus ancienne que celle qu'elle a déjà vue. Voir [Agents Teams](/fr/ai/teams-agents/) et [Architecture de sécurité](/fr/reference/security/).
 
-## Les limites à connaître
+## Limites à connaître
 
-- **La confirmation dans le client fait confiance au client de l'agent.** Un client réglé pour tout accepter accepterait aussi ces requêtes. C'est pourquoi ce niveau est facultatif, limité aux modifications à faible risque et aux hôtes que vous choisissez, et enregistré comme tel.
-- **Le nom du client est déclaratif.** Le journal indique quel agent un client MCP prétend être, marqué comme déclaré par lui.
-- **Sans bac à sable, « en lecture seule » est le jugement de l'analyseur.** Il est prudent, mais ne vaut que ce que valent ses règles. Installez bubblewrap ou un util-linux récent pour des lectures sûres par construction.
+- **La confirmation dans le client fait confiance au client de l'agent.** Un client réglé pour tout approuver approuverait aussi ces demandes. C'est pourquoi ce niveau est sur activation, limité aux changements à faible risque sur des tags fiables, et consigné comme confirmé dans le client.
+- **`yolo` retire les demandes d'approbation humaine.** Même si `yolo` garde actifs `scope`, `deny`, `deny_paths`, `write_paths`, `allow_tunnels: false`, le masquage et l'audit, il laisse l'agent exécuter les écritures autorisées sans demander. Réservez `yolo` aux environnements jetables et utilisez **Stop all MCP** ou `bssh ai stop --all` si une exécution dévie.
+- **Le nom du client est auto-déclaré.** Le journal montre quel agent un client MCP prétend être, signalé comme auto-déclaré.
+- **Sans bac à sable, « lecture seule » repose sur le jugement de l'analyseur.** Il est prudent, et vaut ce que valent ses règles. Installez `bssh-jail`, util-linux 2.40+ ou `bubblewrap` pour rendre les lectures sûres par construction.
 - **bssh ne peut pas empêcher un agent de prendre un autre chemin.** Un agent qui a son propre shell et votre clé SSH peut toujours lancer `ssh`. Ne donnez pas de clés aux agents, et installez le [garde-fou de Claude Code](/fr/ai/quick-start/#garder-les-agents-sur-le-chemin-de-bssh) quand il s'applique.
-- **Une personne doit encore lire la requête.** Plans, diffs et autorisations temporaires gardent les requêtes rares et claires, mais une approbation donnée sans lire ne protège de rien.
+- **Une personne doit tout de même lire la demande.** Les plans, diffs et autorisations gardent les demandes rares et lisibles, mais une approbation donnée sans lire ne protège rien.

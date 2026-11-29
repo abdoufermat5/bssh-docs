@@ -60,9 +60,12 @@ score = prior × likelihood × recency × success × context_factor
 
 每次启动 SSH 会话时，`bssh` 都会在本地采集环境上下文，无需常驻后台服务：
 
-- **Git 仓库与工作目录**（`git_root`）：从终端当前路径向上查找父级目录自动识别。
+- **Git 仓库与工作目录**（`git_root` 与 `cwd`）：从终端当前路径向上查找父级目录自动识别。
+- **Git 分支**（`git_branch`）：直接读取 `.git/HEAD` 文件，无需启动子进程。
 - **本地时间**（`hour`）：当天的本地小时数（`0–23`），并结合循环相邻时间（`±1` 小时，即 `23`、`0` 和 `1` 视为相邻）进行比对。
+- **本地星期**（`weekday`）：会话启动时的本地星期。
 - **上一连接**（`prev_connection_id`）：在过去 30 分钟内连接过的主机。
+- **网络上下文**（`network_context`）：在 Linux 上从 `/sys/class/net` 读取当前活跃的本地 VPN 或覆盖网络接口（如 `tailscale`、`wg` 或 `tun`）。
 
 在 180 天的滑动时间窗口（`window_days`）内，`bssh` 会计算每个活跃上下文特征的平滑似然比：
 
@@ -81,10 +84,12 @@ bssh
 ```
 
 ```text
-Suggested connections
- 1. web-prod      deploy@web1.example.com   · 12/15 of your sessions from ~/work/billing
- 2. db-prod       postgres@db1              · usually opened right after web-prod
- 3. bastion-eu    admin@bastion             · used often around 09:00
+Suggested Connections
+#  NAME        TARGET                   REASON
+────────────────────────────────────────────────────────────────────────────────
+1  web-prod    deploy@web1.example.com  12/15 of your sessions from ~/work/billing
+2  db-prod     postgres@db1             usually opened right after web-prod
+3  bastion-eu  admin@bastion            used often around 09:00
 Enter = 1 · number · text to search · q to quit:
 ```
 
@@ -102,14 +107,19 @@ bssh why web-prod
 ```
 
 ```text
-web-prod — score 3.42 (rank 1 of 37 in the current context)
-  frequency prior      0.73   (15 sessions)
-  recency              0.91   (last used 4h ago)
-  success rate         0.97
-  repo ~/work/billing  ×4.10  (12 of 15 sessions)
-  hour 09:00 ±1        ×1.30  (6 of 15)
-  after db-prod        —      (no previous session in the last 30 min)
-  context factor       ×5.33
+web-prod  score 3.42 · rank 1 of 37
+FACTOR               VALUE  DETAIL
+──────────────────────────────────────────────────────────────────────────
+frequency prior       0.73  15 sessions
+recency               0.91  last used 4h ago
+success rate          0.97
+repo ~/work/billing  ×4.10  12 of 15 sessions
+branch main          ×1.45  8 of 15
+hour 09:00 ±1        ×1.30  6 of 15
+day Monday           ×1.12  4 of 15
+after db-prod            -  no previous session in the last 30 min
+network                  -  no VPN/overlay interface
+context factor       ×7.76
 ```
 
 每一行均显示了对最终得分的加权贡献：
@@ -117,8 +127,32 @@ web-prod — score 3.42 (rank 1 of 37 in the current context)
 - **frequency prior**：基于全局使用频率的基础得分。
 - **recency**：基于上次会话时间戳的时间衰减。
 - **success rate**：反映会话退出码表现的倍率。
-- **repo**、**hour**、**after previous**：各上下文特征似然比计算出的倍率。
+- **repo**、**branch**、**hour**、**day**、**after previous**、**network**：各上下文特征似然比计算出的倍率。
 - **context factor**：所有活跃上下文特征相乘并受范围限制后的总系数。
+
+### 桌面应用中的 Why this rank?
+
+在桌面 **Console** 中，点击任意主机行上的排序指示器，或右键点击主机并选择 **Why this rank?**，即可打开 **Why this rank?** 弹窗查看完整评分与上下文拆解。在命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>Cmd</kbd>+<kbd>K</kbd>）中，推荐主机下方也会以副标题显示最主要的排序原因。请参阅[控制台与工作区](/zh-cn/desktop/console/)。
+
+## 动态 Shell 自动补全
+
+使用 `bssh completions` 生成适用于当前 shell 的自动补全脚本：
+
+```sh
+# Bash
+bssh completions bash > ~/.local/share/bash-completion/completions/bssh
+
+# Zsh
+bssh completions zsh > ~/.zfunc/_bssh
+
+# Fish
+bssh completions fish > ~/.config/fish/completions/bssh.fish
+```
+
+`bssh completions` 同样支持 `powershell`。对于 `bash`、`zsh` 和 `fish`，生成的脚本会安装一个由 `bssh _complete` 驱动的动态补全钩子：
+
+- 主机参数（`connect`、`show`、`edit`、`remove`、`ping`、`why`、`exec`、`forward`、`transfer`、`upload`、`duplicate`、`confirm`、`proxy`）会按照当前上下文的贝叶斯排序顺序返回候选主机，并在 `zsh` 和 `fish` 中附带 `user@host` 描述。
+- `-t` / `--tag` 可动态补全已保存的标签，`bssh env use` 可补全环境名称。
 
 ## 搜索配置
 

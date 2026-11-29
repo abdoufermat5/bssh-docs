@@ -1,0 +1,140 @@
+---
+title: Fragmentos y runbooks
+description: Guarda comandos de shell parametrizados y runbooks multipaso, clasifica su riesgo y ejecútalos con seguridad desde la CLI o Console.
+---
+
+import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Los fragmentos guardan comandos reutilizables y runbooks multipaso en la base de datos de tu entorno activo. Cada fragmento puede declarar parámetros con valores por defecto, llevar etiquetas y un nivel de riesgo, y ejecutarse en un solo servidor o en un grupo de hosts desde la CLI o desde el cajón **Snippets** del escritorio.
+
+## Crear un fragmento
+
+Ejecuta `bssh snippet add` con un nombre único y el cuerpo de plantilla:
+
+```sh
+bssh snippet add disk-usage "df -h" --description "Comprobar espacio en disco" --tag ops
+```
+
+### Plantillas parametrizadas
+
+Usa marcadores `{{nombre_param}}` dentro del cuerpo del comando. Por defecto, cada valor sustituido se entrecomilla automáticamente con comillas simples POSIX para evitar inyecciones de shell.
+
+Declara valores por defecto u omite el entrecomillado con `-p` (`--param`) usando el formato `nombre[:defecto][:raw]`:
+
+```sh
+# Parámetro con valor por defecto (lines vale 100 por defecto)
+bssh snippet add tail-logs \
+  "journalctl -u {{service}} -n {{lines}}" \
+  --param lines:100 \
+  --tag logs,systemd
+
+# Marca un parámetro como :raw solo cuando el valor deba expandirse como sintaxis de shell
+bssh snippet add grep-logs \
+  "grep {{flags}} {{pattern}} /var/log/syslog" \
+  --param flags:-i:raw \
+  --tag logs
+```
+
+:::caution
+Añade `:raw` únicamente cuando pases de forma intencionada opciones de shell, patrones glob o expresiones. Los marcadores estándar sin `:raw` se entrecomillan automáticamente al estilo POSIX.
+:::
+
+### Niveles de riesgo
+
+Cada fragmento lleva una clasificación de riesgo mediante `--risk`:
+
+| Riesgo | Por defecto | Comportamiento de seguridad al ejecutar |
+| --- | --- | --- |
+| `readonly` | Sí | Previsualiza el comando expandido y se ejecuta de inmediato. |
+| `mutating` | No | Se ejecuta directamente en un solo host; pide confirmación al apuntar a varios hosts (`-t` o `--all`) salvo que se pase `--yes`. |
+| `destructive` | No | Pide confirmación siempre antes de ejecutarse —incluso en un solo host— salvo que se pase `--yes`. |
+
+```sh
+bssh snippet add restart-svc \
+  "systemctl restart {{service}}" \
+  --risk mutating \
+  --tag systemd \
+  --description "Reiniciar un servicio systemd"
+```
+
+## Gestionar fragmentos guardados
+
+Consulta, filtra, edita o elimina fragmentos guardados:
+
+```sh
+# Listar todos los fragmentos guardados
+bssh snippet list
+
+# Filtrar por etiqueta o subcadena, o emitir en JSON
+bssh snippet list -t systemd
+bssh snippet list -q journalctl --json
+
+# Mostrar parámetros, riesgo, etiquetas y cuerpo completo
+bssh snippet show tail-logs
+
+# Actualizar un fragmento existente
+bssh snippet edit tail-logs --description "Seguir registros de systemd" --param lines:200
+
+# Eliminar un fragmento (alias: rm)
+bssh snippet remove tail-logs
+```
+
+## Ejecutar fragmentos
+
+Ejecuta `bssh snippet run` sobre un host, un grupo de etiquetas (`-t`) o todas las conexiones guardadas (`--all`), pasando los valores con `-p clave=valor`:
+
+```sh
+# Ejecutar en un host
+bssh snippet run tail-logs web-prod -p service=nginx -p lines=50
+
+# Previsualizar el comando exacto expandido y los hosts destino sin ejecutar
+bssh snippet run restart-svc -t prod -p service=nginx --dry-run
+
+# Ejecutar en toda una flota por etiqueta omitiendo la confirmación
+bssh snippet run restart-svc -t prod -p service=nginx --yes
+```
+
+`bssh snippet run` muestra siempre la vista previa exacta del comando antes de ejecutarlo. También puedes acotar la ejecución con `--timeout <SECS>` (sale con código `124` al vencer) y `--max-output <BYTES>` por host.
+
+## Exportar e importar fragmentos
+
+Comparte runbooks con tu equipo o guárdalos en control de versiones en formato JSON portable:
+
+```sh
+# Exportar todos los fragmentos (o filtrar con -t) a un archivo
+bssh snippet export -o runbooks.json
+bssh snippet export -t ops -o ops-runbooks.json
+
+# Importar fragmentos desde un archivo JSON
+bssh snippet import runbooks.json
+
+# Sobrescribir fragmentos existentes con el mismo nombre
+bssh snippet import runbooks.json --overwrite
+```
+
+## Console de escritorio y acceso de IA
+
+<Tabs syncKey="surface">
+<TabItem label="Aplicación de escritorio">
+
+Abre el cajón **Snippets** dentro de **Console** para explorar fragmentos por etiqueta o búsqueda. Al hacer clic en un fragmento se abre el modal de ejecución donde introduces los parámetros, revisas el comando expandido y eliges:
+
+- **Insertar en el terminal activo**: envía el comando expandido al panel de terminal enfocado.
+- **Ejecutar en hosts**: ejecuta el comando sobre un host o grupo de etiquetas y muestra la salida por host.
+
+Cuando tu shell remoto emite bloques OSC 133, también puedes hacer clic derecho dentro del terminal y elegir **Save last command as snippet** para guardar un comando directamente en tu biblioteca.
+
+</TabItem>
+<TabItem label="Agentes de IA">
+
+Los fragmentos guardados también son visibles para agentes de programación conectados mediante la herramienta MCP `list_snippets`, de modo que pueden consultar y reutilizar los runbooks aprobados bajo tus políticas de IA. Consulta [Herramientas y traspaso de terminal](/es/ai/tools-and-handoff/).
+
+</TabItem>
+</Tabs>
+
+## Siguientes pasos
+
+<CardGrid>
+	<LinkCard title="Comandos remotos y transferencias" description="Ejecuta comandos puntuales y sube o descarga archivos en paralelo." href="/es/guides/remote-commands/" />
+	<LinkCard title="Terminales y ergonomía operativa" description="Usa bloques OSC 133 para guardar comandos como fragmentos." href="/es/desktop/terminals/" />
+</CardGrid>

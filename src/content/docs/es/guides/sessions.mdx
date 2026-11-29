@@ -5,7 +5,7 @@ description: Consulta las conexiones SSH anteriores, revisa estadísticas de uso
 
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Bayesian SSH registra cada conexión en su base de datos local, guardando las marcas de tiempo de inicio, la duración y el estado de salida. Puedes inspeccionar sesiones pasadas, analizar tus patrones de uso y gestionar las conexiones en ejecución desde la línea de comandos o la aplicación de escritorio.
+Bayesian SSH registra cada conexión en su base de datos local, guardando las marcas de tiempo de inicio, la duración y el estado de salida. Desde la versión 10 del esquema, cada sesión registra también su destino resuelto (`user@host:port`) al conectarse, por lo que los registros permanecen en el historial incluso si el host guardado se elimina posteriormente o desaparece en una sincronización de inventario. Puedes inspeccionar sesiones pasadas, analizar tus patrones de uso y gestionar las conexiones en ejecución desde la línea de comandos o la aplicación de escritorio.
 
 ## Ver el historial de sesiones
 
@@ -18,28 +18,23 @@ bssh history
 La salida muestra un encabezado de resumen seguido de las sesiones recientes, de la más nueva a la más antigua:
 
 ```text
-📋 Session History
-
-────────────────────────────────────────────────────────────────────────────────────────
-📊 Summary: 4 sessions | ✅ 3 successful (75.0%) | ❌ 1 failed | ⏱️  Avg duration: 12m 45s
-────────────────────────────────────────────────────────────────────────────────────────
-
-SESSION    CONNECTION           STARTED              DURATION     STATUS          EXIT CODE
-────────────────────────────────────────────────────────────────────────────────────────
-3f2a91c0 ● web-prod             2026-10-23 09:14:22  18m 10s      Success         0
-8c4e12a9   db-primary           2026-10-23 08:30:05  42m 02s      Success         0
-1b7d55f0   bastion-ext          2026-10-23 07:15:40  2m 11s       Error           255
-f4a10e82 ● staging-api          2026-10-22 17:05:12  5m 28s       Success         0
+Session History  4 sessions · 3 ok (75.0%) · 1 failed · avg 12m 45s
+SESSION     CONNECTION   STARTED              DURATION  STATUS      EXIT
+──────────────────────────────────────────────────────────────────────────
+3f2a91c0 ●  web-prod     2026-10-23 09:14:22   18m 10s  ✓ ok           0
+8c4e12a9    db-primary   2026-10-23 08:30:05   42m 02s  ✓ ok           0
+1b7d55f0    bastion-ext  2026-10-23 07:15:40    2m 11s  ✗ exit 255   255
+f4a10e82 ●  staging-api  2026-10-22 17:05:12    5m 28s  ✓ ok           0
 ```
 
 Cada fila incluye:
 
 - **SESSION**: Un prefijo de 8 caracteres del UUID de la sesión. Un marcador `●` junto al identificador indica que existe una grabación de sesión disponible.
-- **CONNECTION**: El nombre de la conexión guardada.
+- **CONNECTION**: El nombre de la conexión guardada, o el destino `user@host:port` registrado si el host se eliminó o dejó de existir tras una sincronización de inventario.
 - **STARTED**: Marca de tiempo en que se abrió la conexión.
 - **DURATION**: Tiempo total transcurrido, o `ongoing` para sesiones activas.
-- **STATUS**: Estado de la sesión (`Success`, `Error`, `Terminated` o `Active`).
-- **EXIT CODE**: El código de salida SSH remoto, o `-` si finalizó de manera anómala.
+- **STATUS**: Estado de la sesión (`ok`, `exit <code>`, `error` o `active`).
+- **EXIT**: El código de salida SSH remoto, o `-` si finalizó de manera anómala.
 
 Al ejecutar `bssh history`, `bssh` detecta automáticamente aquellas sesiones cuyos procesos locales ya no existen y actualiza su estado en la base de datos.
 
@@ -82,15 +77,13 @@ bssh close
 ```
 
 ```text
-📋 Active Sessions
+Active Sessions  2
+CONNECTION  PID    STARTED              DURATION  STATUS
+──────────────────────────────────────────────────────────
+web-prod    41208  2026-10-23 09:14:22   18m 10s  ● active
+db-primary  41355  2026-10-23 08:30:05   42m 02s  ● active
 
-CONNECTION           PID        STARTED              DURATION
-──────────────────────────────────────────────────────────────────────
-web-prod             41208      2026-10-23 09:14:22  18m 10s 🟢
-db-primary           41355      2026-10-23 08:30:05  42m 02s 🟢
-
-💡 Use 'bssh close <connection>' to close a session
-   Use 'bssh close --cleanup' to remove stale sessions
+Use 'bssh close <connection>' to close a session, or 'bssh close --cleanup' for stale ones.
 ```
 
 ### Finalizar una sesión
@@ -105,7 +98,7 @@ bssh close web-prod
 
 ```text
 Close session for 'web-prod' (PID 41208)? [y/N] y
-✅ Sent SIGTERM to session 'web-prod' (PID 41208)
+✓ Sent SIGTERM to session 'web-prod' (PID 41208)
 ```
 
 Para omitir la confirmación interactiva, añade `-f` o `--force`:
@@ -137,9 +130,9 @@ bssh close --cleanup
 ```
 
 ```text
-🧹 Cleaned stale session: web-prod (PID 41208)
+✓ Cleaned stale session: web-prod (PID 41208)
 
-✅ Cleaned 1 stale session(s)
+✓ Cleaned 1 stale session(s).
 ```
 
 Si definiste un periodo de retención para las grabaciones, `bssh close --cleanup` también elimina las grabaciones `.cast` vencidas y sus índices de búsqueda.
@@ -153,23 +146,26 @@ bssh stats
 ```
 
 ```text
-📊 Bayesian SSH Statistics
+Bayesian SSH Statistics
+  Total connections  28
+  Most used          web-prod (last: 2026-10-23 09:14:22)
 
-Total Connections: 28
-Most Used: web-prod (last: 2026-10-23 09:14:22)
+Recently Used
+#  CONNECTION    LAST USED
+───────────────────────────────
+1  web-prod      10-23 09:14
+2  db-primary    10-23 08:30
+3  bastion-ext   10-23 07:15
+4  staging-api   10-22 17:05
+5  monitoring    10-22 14:10
 
-Recently Used:
-  1. web-prod - 10-23 09:14
-  2. db-primary - 10-23 08:30
-  3. bastion-ext - 10-23 07:15
-  4. staging-api - 10-22 17:05
-  5. monitoring - 10-22 14:10
-
-Connections by Tag:
-  prod: 12 connection(s)
-  aws: 8 connection(s)
-  database: 5 connection(s)
-  staging: 3 connection(s)
+Connections by Tag
+TAG       CONNECTIONS
+─────────────────────
+prod               12
+aws                 8
+database            5
+staging             3
 ```
 
 Además de generar reportes, el historial de sesiones alimenta el motor de clasificación: cada sesión completada actualiza las probabilidades bayesianas que determinan qué host aparece primero cuando ejecutas `bssh connect`. Consulta [Búsqueda y clasificación](/es/guides/search-and-ranking/) para más detalles.
@@ -180,9 +176,9 @@ La aplicación de escritorio integra el seguimiento de sesiones en su interfaz:
 
 ![La vista History de la aplicación de escritorio mostrando sesiones pasadas, estados y filtros](../../../../assets/screenshots/app-history.png)
 
-- **Vista History**: haz clic en la pestaña **History** en la barra lateral para revisar sesiones pasadas. Puedes filtrar por nombre de conexión o estado, verificar marcas de tiempo y hacer clic en sesiones grabadas para abrir el reproductor integrado.
-- **Terminales activos**: las pestañas de terminal en ejecución aparecen en la barra superior. Al cerrar una pestaña se finaliza el proceso SSH asociado.
-- **Sesiones desconectadas**: si la aplicación de escritorio detecta sesiones ejecutándose en segundo plano, accede a ellas desde la paleta de comandos (<kbd>Ctrl</kbd>+<kbd>K</kbd>) buscando **Detached sessions**.
+- **Vista History**: haz clic en **History** (<kbd>7</kbd>) en la barra lateral para revisar sesiones pasadas. Puedes filtrar por nombre de host, fuente de inventario o estado de salida, consultar los destinos `user@host:port` registrados incluso tras eliminar el host y hacer clic en sesiones grabadas para abrir el reproductor integrado. Consulta [Archivos, claves y revisión de seguridad](/es/desktop/files-and-keys/).
+- **Terminales activos**: las pestañas de terminal en ejecución aparecen en la barra superior de **Console** (<kbd>1</kbd>). Al cerrar una pestaña se finaliza el proceso SSH asociado. Consulta [Consola y espacios de trabajo](/es/desktop/console/).
+- **Sesiones desconectadas**: si la aplicación de escritorio detecta sesiones ejecutándose en segundo plano, accede a ellas desde el pie de la barra lateral (**Background**) o la paleta de comandos (<kbd>Ctrl</kbd>+<kbd>K</kbd>) buscando **Detached sessions**.
 
 ## Próximos pasos
 

@@ -1,0 +1,68 @@
+---
+title: 堡垒机与跳板机
+description: bssh AI 如何经由跳板机、OVH 风格的 Kerberos 堡垒机、云传输（SSM、IAP、Cloudflared、Azure Bastion）或 ~/.ssh/config 中的 ProxyJump 访问主机，以及在智能体使用前需要检查什么。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+智能体在没有终端的情况下运行 `bssh ai mcp`，因此路径上的每一跳都必须能够无需交互式提示即可完成认证。bssh 会在路由的每一跳（而不仅仅是最终目标主机）上强制执行这一规则。`bssh ai doctor` 会打印每台主机将使用的路由。
+
+支持以下四种路由。
+
+## 跳板机
+
+连接配置了 `bastion` 且不使用 Kerberos。bssh 会自行构建跳转链路，两个 `ssh` 进程均以非交互方式运行：
+
+- 启用 `BatchMode=yes` 并设置连接超时，任何要求输入密码、口令或一次性验证码的跳转都会立即失败，而不会挂起；
+- 使用 `-T -a -x` 和 `ClearAllForwardings=yes`，不打开终端、不启用代理转发也不启用 X11 转发；
+- 跳板机只需允许 TCP 转发（`-W`），不在其上执行任何命令。
+
+两跳的认证均使用密钥或 `ssh-agent`（不使用 `ssh -A`，唯一使用的临时凭据是绑定审批的证书）。智能体无法使用要求密码或 OTP 的跳板机：请为你的用户在跳板机上配置密钥，或把网关运行在可以直接访问目标主机的位置。
+
+## Kerberos 堡垒机（OVH “The Bastion”）
+
+连接配置了 `bastion` **且**使用 Kerberos：你先登录到堡垒机，由它代你在目标主机上执行命令。这与普通跳板机是不同的路由，智能体使用它的方式与 CLI 相同：
+
+- 先用 `kinit` 获取 Kerberos 票据。智能体无法提示输入密码，过期的票据会表现为认证失败而不是审批请求。`bssh ai doctor` 会对 Kerberos 主机运行 `klist -s`，并在没有有效票据时提示你运行 `kinit`；
+- 命令**通过堡垒机以你的用户身份在目标主机上执行**。目标主机看到的是来自堡垒机的连接，堡垒机对你账户的访问规则照常生效。智能体连接堡垒机的 `ssh` 会使用 `BatchMode=yes`，强制设置真实的 `TERM`（智能体 shell 常会设置 `TERM=dumb`，部分堡垒机会拒绝该值并给出误导性的 “add -t” 报错），并且与直接 Kerberos 登录不同，在配置了 `forward_agent` 时会**委托 TGT** 并遵循该配置，因为堡垒机跳转到目标主机需要这些凭据；
+- 该路由不支持证书：`bssh ai ca trust` 和 `bssh-agent` 用户不会改变命令的执行方式，因此已批准的步骤以你的用户身份而非低权限智能体身份执行；
+- 文件读取、编辑和传输走同一条命令通道而不是 SFTP，因此会遵循堡垒机的路由规则，且无需从你的电脑额外开放端口。
+
+由于命令以你的身份运行，`observe` 和 `run_readonly` 可以照常工作，但[绑定审批的证书](/zh-cn/ai/host-setup/#绑定审批的证书)和独立的智能体用户不可用。如果你需要这些防护层，请直接访问目标主机或经由普通跳板机访问。
+
+<Aside type="caution">
+缺失或过期的 Kerberos 票据与被拒绝的密钥在智能体输出中可能非常相似。每当 Kerberos 主机连接失败时，请在开始会话前先运行 `klist` 和 `bssh ping <host>`。
+</Aside>
+
+## 云传输
+
+`bastion` 字段使用 bssh 云传输 URI 之一的连接，无需额外 SSH 配置即可直接配合 AI 智能体和 `bssh ai doctor` 使用：
+
+| URI 方案 | 云服务 | 所需的本地 CLI |
+| --- | --- | --- |
+| `ssm://[region][?profile=<aws-profile>]` | AWS Systems Manager Session Manager | `aws`（含 Session Manager 插件） |
+| `iap://<project>/<zone>` | Google Cloud IAP 隧道 | `gcloud` |
+| `cloudflared://` 或 `cf://` | Cloudflare Access | `cloudflared` |
+| `az-bastion://<resource-group>/<bastion-name>` | Azure Bastion | `az` |
+
+bssh 会为每种传输构建对应的非交互式 `ProxyCommand`，并在 SSH 会话上保持 `BatchMode=yes`。因为智能体无法完成浏览器登录或 MFA 提示，请确保在启动智能体运行之前底层云 CLI 会话已经认证（`aws sso login`、`gcloud auth login`、`cloudflared access login` 或 `az login`）。完整的云传输设置参见[跳板机与云传输](/zh-cn/guides/bastions/)。
+
+## `~/.ssh/config` 中的 `ProxyJump`
+
+如果主机在 bssh 中没有保存跳板机，但 `~/.ssh/config` 中通过 `ProxyJump`（或 `ProxyCommand`）到达它，bssh 会委托给系统 `ssh`，由后者读取该文件。OpenSSH 在其中支持的一切功能均可使用，包括多跳链路和按主机配置的密钥。
+
+系统 `ssh` 同样会传入 `BatchMode=yes` 和连接超时，因此任何需要交互输入的跳转都会干净地失败而不会挂起。
+
+`bssh ai doctor` 会将此路由报告为 `ssh_config ProxyJump <hop>`，以区分于在 bssh 中保存的跳板机。
+
+## 需要检查的内容
+
+```sh
+bssh ai doctor            # 检查范围内所有主机的路由、票据与可达性
+bssh ai doctor web-1      # 检查单台主机
+bssh ai doctor --json     # 以 JSON 输出相同信息供脚本使用
+```
+
+对每台主机，`bssh ai doctor` 都会在可达性和防护检查旁边打印路由。当位于跳板机或云传输之后的主机不可达时，请先检查 Kerberos 票据或云 CLI 会话，再确认你的 SSH 密钥已在每一跳获得授权。
+
+文件工具（`read_file`、`fetch_artifact`、`edit_file`、`push_file` 以及计划中的文件修改）始终遵循与命令相同的路由，因此位于跳板机或云传输之后的主机绝不会回退到直连 SFTP。

@@ -1,0 +1,59 @@
+---
+title: Fichiers, clés et contrôle de sécurité
+description: Transférez des fichiers via SFTP, inspectez vos clés SSH et certificats utilisateur OpenSSH, lancez des audits de sécurité et rejouez l'historique des sessions.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Au-delà des terminaux actifs, l'application de bureau fournit des vues dédiées à la gestion de fichiers distants, à l'hygiène des clés et certificats, à l'audit de sécurité et à la relecture des sessions.
+
+## Fichiers (SFTP)
+
+Ouvrez **Files** (<kbd>2</kbd>) depuis la barre latérale — ou appuyez sur <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd><kbd>Enter</kbd> sur macOS) sur un hôte sélectionné, ou choisissez **Browse files here** depuis un menu contextuel de terminal — pour parcourir un hôte distant via SFTP.
+
+![La vue Files de l'application de bureau parcourant des répertoires distants via SFTP](../../../../assets/screenshots/app-files.png)
+
+Fonctionnalités dans **Files** :
+
+- **Navigation avec expansion du tilde** : saisissez des chemins absolus ou relatifs à `~` directement dans la barre de chemin.
+- **Opérations sur les répertoires** : créez des dossiers, renommez des fichiers et dossiers, copiez le chemin distant complet et supprimez des éléments (la suppression demande une confirmation explicite par le nom).
+- **Disposition d'affichage** : basculez entre vue liste et vue grille depuis la barre d'outils.
+- **Téléchargement et envoi** : téléchargez des fichiers directement ou glissez-déposez des fichiers depuis votre gestionnaire de fichiers système sur la vue pour les envoyer. Les chemins déposés sont enregistrés de manière sûre via `AllowedPaths`, et la fenêtre d'envoi reste protégée pendant le transfert afin d'éviter toute fermeture accidentelle.
+
+Si vous n'utilisez pas la navigation SFTP, vous pouvez masquer **Files** de la barre latérale dans **Settings** → **Terminal & files**.
+
+## Clés et certificats utilisateur OpenSSH
+
+Ouvrez **Keys** (<kbd>4</kbd>) pour inspecter les clés SSH locales dans `~/.ssh/`, gérer votre agent SSH et surveiller la validité des certificats utilisateur OpenSSH.
+
+![La vue Keys affichant les clés SSH locales, les permissions et l'état d'expiration des certificats utilisateur OpenSSH](../../../../assets/screenshots/app-keys-certs.png)
+
+- **Inspecter et copier `.pub`** : consultez le type, l'empreinte, le chemin et les permissions de chaque clé. Copiez la partie publique en un clic (seul le fichier `.pub` est lu, jamais la clé privée). Si une clé privée a des permissions trop larges, une bannière propose la commande exacte `chmod 600`.
+- **Générer et déployer** : cliquez sur **Generate key** pour créer une paire Ed25519 ou RSA 4096 bits avec des permissions `0600`, ou cliquez sur **Deploy** sur une clé pour installer sa partie publique dans le `~/.ssh/authorized_keys` d'un hôte.
+- **Agent SSH** : cliquez sur **SSH agent** dans le pied de la barre latérale pour voir les clés actuellement chargées dans votre socket d'agent local.
+- **Certificats utilisateur OpenSSH** : lorsqu'un certificat compagnon `<clé>-cert.pub` accompagne une clé, **Keys** affiche la colonne **Certificate** avec l'identifiant de clé, les principaux autorisés et un badge de validité (**Valid**, **Expiring soon** ou **Expired**). Les certificats expirés ou proches de l'expiration affichent aussi un indicateur d'attention sur **Keys** dans la barre latérale.
+
+Consultez [Authentification](/fr/guides/authentication/) pour les commandes CLI et les détails sur les certificats.
+
+## Contrôle de sécurité
+
+Ouvrez **Security check** (<kbd>5</kbd>) pour exécuter l'équivalent de `bssh audit` directement dans l'application. La vue vérifie votre configuration active et votre répertoire `~/.ssh/` : permissions des clés privées, expiration des certificats, algorithmes faibles et réglages `strict_host_key_checking`, avec des étapes de correction pour chaque constat.
+
+## Historique et relecture des sessions
+
+Ouvrez **History** (<kbd>7</kbd>) pour consulter les sessions SSH passées dans l'environnement actif.
+
+![La vue History affichant les sessions passées, les filtres et l'état des enregistrements](../../../../assets/screenshots/app-history.png)
+
+- Filtrez les sessions par nom d'hôte, source d'inventaire ou statut de sortie.
+- Les entrées d'historique et les enregistrements sont conservés même si l'hôte est supprimé ultérieurement ou disparaît d'une synchronisation d'inventaire ; la ligne affiche alors la cible enregistrée `user@host:port`.
+- Cliquez sur une session dotée d'une icône d'enregistrement pour ouvrir le lecteur asciicast intégré avec lecture/pause, barre de temps et vitesses de lecture (1x, 2x, 4x).
+
+Consultez [Historique et sessions actives](/fr/guides/sessions/) et [Enregistrement et relecture](/fr/guides/recording/) pour la rétention et la recherche CLI.
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Paramètres, apparence et agents IA" description="Thèmes, densité, politiques IA, installateurs MCP et mises à jour." href="/fr/desktop/settings-and-ai/" />
+	<LinkCard title="Authentification" description="Clés SSH, certificats OpenSSH, ssh-agent et Kerberos." href="/fr/guides/authentication/" />
+</CardGrid>

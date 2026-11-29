@@ -1,0 +1,97 @@
+---
+title: 设置、外观与 AI 代理
+description: 自定义主题与界面密度，配置 AI 代理策略与 MCP 客户端，切换环境并管理桌面应用更新。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+从侧边栏底部打开 **Settings**，或按 <kbd>Ctrl</kbd>+<kbd>,</kbd>（macOS 为 <kbd>⌘</kbd><kbd>,</kbd>）。设置分为八个分区：**Workspace**、**Connection**、**Terminal & files**、**Privacy & history**、**Appearance**、**Sources**、**AI agents** 和 **Updates**。
+
+## 外观与密度
+
+打开 **Settings** → **Appearance** 可调整配色主题、界面密度和显示时区。
+
+![外观设置展示 Dark、Light、Match system 主题以及密度选项](../../../../assets/screenshots/app-settings-appearance.png)
+
+### 主题
+
+Bayesian SSH 采用冷中性色调搭配靛蓝信号强调色：
+
+- **Dark**：适合长时间终端操作的高对比度深色主题。
+- **Light**：适合明亮办公环境的清晰浅色主题。
+- **Match system**：自动跟随操作系统的浅色或深色外观设置。
+
+![浅色主题下的桌面 Console](../../../../assets/screenshots/app-console-hosts-light.png)
+
+### 密度
+
+密度设置会统一作用于主机表格、侧边栏导航、右键菜单以及设置项行距：
+
+- **Compact**（`32 px`）：紧凑行高，适合大规模主机清单。
+- **Comfortable**（`40 px`）：默认均衡间距。
+- **Spacious**（`48 px`）：宽松间距，适合高分辨率或触控屏。
+
+### 区域设置
+
+在 **Locale** 中设置 **Timezone**，可指定 **History**、日志与审计视图中时间戳的显示时区（默认跟随系统时区）。
+
+## AI 代理设置
+
+打开 **Settings** → **AI agents** 即可无需手写 TOML 文件直接配置 bssh AI。界面中的每项设置都会直接映射到当前环境的 AI 配置。
+
+![AI agents 设置页面，展示全局默认项、策略与 MCP 客户端安装器](../../../../assets/screenshots/app-settings-ai.png)
+
+### 全局 AI 默认设置
+
+配置环境级别的安全护栏：
+
+- **审批通道与超时**：选择变更提案的审批方式（桌面弹窗、终端提示或无头自动拒绝）以及审批请求的有效时长。
+- **输出录制与敏感信息脱敏**：将代理执行的命令输出写入审计记录，并在结果返回模型前自动对检测到的敏感凭据脱敏。
+- **可信标签源**：指定允许为策略选择器提供主机标签的清单源。
+
+### 策略管理
+
+在策略编辑弹窗中创建、编辑、排序和删除 AI 策略：
+
+- **作用域**：匹配全部主机、指定主机名或标签。
+- **路径与硬拒绝规则**：将文件读写限制在允许的路径内，并拦截高危命令模式。
+- **执行预算**：限制单次会话的命令次数、输出体积以及命令超时时间。
+- **审批规则**：配置 T1（只读）与 T3（变更/高危）规则，按需开启临时隧道（`allow_tunnels`）或自主模式（`yolo`——免去审批弹窗，但硬拒绝规则依然生效）。
+
+### MCP 客户端安装器
+
+在 **Settings** → **AI agents** 中一键为受支持的编程代理安装或移除 bssh AI MCP 服务器集成：
+
+- **Claude Code**（支持同时安装可选的 `PreToolUse` 守卫钩子，将直接调用的 `ssh` 命令引导至 bssh AI）
+- **Codex**
+- **Cursor**
+- **VS Code**
+- **Claude Desktop**
+- **omp**
+- **Antigravity**
+
+策略与审批流程详解见 [bssh AI 概览](/zh-cn/ai/overview/) 与 [连接代理](/zh-cn/ai/quick-start/)。
+
+## 环境配置、清单源与无障碍导航
+
+- **环境配置**：从侧边栏顶部的 **Profile** 菜单切换环境，或在 **Settings** → **Workspace** 中管理。每个环境相互隔离各自的主机、历史记录、隧道、命令片段、工作区与 Kerberos 监控。
+- **清单源**：在 **Settings** → **Sources** 中注册并同步 SSH 配置、Ansible、Tailscale、云平台与基础设施清单源。详见 [清单源](/zh-cn/guides/inventory-sources/)。
+- **键盘无障碍导航**：菜单、单选组与表格支持漫游焦点键盘导航（<kbd>↑</kbd>/<kbd>↓</kbd>/<kbd>←</kbd>/<kbd>→</kbd>、<kbd>Home</kbd>、<kbd>End</kbd>、<kbd>Enter</kbd>、<kbd>Esc</kbd>），具备 ARIA 语义地标与减弱动态效果支持。
+
+## 软件更新
+
+打开 **Settings** → **Updates** 可查看当前版本与更新渠道。更新方式与你的安装来源一致：
+
+- **Snap 软件包**：由 Snap Store 自动在后台更新，也可手动运行：
+  ```sh
+  sudo snap refresh bayesian-ssh
+  ```
+- **系统软件源或 `install.sh`**：通过系统包管理器更新，或重新运行安装脚本。
+- **GitHub 签名发行版**：点击 **Check for updates** 检查 GitHub 上的新签名版本，点击 **Install update** 下载并安装。如果当前仍有活动的终端会话，应用会在重启前请求确认。
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="控制台与工作区" description="掌握统一 Console、分屏、标签分组与快捷键。" href="/zh-cn/desktop/console/" />
+	<LinkCard title="bssh AI 概览" description="了解 AI 代理如何在策略与审批护栏下安全工作。" href="/zh-cn/ai/overview/" />
+</CardGrid>

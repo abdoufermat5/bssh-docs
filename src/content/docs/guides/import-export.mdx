@@ -23,7 +23,7 @@ bssh import
 ```
 
 ```text
-✅ Successfully imported 14 connection(s) from SSH config
+Successfully imported 14 connection(s) from SSH config
 ```
 
 To specify an alternative configuration file:
@@ -52,8 +52,8 @@ bssh import -f hosts-backup.enc --passphrase "correct horse battery staple"
 ```
 
 ```text
-🔓 Decrypting import file with passphrase...
-✅ Imported 8 connection(s) from JSON backup (2 already existed).
+Decrypting import file with passphrase...
+Imported 8 connection(s) from JSON backup (2 already existed).
 ```
 
 ## Export connections
@@ -106,8 +106,8 @@ bssh export -o hosts-backup.enc --passphrase "correct horse battery staple"
 ```
 
 ```text
-🔒 Encrypting export with passphrase...
-✅ Exported 28 connections to hosts-backup.enc
+Encrypting export with passphrase...
+Exported 28 connections to hosts-backup.enc
 ```
 
 #### Cryptographic design
@@ -119,16 +119,20 @@ Encrypted exports use authenticated encryption to ensure both confidentiality an
 - **Payload format**: A `BSSH` magic header followed by a version byte (`0x02`), 16-byte salt, 12-byte nonce, and the ciphertext with appended GCM authentication tag.
 - **Safe write**: Files are written to a temporary file with strict `0600` permissions (`-rw-------`) and renamed atomically over the destination.
 
+## Export and import snippets
+
+To transfer reusable command templates and runbooks separately as portable JSON, use `bssh snippet export` and `bssh snippet import`. See [Snippets and runbooks](/guides/snippets/).
+
 ## Database backup
 
-While `bssh export` serializes connection definitions, `bssh backup` captures the entire SQLite database, including session history, ranking weights, and aliases.
+While `bssh export` serializes connection definitions, `bssh backup` captures the entire SQLite database, including session history, ranking weights, aliases, snippets, tunnels, and saved workspaces.
 
 ```sh
 bssh backup
 ```
 
 ```text
-✅ Database successfully backed up to: /home/user/.local/share/bayesian-ssh/backups/backup-2026-10-23-093000.db
+Database successfully backed up to: /home/user/.local/share/bayesian-ssh/backups/backup-2026-10-23-093000.db
 ```
 
 ### Backup destination
@@ -156,12 +160,12 @@ bssh restore ~/backups/bssh-snapshot.db
 ```
 
 ```text
-⚠️  WARNING: This will replace your current database with:
-    ~/backups/bssh-snapshot.db
-    Your existing database will be safely backed up first.
+WARNING: This will overwrite your current connection database!
+Current database: /home/user/.local/share/bayesian-ssh/environments/default/history.db
+Restore file:     ~/backups/bssh-snapshot.db
 
 Are you sure you want to restore? [y/N] y
-✅ Database successfully restored from: ~/backups/bssh-snapshot.db
+Database successfully restored from: ~/backups/bssh-snapshot.db
 ```
 
 To skip the confirmation prompt in scripts, pass `-f` or `--force`:

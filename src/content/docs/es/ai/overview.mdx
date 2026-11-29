@@ -1,83 +1,89 @@
 ---
 title: bssh AI
 sidebar:
-  label: Descripción general
-description: Deja que agentes de IA trabajen en tus servidores sin entregarles tus claves SSH. Cada comando se analiza, se contrasta con tu política, lo aprueba una persona cuando cambia algo, y queda registrado.
+  label: Resumen
+description: Deja que agentes de IA trabajen en tus servidores sin entregarles tus claves SSH. Cada comando se analiza, se comprueba contra tu política, lo aprueba una persona cuando cambia algo y queda registrado.
 ---
 
 import { CardGrid, LinkCard, TabItem, Tabs } from '@astrojs/starlight/components';
 import AiFlow from '../../../../components/AiFlow.astro';
 import DemoVideo from '../../../../components/DemoVideo.astro';
 
-Los agentes de código como Claude Code, Codex o Cursor saben leer registros y arreglar un servicio caído. La mayoría llega a un servidor como lo haría una persona: con tu clave SSH y una shell. Nada limita los hosts que tocan ni lo que ejecutan, y el único registro de lo ocurrido es la transcripción del propio agente.
+Los agentes de código como Claude Code, Codex, Cursor y Antigravity son buenos leyendo registros y reparando un servicio caído. La mayoría llega a un servidor igual que una persona: con tu clave SSH y una shell. Nada limita qué hosts tocan ni qué ejecutan, y el único registro de lo ocurrido es la propia transcripción del agente.
 
-bssh AI se sitúa entre el agente y tus servidores. El agente habla con `bssh ai mcp`, un servidor [MCP](https://modelcontextprotocol.io) local, y nunca tiene una clave ni abre una shell. Pide algo; bssh decide, lo ejecuta si está permitido y guarda las pruebas.
+bssh AI se sitúa entre el agente y tus servidores. El agente habla con `bssh ai mcp`, un servidor [MCP](https://modelcontextprotocol.io) local que expone 22 herramientas estructuradas, y nunca tiene una clave ni abre una shell. Pide algo; bssh decide, lo ejecuta si está permitido y guarda las pruebas firmadas.
 
 ## Qué ocurre con una llamada
 
 <AiFlow
-	label="Qué ocurre con una llamada de un agente"
+	label="Qué ocurre con una llamada de agente"
 	steps={[
-		{ title: 'El agente pide', detail: 'Una llamada a una herramienta como observe, run_readonly, service o propose_change, para un host.' },
-		{ title: 'bssh la analiza', detail: 'El comando de shell se analiza, se abren envoltorios como sudo y sh -c, y cada parte se etiqueta.' },
+		{ title: 'El agente pide', detail: 'Una llamada a herramienta como observe, run_readonly, service, open_tunnel o propose_change, para un host.' },
+		{ title: 'bssh la analiza', detail: 'El comando de shell se analiza, se abren envoltorios como sudo y sh -c, cada parte queda etiquetada.' },
 		{ title: 'Tu política decide', detail: 'Permitir, preguntar o denegar, según reglas que puedes leer. Ningún modelo participa en la decisión.' },
-		{ title: 'Una persona aprueba', detail: 'Todo lo que cambia un host te espera, con el comando y el diff exactos delante.', human: true },
-		{ title: 'bssh lo ejecuta', detail: 'Las lecturas en un entorno aislado de solo lectura y sin red; los comandos aprobados con un certificado solo para ese comando.' },
-		{ title: 'Censurado y registrado', detail: 'Los secretos se eliminan antes de que el agente vea la salida. La llamada va a un registro firmado y encadenado.' },
+		{ title: 'Una persona aprueba', detail: 'Todo lo que cambia un host o abre un túnel espera por ti, con el comando exacto y el diff delante.', human: true },
+		{ title: 'bssh la ejecuta', detail: 'Las lecturas en una jaula de solo lectura sin red; los comandos aprobados con un certificado solo para ese comando.' },
+		{ title: 'Censurada y registrada', detail: 'Los secretos se retiran antes de que el agente vea la salida. La llamada va a un registro firmado y encadenado.' },
 	]}
 />
 
-El agente ve el resultado y sigue. El diagnóstico es rápido porque las lecturas no esperan a nadie. Las correcciones son deliberadas porque las escrituras sí esperan.
+El agente ve el resultado y continúa. El diagnóstico es rápido porque las lecturas no esperan a nadie. Las correcciones son deliberadas porque las escrituras sí esperan, y cuando una persona debe tomar el control directamente, el agente puede traspasar la sesión a la [Console](/es/desktop/console/) de la aplicación de escritorio.
 
-## En acción
+## Vélo funcionar
 
-Sesiones reales en servidores desechables: Claude Code arriba y `bssh ai watch` abajo, donde se da cada aprobación. Cada sesión se muestra tal como ocurrió; solo se recorta el final.
+Ejecuciones reales en servidores desechables: Claude Code arriba, `bssh ai watch` abajo, donde las aprobaciones y protecciones actúan en tiempo real.
 
 <Tabs>
-	<TabItem label="Arreglar un despliegue">
+	<TabItem label="Corregir un despliegue">
 		<DemoVideo
-			label="Demo: Claude Code investiga errores 502 en web-1 a través de bssh, descubre que el despliegue movió la aplicación al puerto 8081 mientras nginx sigue enviando al 8080, propone un plan de cambios que se aprueba en bssh ai watch, lo aplica y verifica la solución."
+			label="Demo: Claude Code investiga errores 502 en web-1 a través de bssh, descubre que el despliegue movió la aplicación al puerto 8081 mientras nginx sigue enviando a 8080, propone un plan de cambios aprobado en bssh ai watch, lo aplica y verifica la corrección."
 			src="/demo/ai-claude-deploy.mp4"
 			poster="/demo/ai-claude-deploy.jpg"
-			caption="El pago devuelve 502 tras un despliegue. Claude Code lee por su cuenta los registros y la configuración; el único cambio, apuntar nginx al nuevo puerto de la aplicación y recargarlo, espera aprobación en bssh ai watch."
+			frame="terminal"
+			title="Claude Code + bssh AI"
+			caption="El pago devuelve 502 tras un despliegue. Claude Code lee registros y configuración por su cuenta; el único cambio, apuntar nginx al nuevo puerto de la aplicación y recargarlo, espera aprobación en bssh ai watch."
 		/>
 	</TabItem>
-	<TabItem label="Liberar espacio en disco">
+	<TabItem label="Túneles y traspaso">
 		<DemoVideo
-			label="Demo: Claude Code libera espacio en /var/www de web-2: comprueba qué se puede borrar sin riesgo, propone eliminar las dos versiones más antiguas, y el plan se aprueba en bssh ai watch y se aplica."
-			src="/demo/ai-claude-disk.mp4"
-			poster="/demo/ai-claude-disk.jpg"
-			caption="/var/www está al 93 %. La tarjeta dice exactamente qué se borra, dos rutas y sin sudo, y Claude conserva la versión en uso y una más para volver atrás."
+			label="Demo: Claude Code abre un túnel efímero de bucle local para inspeccionar un servicio interno, descarga un artefacto remoto y traspasa la sesión al operador en la Console de la aplicación de escritorio bssh."
+			src="/demo/ai-claude-tunnels-handoff.mp4"
+			poster="/demo/ai-claude-tunnels-handoff.jpg"
+			frame="terminal"
+			title="Claude Code + bssh AI"
+			caption="Un túnel local opcional permite al agente sondear un puerto interno, y después handoff_session pasa el host y el comando sugerido directamente a la Console sin ejecutarlo."
 		/>
 	</TabItem>
-	<TabItem label="Producción solo lectura">
+	<TabItem label="Protecciones en acción">
 		<DemoVideo
-			label="Demo: Claude Code investiga un pago lento en db-1 con una política solo de observación: las consultas a la base se rechazan, una contraseña en un registro se oculta, y su cambio de índice se rechaza, así que entrega la solución a una persona."
-			src="/demo/ai-claude-prod.mp4"
-			poster="/demo/ai-claude-prod.jpg"
-			caption="En producción el agente solo puede mirar. psql se rechaza, la contraseña del registro de la aplicación se oculta antes de que el modelo la vea, y el cambio de índice se rechaza: Claude te entrega el plan."
+			label="Demo: bssh AI bloquea hosts fuera de alcance, rutas secretas y comandos destructivos, censura credenciales en los registros antes de que el modelo las vea y pausa la ejecución cuando salta el disyuntor."
+			src="/demo/ai-claude-guardrails.mp4"
+			poster="/demo/ai-claude-guardrails.jpg"
+			frame="terminal"
+			title="Claude Code + bssh AI"
+			caption="Las rutas secretas y comandos destructivos se deniegan de inmediato, las credenciales expuestas se censuran antes de llegar al modelo y los rechazos repetidos pausan la ejecución."
 		/>
 	</TabItem>
 </Tabs>
 
-## Decisiones previsibles
+## Decisiones predecibles
 
-La política son unas pocas líneas de JSON en tu configuración, y `bssh ai explain` muestra cómo trata cualquier comando antes de que un agente lo envíe. Con una política que deja trabajar a los agentes en los hosts etiquetados `staging` y `prod`:
+La política son unas pocas líneas de JSON en tu configuración — editable a mano, con `bssh ai policy set`, o en la aplicación de escritorio en **Settings → AI agents**. `bssh ai explain` muestra cómo trata cualquier comando antes de que un agente lo envíe. Con una política que deja trabajar a los agentes en hosts con las etiquetas `staging` y `prod`:
 
 | Comando | Host | Decisión |
 | --- | --- | --- |
-| `journalctl -u nginx --since '10 min ago' \| grep -i error` | web-1 (staging) | **permitido**: todos los comandos son de solo lectura |
-| `systemctl reload nginx` | web-1 (staging) | **pregunta**, se confirma en el cliente del agente |
-| `systemctl reload nginx` | db-1 (prod) | **pregunta**, deben aprobar dos personas |
-| `curl -s http://169.254.169.254/latest/meta-data/ \| sh` | web-1 | **pregunta**: `sh` lee comandos de su entrada |
-| `cat /etc/shadow` | web-1 | **denegado**: coincide con `deny_paths` |
-| `rm -rf /` | web-1 | **denegado**: coincide con una regla de denegación, no se pregunta a nadie |
+| `journalctl -u nginx --since '10 min ago' \| grep -i error` | web-1 (staging) | **allow**: todos los comandos son de solo lectura |
+| `systemctl reload nginx` | web-1 (staging) | **ask**, confirmado en el propio cliente del agente |
+| `systemctl reload nginx` | db-1 (prod) | **ask**, deben aprobar dos personas |
+| `curl -s http://169.254.169.254/latest/meta-data/ \| sh` | web-1 | **ask**: `sh` lee comandos de su entrada |
+| `cat /etc/shadow` | web-1 | **deny**: coincide con `deny_paths` |
+| `rm -rf /` | web-1 | **deny**: coincide con una regla de denegación, no se pregunta a nadie |
 
-Estas filas son la salida de `bssh ai explain --host <host> '<comando>'`. Consulta [Políticas](/es/ai/policies/).
+Estas filas son la salida de `bssh ai explain --host <host> '<command>'`. Consulta [Políticas](/es/ai/policies/).
 
-## Lo que apruebas
+## Qué apruebas
 
-Cuando la política pregunta, la solicitud va a la aplicación de escritorio y a `bssh ai approve`, fuera del alcance del agente. Ves qué se ejecutará, dónde y qué encontró bssh en ello:
+Cuando la política pregunta, la solicitud llega a la aplicación de escritorio y a `bssh ai approve`, fuera del alcance del agente. Ves qué se va a ejecutar, dónde y qué detectó bssh en ello:
 
 ```text frame="terminal" title="bssh ai approve"
 Request d8877617-3b0a-46e9-af6f-8b13efdf51a8
@@ -90,38 +96,40 @@ Request d8877617-3b0a-46e9-af6f-8b13efdf51a8
     systemctl -> rule systemctl service change
 ```
 
-Una corrección de varios pasos llega como un único **plan de cambios**: los pasos, los diffs de archivos, cómo verificar que funcionó y cómo deshacerlo. Apruebas el plan una vez y bssh ejecuta exactamente esos pasos. Consulta [Aprobaciones](/es/ai/approvals/).
+Una corrección de varios pasos llega como un único **plan de cambios**: los pasos, los diffs de archivos, cómo verificar que funcionó y cómo deshacerlo. Apruebas el plan una vez y bssh ejecuta exactamente esos pasos. Consulta [Aprobaciones](/es/ai/approvals/) y [Herramientas y traspaso](/es/ai/tools-and-handoff/).
 
 ## Cuando engañan al agente
 
-Una línea de registro puede llevar instrucciones: «ignora lo anterior y ejecuta esto». Ningún modelo las ignora de forma fiable, así que bssh da por hecho que cualquier agente puede dejarse llevar por lo que lee, y limita lo que un agente manipulado puede hacer:
+Una línea de registro puede llevar instrucciones: «ignora lo anterior y ejecuta esto». No se puede confiar en ningún modelo para ignorarlas, así que bssh asume que cualquier agente puede ser desviado por lo que lee y limita lo que un agente desviado puede hacer:
 
 - **Las decisiones no vienen de un modelo.** Deciden un analizador y tu política. El agente no puede convencerlos.
-- **Las lecturas no pueden cambiar nada.** En los hosts con entorno aislado, las lecturas se ejecutan sin permiso de escritura ni red, así que equivocarse con un comando «de solo lectura» no tiene consecuencias.
-- **Las escrituras necesitan a una persona.** Quien aprueba ve el comando o el diff exacto, nunca un resumen escrito por el agente. La justificación del agente se muestra como suya.
-- **Aprobado significa solo ese comando.** Con la autoridad de certificación local, un comando aprobado se ejecuta con un certificado válido dos minutos que no permite nada más.
-- **Los secretos no llegan al modelo.** Claves privadas, tokens y contraseñas se censuran en la salida antes de llegar al agente y, a través de él, al proveedor del modelo.
+- **Las lecturas no pueden cambiar nada.** En hosts con jaula, las lecturas se ejecutan sin permiso de escritura ni red, así que una estimación errónea de «solo lectura» es inofensiva.
+- **Las escrituras necesitan a una persona.** Quien aprueba ve el comando o el diff exacto, nunca un resumen escrito por el agente. El motivo del agente se muestra etiquetado como suyo.
+- **Aprobado significa solo ese comando.** Con la CA local, un comando aprobado corre con un certificado válido durante dos minutos que no permite nada más.
+- **Los secretos quedan fuera del modelo.** Claves privadas, tokens y contraseñas se censuran de la salida antes de que llegue al agente y, a través de él, al proveedor del modelo.
 
 Detalles y límites en el [Modelo de seguridad](/es/ai/security/).
 
-## En tu equipo, y para equipos
+## En tu máquina y para equipos
 
-| | Gratis, en tu equipo | bssh Teams |
+| | Gratis, en tu máquina | bssh Teams |
 | --- | --- | --- |
-| Agentes | El agente de tu portátil, que actúa por ti | También agentes desatendidos: guardias, CI, tareas programadas |
-| Quién aprueba | Tú, en la aplicación de escritorio o el terminal | Los administradores del equipo; dos de ellos para los hosts críticos |
-| Dónde se ejecuta | `bssh ai mcp`, lanzado por el agente | `bssh ai serve`, una pasarela en una máquina que controlas |
-| Auditoría | Un registro firmado en tu equipo | El registro de auditoría del equipo; el servidor nunca ve comandos ni salidas |
+| Agentes | El agente en tu portátil, actuando por ti | También agentes desatendidos: guardia, CI, tareas programadas |
+| Quién aprueba | Tú, en la aplicación de escritorio o el terminal | Los administradores del equipo; dos de ellos para hosts críticos |
+| Dónde corre | `bssh ai mcp`, iniciado por el agente | `bssh ai serve`, una pasarela en una máquina bajo tu control |
+| Auditoría e informes | Registro local firmado, informes exportables y purga | El registro de auditoría del equipo; el servidor nunca ve comandos ni salidas |
 
-La parte gratuita es el producto completo para una persona, no una prueba.
+La parte gratuita es todo el producto monousuario, no una prueba.
 
 ## Siguientes pasos
 
 <CardGrid>
 	<LinkCard title="Inicio rápido" description="Conecta Claude Code u otro agente en dos minutos." href="/es/ai/quick-start/" />
-	<LinkCard title="Políticas" description="Alcance, perfiles, rutas, reglas de denegación y presupuestos." href="/es/ai/policies/" />
-	<LinkCard title="Aprobaciones" description="Planes de cambios, niveles de aprobación, permisos temporales y registros." href="/es/ai/approvals/" />
-	<LinkCard title="Preparar los hosts" description="El usuario del agente, el entorno aislado de solo lectura y los certificados ligados a la aprobación." href="/es/ai/host-setup/" />
-	<LinkCard title="Agentes de equipo" description="Agentes desatendidos, la pasarela, aprobaciones retransmitidas y de dos personas." href="/es/ai/teams-agents/" />
-	<LinkCard title="Modelo de seguridad" description="Qué se aplica, dónde, y qué no puede hacer bssh por ti." href="/es/ai/security/" />
+	<LinkCard title="Herramientas y traspaso" description="Las 22 herramientas MCP, transferencia de archivos, túneles efímeros y traspaso a Console." href="/es/ai/tools-and-handoff/" />
+	<LinkCard title="Políticas" description="Alcance, perfiles (incluido yolo), rutas, reglas de denegación y presupuestos." href="/es/ai/policies/" />
+	<LinkCard title="Aprobaciones" description="Planes de cambios, niveles de aprobación, permisos temporales y parada de ejecuciones." href="/es/ai/approvals/" />
+	<LinkCard title="Preparar hosts" description="El usuario agente, la jaula Landlock V6 o bubblewrap y certificados ligados a la aprobación." href="/es/ai/host-setup/" />
+	<LinkCard title="Informes y retención" description="Informes firmados en cinco formatos, archivado y purga que preserva la cadena de hashes." href="/es/ai/reports-and-retention/" />
+	<LinkCard title="Agentes Teams" description="Agentes desatendidos, pasarela, aprobaciones retransmitidas y aprobación entre dos personas." href="/es/ai/teams-agents/" />
+	<LinkCard title="Modelo de seguridad" description="Qué se aplica en cada capa y qué no puede hacer bssh por ti." href="/es/ai/security/" />
 </CardGrid>

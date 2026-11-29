@@ -1,10 +1,10 @@
 ---
 title: Bayesian SSH
-description: An SSH manager for people and AI agents. Agents work on your servers under a policy you can read, changes wait for your approval, and every call is on a signed record. Command line and desktop app, with end-to-end encrypted team sharing.
+description: Keyboard-first SSH CLI, Operator Console, and policy-governed MCP layer for AI agents, with cloud transports and end-to-end encrypted team vaults.
 template: splash
 hero:
-  title: SSH for people and AI agents.
-  tagline: A keyboard-first SSH manager that lets AI agents work on your servers without your keys. Reads run straight away, changes wait for your approval, and every call is on a signed record.
+  title: SSH for people, consoles, and AI agents.
+  tagline: Keyboard-first SSH CLI and Operator Console with cloud transports, policy-governed AI agents, and encrypted team vaults.
   actions:
     - text: Connect an AI agent
       link: /ai/quick-start/
@@ -15,91 +15,128 @@ hero:
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
-import DemoVideo from '../../components/DemoVideo.astro';
+import InstallBar from '../../components/InstallBar.astro';
+import HeroShowcase from '../../components/HeroShowcase.astro';
 
-<DemoVideo
-	loop
-	src="/demo/ai-desktop-approval.mp4"
-	poster="/demo/ai-desktop-approval.jpg"
-	label="Demo: the desktop app follows an AI agent's read-only calls on a server, then shows its cleanup plan in the approval dialog, which is reviewed and approved."
+<InstallBar />
+
+<HeroShowcase
+	label="Product walkthroughs"
+	tabs={[
+		{
+			id: 'ai',
+			label: 'bssh AI & Handoff',
+			badge: '22 MCP tools',
+			summary: 'Read-only by default, exact diffs for approvals, and live terminal handoff.',
+			src: '/demo/hero-ai-handoff.mp4',
+			poster: '/demo/hero-ai-handoff.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — AI agents',
+			videoLabel: 'Demo: the desktop Operator Console tracks an AI agent running read-only checks, displays a pending change in the approval dialog, and hands off a live terminal session.',
+		},
+		{
+			id: 'console',
+			label: 'Operator Console',
+			badge: 'Desktop',
+			summary: 'Split terminals, tab groups, saved workspaces, SFTP, tunnels, and snippets in one window.',
+			src: '/demo/console-overview.mp4',
+			poster: '/demo/console-overview.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — Console',
+			videoLabel: 'Demo: the Operator Console with grouped terminals, split panes, saved workspaces, SFTP browser, and the command palette.',
+		},
+		{
+			id: 'cli',
+			label: 'CLI & Cloud',
+			badge: 'CLI',
+			summary: 'Bayesian fuzzy connect across direct SSH, bastions, AWS SSM, GCP IAP, Cloudflare, and Azure.',
+			src: '/demo/cli-overview.mp4',
+			poster: '/demo/cli-overview.jpg',
+			frame: 'terminal',
+			title: 'bssh — zsh',
+			videoLabel: 'Demo: importing SSH hosts, connecting with Bayesian ranking, routing over cloud transports, and executing parallel remote commands.',
+		},
+		{
+			id: 'teams',
+			label: 'bssh Teams',
+			badge: 'E2E',
+			summary: 'Encrypted host vaults, device verification, and signed audit logs for teams.',
+			src: '/demo/teams-share.mp4',
+			poster: '/demo/teams-share.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — Teams',
+			videoLabel: 'Demo: sharing an encrypted host vault with a team and reviewing signed session audit records.',
+		},
+	]}
 />
 
-## AI agents that ask before they act
+## AI governance with terminal handoff
 
-bssh AI connects Claude Code, Codex, Cursor and other agents to your hosts through a local MCP server. The agent never holds a key or opens a shell. Reads run straight away, in a read-only jail. Anything that changes a host waits for you, and runs exactly as approved.
+Connect Claude Code, Codex, Cursor, or Antigravity through a local MCP server with 22 structured tools. Agents never see your SSH keys: reads run in a jail, changes wait for approval, and terminal handoff lets you take over any session.
 
 ```text frame="terminal"
 $ bssh ai install claude-code
-$ bssh ai explain --host web-1 "journalctl -u nginx -n 50" | tail -1
+$ bssh ai explain --host web-prod "journalctl -u nginx -n 50" | tail -1
 decision: allow - analyzer: every command is read-only
-$ bssh ai explain --host web-1 "systemctl reload nginx" | tail -1
+$ bssh ai explain --host web-prod "systemctl reload nginx" | tail -1
 decision: deny - profile.observe: the observe profile cannot change anything
 ```
 
-Out of the box, agents can only read. One policy entry lets them propose changes, and you approve each one.
-
 <CardGrid>
-	<LinkCard title="bssh AI" description="How it works, what it enforces, and a real run with opencode." href="/ai/overview/" />
-	<LinkCard title="Connect an agent" description="Claude Code, Codex, Cursor or VS Code in two minutes." href="/ai/quick-start/" />
+	<LinkCard title="bssh AI overview" description="Policy engine, approvals, and signed audit logs." href="/ai/overview/" />
+	<LinkCard title="Tools and handoff" description="All 22 MCP tools and live Console takeover." href="/ai/tools-and-handoff/" />
+	<LinkCard title="Connect an agent" description="Set up Claude Code, Codex, Cursor, or Antigravity." href="/ai/quick-start/" />
 </CardGrid>
 
-## Secure by design
+## Built for everyday operations
 
-Each of these is enforced by bssh itself, not left to good practice.
-
-<CardGrid>
-	<Card title="Your keys stay yours" icon="padlock">
-		bssh uses your SSH keys and agent where they are. AI agents never hold a key, and no relay sits between you and your servers.
-	</Card>
-	<Card title="Decisions you can read" icon="list-format">
-		A shell parser and your policy decide what an agent may run. No model takes part, and `bssh ai explain` shows the outcome in advance.
-	</Card>
-	<Card title="A person approves changes" icon="approve-check">
-		Changes wait for approval, with the exact command and diff. With the local CA, an approved command runs with a certificate valid for that command only.
-	</Card>
-	<Card title="A record you can verify" icon="document">
-		Agent calls and team sessions go to signed, hash-chained logs, which you can check on your own machine.
-	</Card>
-	<Card title="End-to-end encrypted sharing" icon="link-alt">
-		bssh Teams encrypts shared connections on your devices. The sync server never sees hosts, users or keys.
-	</Card>
-	<Card title="Signed releases" icon="approve-check-circle">
-		Every release is signed and carries build provenance. The installer verifies the checksums, and the signature when cosign is installed.
-	</Card>
-</CardGrid>
-
-<LinkCard title="Security" description="Where your data lives, the AI and Teams security models, and how to report a vulnerability." href="/reference/security/" />
-
-## Everyday SSH, one keystroke away
-
-<DemoVideo label="Demo: importing hosts from ~/.ssh/config, a fuzzy connect, a connection through a bastion, one command and one upload on several servers at once, the session history, then the desktop app with two live terminals and the command palette." />
-
-```sh frame="terminal"
-curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
-bssh add web-prod web-prod.example.com --tags prod,web
-bssh connect prod
-```
+One local SQLite database backs both `bssh` in your shell and the desktop Operator Console.
 
 <CardGrid>
-	<Card title="Finds the host you mean" icon="magnifier">
-		Type part of a name, a tag or an abbreviation. Results are ranked by how often and how recently you use each host.
+	<Card title="Cloud transports and bastions" icon="server">
+		Route through jump hosts, Kerberos bastions, `ssm://`, `iap://`, `cloudflared://`, and `az-bastion://`. See [bastions and cloud transports](/guides/bastions/).
 	</Card>
-	<Card title="Bastions and Kerberos built in" icon="server">
-		Jump hosts, interactive bastions and Kerberos tickets are handled for you, per connection or by default.
+	<Card title="Managed tunnels and snippets" icon="rocket">
+		Supervise `-L`, `-R`, and `-D` forwards and run parameterized snippets across fleets. See [tunnels](/guides/tunnels/) and [snippets](/guides/snippets/).
 	</Card>
-	<Card title="Command line and desktop" icon="laptop">
-		The same hosts in `bssh` and in the desktop app, with terminals, file transfer and session history.
+	<Card title="Workspaces and split screens" icon="laptop">
+		Group tabs, split panes, and save full session layouts in the [Operator Console](/desktop/console/).
 	</Card>
-	<Card title="Sessions on record" icon="notes">
-		Every session is in your history, with its duration and exit code. Turn on recording to replay and search what happened.
+	<Card title="OpenSSH user certificates" icon="approve-check">
+		Inspect certificate expiry and pin one `auth.agent_socket` across SSH, SFTP, and tunnels. See [authentication](/guides/authentication/).
+	</Card>
+	<Card title="Bayesian search and ranking" icon="magnifier">
+		Rank hosts by frequency, recency, and context so the right server stays first. See [search and ranking](/guides/search-and-ranking/).
+	</Card>
+	<Card title="End-to-end encrypted Teams" icon="link-alt">
+		Share encrypted host vaults and policies without exposing hosts or keys to the server. See [bssh Teams](/teams/overview/).
 	</Card>
 </CardGrid>
 
-## Where to go next
+## Security enforced by the tool
 
 <CardGrid>
-	<LinkCard title="Quick start" description="Save a host and connect in two minutes." href="/start/quick-start/" />
-	<LinkCard title="Guides" description="Connections, bastions, tunnels, transfers and the desktop app." href="/guides/connections/" />
-	<LinkCard title="bssh Teams" description="Share connections with end-to-end encryption and audit every session." href="/teams/overview/" />
-	<LinkCard title="Command reference" description="Every command and flag." href="/reference/cli/" />
+	<Card title="Keys stay local" icon="padlock">
+		bssh uses your local SSH keys and agent directly. Agents never hold keys, and no relay sits in the data path.
+	</Card>
+	<Card title="Deterministic policies" icon="list-format">
+		A shell parser and your policy decide every call. Preview any decision upfront with `bssh ai explain`.
+	</Card>
+	<Card title="Human approval" icon="approve-check">
+		Writes wait for approval with exact commands and diffs, backed by single-command CA certificates.
+	</Card>
+	<Card title="Signed logs and releases" icon="document">
+		Hash-chained audit logs, unified `strict_host_key_checking`, and Sigstore-signed releases with build provenance.
+	</Card>
+</CardGrid>
+
+<LinkCard title="Security model" description="Data boundaries, AI and Teams threat models, and release checks." href="/reference/security/" />
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Quick start" description="Install bssh and open your first session." href="/start/quick-start/" />
+	<LinkCard title="Operator Console" description="Workspaces, terminals, SFTP, and AI approvals." href="/desktop/console/" />
+	<LinkCard title="Guides" description="Connections, bastions, tunnels, snippets, and sources." href="/guides/connections/" />
+	<LinkCard title="Command reference" description="Core CLI, bssh AI, and bssh Teams commands." href="/reference/cli/" />
 </CardGrid>

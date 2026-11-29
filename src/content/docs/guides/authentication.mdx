@@ -1,19 +1,17 @@
 ---
 title: Authentication
-description: Manage SSH keys, ssh-agent sockets, Kerberos tickets, and host key verification.
+description: Manage SSH keys, OpenSSH user certificates, ssh-agent sockets, Kerberos tickets, and host key verification.
 ---
 
 import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Bayesian SSH supports public key authentication, automatic ssh-agent socket discovery, Kerberos single sign-on, and host key verification. Authentication can be configured globally, per connection, or overridden at runtime.
+Bayesian SSH supports public key authentication, OpenSSH user certificates, configurable and auto-discovered `ssh-agent` sockets, Kerberos single sign-on, and strict host key verification.
 
 ## Manage SSH keys
 
-The `bssh key` subcommand manages local SSH keys in `~/.ssh/` and deploys public keys to remote servers.
+The `bssh key` subcommand inspects local keys in `~/.ssh/`, generates new keypairs, and deploys public keys to remote servers.
 
 ### List local keys
-
-To inspect your local keys and their file permissions:
 
 ```sh
 bssh key list
@@ -30,147 +28,114 @@ Key: id_ed25519
   Permission:  0600 (SECURE)
 ```
 
-`bssh` verifies that private keys have secure file permissions (`0600`). If a key is readable by other local users, `bssh` displays a warning.
+`bssh` verifies that private keys have `0600` permissions and warns if any key is readable by other local users.
 
-### Generate a keypair
-
-Create a new keypair directly in `~/.ssh/`:
+### Generate and deploy a keypair
 
 ```sh
+# Generate an Ed25519 keypair (default)
 bssh key generate --name id_ed25519_prod
-```
 
-By default, `bssh` generates an Ed25519 keypair. To generate an RSA 4096-bit key instead, pass `-t rsa`:
-
-```sh
+# Generate an RSA 4096-bit keypair
 bssh key generate --name id_rsa_legacy -t rsa
-```
 
-When generating keys, `bssh` automatically ensures that `~/.ssh/` has directory permissions of `0700` and that the private key file has permissions of `0600`.
-
-### Copy public keys to remote servers
-
-To install your public key on a remote host's `~/.ssh/authorized_keys`:
-
-```sh
+# Deploy a public key to a host's ~/.ssh/authorized_keys
 bssh key copy web-prod
-```
-
-`bssh key copy` automatically searches for `~/.ssh/id_ed25519.pub`, then `~/.ssh/id_rsa.pub`, or uses the key associated with the saved connection. You can also specify an exact public key:
-
-```sh
 bssh key copy web-prod -k ~/.ssh/id_ed25519_prod.pub
 ```
 
-The command connects to the target (routing through any configured bastion), safely quotes the key to prevent shell injection, creates `~/.ssh` with permissions `0700` if needed, appends the key, and sets permissions to `0600` on `~/.ssh/authorized_keys`.
+`bssh key generate` enforces `0700` on `~/.ssh/` and `0600` on the private key. `bssh key copy` routes through any configured bastion, quotes the key safely, and sets `0700` on `~/.ssh` and `0600` on `authorized_keys`.
 
 <Tabs syncKey="surface">
 <TabItem label="Command line">
 
-Use `bssh key list`, `bssh key generate`, and `bssh key copy` in your terminal.
+Use `bssh key list`, `bssh key generate`, and `bssh key copy` from your terminal.
 
 </TabItem>
 <TabItem label="Desktop app">
 
-In the desktop app, navigate to the **Keys** view in the sidebar. The view displays all detected keys, their fingerprints, types, and permissions status.
-
-- Click **Generate key** to create an Ed25519 or RSA keypair.
-- Click **Deploy** on any key to choose a target server and copy the public key.
-- If any private key has insecure permissions, a banner appears with a one-click fix command.
+Open **Keys** (<kbd>4</kbd>) in the desktop sidebar to inspect keys, copy `.pub` public keys with one click, generate Ed25519 or RSA keypairs, deploy keys to saved hosts, and fix insecure key permissions. See [Files, keys, and security check](/desktop/files-and-keys/).
 
 </TabItem>
 </Tabs>
 
+## OpenSSH user certificates
+
+Bayesian SSH inspects companion OpenSSH user certificates (`<key>-cert.pub`) stored alongside your keys in `~/.ssh/`—such as short-lived certificates issued by HashiCorp Vault, Smallstep, Teleport, or an internal SSH CA.
+
+- **Key inventory (`bssh key list`)**: Displays certificate status, key ID, allowed principals, and remaining validity alongside each key.
+- **Health and security checks (`bssh doctor`, `bssh audit`)**: Reports expiring soon or expired certificates before they break connections.
+- **Desktop Keys view**: Displays a **Certificate** column with **Valid**, **Expiring soon**, and **Expired** badges, key ID, principals, and raises a sidebar attention alert on **Keys** when any certificate is expired or nearing expiry.
+- **Subprocess transport**: Automatically supplies `CertificateFile=<key>-cert.pub` when a companion certificate is present.
+
 ## Configure a key per connection
 
-You can associate a specific private key with any saved host.
+```sh
+# Set a key when adding or editing a connection
+bssh add db-prod 10.0.4.12 -i ~/.ssh/id_ed25519_db
+bssh edit db-prod --key ~/.ssh/id_ed25519_db
 
-- **When adding a connection**:
-  ```sh
-  bssh add db-prod 10.0.4.12 -i ~/.ssh/id_ed25519_db
-  ```
-- **When editing a connection**:
-  ```sh
-  bssh edit db-prod --key ~/.ssh/id_ed25519_db
-  ```
-- **When connecting**: Override the key for a single session:
-  ```sh
-  bssh connect db-prod -i ~/.ssh/id_ed25519_temp
-  ```
+# Override the key for one session
+bssh connect db-prod -i ~/.ssh/id_ed25519_temp
+```
 
-If no key is configured on a connection, `bssh` relies on your running SSH agent or default OpenSSH identity files.
+If no key is set on a connection, `bssh` uses your SSH agent or default OpenSSH identity files.
 
 ## Use ssh-agent
 
-`bssh` discovers active SSH agent sockets on your system without requiring manual configuration.
+### Explicit socket (`auth.agent_socket`)
 
-To prevent socket-adoption attacks—where an untrusted local user creates a socket in `/tmp` to intercept signing requests—`bssh` verifies that the socket file is owned by your current user ID before connecting.
+To pin a specific agent socket (such as 1Password, YubiKey, or a custom systemd socket) in your active environment's `config.json`, set `auth.agent_socket`—or configure it under **Settings** → **Connection** in the desktop app.
 
-It probes for sockets in the following order:
+`auth.agent_socket` takes precedence over `SSH_AUTH_SOCK` and applies consistently across every SSH-family operation: interactive `ssh` sessions, `scp`/SFTP transfers, desktop **Files** and **Console** terminals, `bssh ping`, `bssh forward`/`tunnel`, and `bssh key copy`.
 
-1. **Standard OpenSSH temporary directories**: `/tmp/ssh-*/agent.*`
-2. **User runtime directories and desktop agents**:
-   - `/run/user/<uid>/ssh-agent.socket` (systemd user service)
-   - `/run/user/<uid>/gcr/ssh` (GNOME Keyring)
-   - `/run/user/<uid>/keyring/ssh`
+### Automatic socket discovery
+
+When `auth.agent_socket` and `SSH_AUTH_SOCK` are unset, `bssh` probes local agent sockets owned by your current user ID (rejecting sockets owned by other users to prevent socket-adoption attacks):
+
+1. `/tmp/ssh-*/agent.*`
+2. User runtime directories and desktop agents:
+   - `/run/user/<uid>/ssh-agent.socket`
+   - `/run/user/<uid>/gcr/ssh` and `/run/user/<uid>/keyring/ssh` (GNOME Keyring)
    - `/run/user/<uid>/openssh_agent`
-   - `/run/user/<uid>/1password/t/agent.sock` and `~/.1password/agent.sock` (1Password SSH agent)
-3. **Process environment variables**: Scans `/proc/*/environ` for `SSH_AUTH_SOCK` values owned by your user ID.
-4. **GPG agent SSH bridge**: `/run/user/<uid>/gnupg/S.gpg-agent.ssh` and `~/.gnupg/S.gpg-agent.ssh`.
+   - `/run/user/<uid>/1password/t/agent.sock` and `~/.1password/agent.sock`
+3. Process environment `SSH_AUTH_SOCK` values owned by your UID.
+4. GPG agent SSH bridges (`/run/user/<uid>/gnupg/S.gpg-agent.ssh` and `~/.gnupg/S.gpg-agent.ssh`).
 
 ## Kerberos authentication
 
-Bayesian SSH includes native Kerberos (GSSAPI) support.
+Enable Kerberos (GSSAPI) globally, per connection, or per session:
 
-### Enable Kerberos
+```sh
+bssh config --use-kerberos true
+bssh add krb-srv krb.example.com -k true
+bssh edit krb-srv --kerberos true
+bssh connect krb-srv -k true
+bssh connect krb-srv -k false
+```
 
-- **Globally by default**:
-  ```sh
-  bssh config --use-kerberos true
-  ```
-- **Per connection**:
-  ```sh
-  bssh add krb-srv krb.example.com -k true
-  bssh edit krb-srv --kerberos true
-  ```
-- **Per session**:
-  ```sh
-  bssh connect krb-srv -k true
-  bssh connect krb-srv -k false
-  ```
+Before connecting to a Kerberos-enabled host, `bssh` checks the local credential cache (`KRB5CCNAME` or default ccache from `/etc/krb5.conf`) for a valid Ticket Granting Ticket (TGT) and warns when expired.
 
-### Ticket verification
-
-Before connecting to a Kerberos-enabled host, `bssh` inspects the local credential cache (resolving `KRB5CCNAME` or the default ccache from `/etc/krb5.conf`). It verifies that you hold an active Ticket Granting Ticket (TGT), checks the principal name, and warns if the ticket is expired.
-
-In the desktop app, a Kerberos status indicator appears in the sidebar. Click it to view ticket expiration details or open the ticket acquisition modal to run `kinit`.
+In the desktop app, Kerberos ticket expiry monitoring and the sidebar **Kerberos** status indicator are scoped to the active environment: the indicator appears only when at least one connection in the active profile uses Kerberos. Click it to inspect expiry details or run `kinit`.
 
 ## Host key verification
 
-Host keys protect against man-in-the-middle attacks. `bssh` verifies host keys against `~/.ssh/known_hosts`, supporting both plain entries and OpenSSH hashed entries (`|1|salt|hash`).
+`bssh` verifies host keys against `~/.ssh/known_hosts`, supporting both plain entries and OpenSSH hashed entries (`|1|salt|hash`).
 
-### Verification outcomes
+- **KnownGood**: Key matches `known_hosts`. Connection proceeds.
+- **Unknown**: Host is not yet in `known_hosts`.
+- **Mismatch**: Presented key differs from `known_hosts`. Indicates a changed host key or a potential man-in-the-middle attack.
+- **Revoked**: Key is marked `@revoked` in `known_hosts`. Refused immediately.
 
-When checking a remote host key, `bssh` encounters one of four states:
+Host key policies are controlled by `strict_host_key_checking`:
 
-- **KnownGood**: The host and key match an entry in `known_hosts`. Connection proceeds normally.
-- **Unknown**: The host is not yet recorded in `known_hosts`.
-- **Mismatch**: An entry exists for this host, but the presented key does not match. This indicates a changed host key or a potential man-in-the-middle attack.
-- **Revoked**: The key is marked `@revoked` in `known_hosts`. `bssh` refuses the connection immediately.
-
-### Checking policies
-
-Host key checking is governed by the `strict_host_key_checking` transport configuration:
-
-- `accept-new` (default): Automatically trusts and appends keys for previously unknown hosts on first connection (Trust on First Use). Rejects mismatched or revoked keys.
-- `strict`: Refuses to connect to any host whose key is not already present in `known_hosts`.
-- `off`: Ignores host key mismatches.
-
-Run `bssh audit` to check for security misconfigurations. If `strict_host_key_checking` is set to `off`, the audit command reports a critical finding.
+- `accept-new` (default): Trusts and records previously unknown hosts on first connection; rejects mismatched or revoked keys.
+- `strict`: Refuses any host not already present in `known_hosts`.
+- `off`: Disables mismatch rejection (reported as a critical finding by `bssh audit` and **Security check**).
 
 ## Next steps
 
 <CardGrid>
-	<LinkCard title="Bastion hosts" description="Route connections through jump hosts and interactive bastions." href="/guides/bastions/" />
-	<LinkCard title="Security reference" description="Security architecture, permissions, and credential storage." href="/reference/security/" />
+	<LinkCard title="Bastions and cloud transports" description="Jump hosts, interactive Kerberos bastions, and cloud-native transports." href="/guides/bastions/" />
+	<LinkCard title="Files, keys, and security check" description="Inspect certificates and audit findings in the desktop app." href="/desktop/files-and-keys/" />
 </CardGrid>

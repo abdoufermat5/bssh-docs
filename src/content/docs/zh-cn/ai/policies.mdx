@@ -1,27 +1,82 @@
 ---
 title: 策略
-description: bssh AI 策略如何对智能体的每次调用做出允许、询问或拒绝的判定，它的配置档与字段，以及如何在智能体使用之前测试策略。
+description: bssh AI 策略如何对智能体的每次调用做出允许、询问或拒绝的判定，四个配置档、按需启用的隧道、各个字段，以及如何在智能体运行前测试策略。
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-对每一次调用，策略都会判定为**允许**、**询问**或**拒绝**。读取策略的是解析器和一组固定规则，从来不是模型：同一调用总是得到同样的答案，你也可以事先测试。
+对每一次调用，策略都会判定为**允许**、**询问**或**拒绝**。判定由 shell 解析器和一组固定规则完成，从不交给模型，因此同一调用总是得到相同的答案，你也可以事先测试。
 
-策略按名称保存在配置文件的 `ai.policies` 下。除非智能体的 MCP 条目传入 `--policy <名称>`，否则使用 `default`。
+策略按名称保存在配置文件的 `ai.policies` 下，也可以在桌面应用的 **Settings → AI agents** 中创建或编辑（参见[设置、外观与 AI 代理](/zh-cn/desktop/settings-and-ai/)）。除非智能体的 MCP 条目传入 `--policy <名称>`，否则使用 `default`。
 
 ## 配置档
 
-每个策略都从一个配置档开始：
+每个策略都从以下四个配置档之一开始：
 
-| 配置档 | 智能体可以 | 预算 |
+| 配置档 | 智能体可以 | 默认预算 |
 | --- | --- | --- |
-| `observe` | 只读。所有写入都被拒绝。 | 每分钟 30 次调用，不允许变更 |
-| `operate` | 读取，并提出由人审批的变更 | 每分钟 30 次调用，每次运行 10 次变更，每次运行 2 小时 |
-| `oncall` | 同上，用于 Teams 的无人值守智能体 | 每分钟 60 次调用，每次运行 20 次变更，每次运行 4 小时 |
+| `observe` | 只读。写入和隧道工具会被隐藏并拒绝。 | 每分钟 30 次调用，0 次变更，2 小时 TTL，每分钟 5 次拒绝 |
+| `operate` | 读取，并提出由人审批的变更或隧道。 | 每分钟 30 次调用，每次运行 10 次变更，2 小时 TTL，每分钟 5 次拒绝 |
+| `oncall` | 与 `operate` 相同，额度面向无人值守的 Teams 智能体。 | 每分钟 60 次调用，每次运行 20 次变更，4 小时 TTL，每分钟 5 次拒绝 |
+| `yolo` | 无需审批提示即可自主读取、写入和使用按需启用的隧道。 | 每分钟 120 次调用，每次运行 200 次变更，8 小时 TTL，每分钟 20 次拒绝 |
 
-如果完全没有 `default` 策略，bssh 会对你保存的所有主机使用 `observe`。你自己编写的策略在设置范围之前**看不到任何主机**。
+如果完全没有 `default` 策略，bssh 会对你保存的所有主机使用 `observe`：允许只读工具以及可证明为只读的 `run_readonly` 调用，拒绝所有修改状态或开启隧道的工具。要让智能体变更主机，请使用 `operate`（或其他配置档）编写策略并指定范围。
+
+你自己编写的策略在设置范围之前**看不到任何主机**。
+
+### 自主模式（yolo）
+
+`yolo` 适用于隔离的实验环境、一次性虚拟机和预发布主机，让你无需确认审批对话框即可让智能体持续迭代。它会自动允许 `read_paths` 之外的读取、`run_readonly` 和 `run_many`、写入工具（`propose_change`、`apply_change`、`edit_file`、`push_file`、`service`、`run`、`undo`）以及 `open_tunnel`（当 `allow_tunnels` 为 `true` 时）。
+
+`yolo` **不会**关闭 bssh 的硬性安全边界：
+
+- **范围依然生效**：范围外的主机对智能体来说不存在。
+- **内置和自定义的 `deny` 与 `deny_paths` 依然拦截**：`/etc/shadow`、私钥、`.env`、`rm -rf /`、`mkfs *`、`dd of=/dev/**`、`shutdown` 和 `reboot` 仍会被拒绝。
+- **模糊的通配符或运行时路径依然会询问**：如果通配符或变量可能展开成 `deny_paths` 中的条目，bssh 不会自动放行。
+- **`write_paths`、`allow_tunnels` 和 `budgets` 依然生效**：除非你设置 `allow_tunnels: true`，否则隧道保持关闭，且 `request_access` 始终需要人工审批。
+- **脱敏与审计保持开启**：机密仍会从输出中剥离，每次操作都会记入签名审计日志。
+
+<Aside type="caution" title="让紧急开关触手可及">
+仅在将 `scope` 严格限定为一次性或非生产主机的情况下使用 `yolo`。如果自主运行偏离预期，请在桌面应用的 **AI agents** 视图中点击 **Stop all MCP**，或在终端中运行 `bssh ai stop --all`，立即结束所有活动运行并拆除所有已开启的隧道。
+</Aside>
+
+## 范围与标签
+
+`scope` 决定哪些主机对智能体可见：
+
+```json
+"scope": { "tags": ["staging", "prod"], "hosts": ["bastion-ops", "web-*"] }
+```
+
+- `scope.tags` 匹配带有其中**任意**标签的连接。`"*"` 是匹配所有主机的通配符：内置默认策略使用的就是 `"scope": { "tags": ["*"] }`。
+- `scope.hosts` 匹配连接名称，支持 `*` 和 `?` 通配符。
+- 两者都为空意味着该策略无法触及任何主机；智能体看到的 `list_hosts` 为空，`bssh ai policy show` 和 `bssh ai doctor` 也会给出提示。bssh 不会擅自猜测你的意思是所有主机。
+
+标签的可信程度取决于设置它的来源。你手动添加到连接上的标签有效。来自[清单源](/zh-cn/guides/inventory-sources/)（`bssh source list`：ssh 配置、AWS、GCP、Tailscale、Teams 保险库）的标签只有在对应清单源列在 `ai.trusted_tag_sources` 中时才有效，因为任何能编辑该清单源的人都可以添加标签：
+
+```json
+"ai": {
+  "trusted_tag_sources": ["team-vault"],
+  "policies": { "…": {} }
+}
+```
+
+不受信任的标签仍然会被读取，但仅用于让判定更严格：`approval.two_person` 依然适用。为了确保即使外部清单源中的标签发生变化时双人审批依然有效，请用 `approval.two_person_hosts` 匹配连接名称。不受信任的标签永远不会扩大 `scope.tags`，也不会启用 `approval.in_client`。`bssh ai doctor` 会列出标签来自不受信任来源的主机，当策略存在拼写错误或范围为空时，`bssh ai mcp` 也会输出警告日志。
 
 ## 完整的策略示例
+
+在 CLI 中最简短的方式是设置配置档和范围，其余保持默认：
+
+```sh
+bssh ai policy set default --profile operate --all-hosts    # 所有主机
+bssh ai policy set default --profile operate --tag staging --host web-1
+```
+
+它会拒绝无法触及任何主机的范围，按与其他配置变更相同的路径保存，并打印写入的策略；重启智能体即可生效。如需对所有字段进行完整增删改查——包括 `allow_tunnels`、路径、拒绝规则、预算和 MCP 客户端安装——请在桌面应用中打开 **Settings → AI agents**：
+
+![桌面应用中的 Settings — AI agents 面板，显示策略编辑器、配置档、隧道开关和 MCP 客户端安装器](../../../../assets/screenshots/app-settings-ai.png)
+
+如果手动编写，`config.json` 中相同的策略如下：
 
 ```json
 "ai": {
@@ -32,13 +87,15 @@ import { Aside } from '@astrojs/starlight/components';
       "approval": {
         "default": "out-of-band",
         "in_client": ["staging"],
-        "two_person": ["prod-db"]
+        "two_person": ["prod-db"],
+        "two_person_hosts": ["db-prod-*"]
       },
       "read_paths": ["/var/log/**", "/etc/**", "/srv/**"],
       "deny_paths": ["/srv/app/secrets/**"],
       "write_paths": ["/etc/nginx/**", "/etc/systemd/system/**"],
       "deny": ["systemctl stop sshd", "docker system prune *"],
-      "budgets": { "calls_per_min": 30, "changes_per_run": 10, "run_ttl": "2h", "max_denials_per_min": 5 }
+      "budgets": { "calls_per_min": 30, "changes_per_run": 10, "run_ttl": "2h", "max_denials_per_min": 5 },
+      "allow_tunnels": false
     }
   },
   "approval_timeout_secs": 300
@@ -47,22 +104,26 @@ import { Aside } from '@astrojs/starlight/components';
 
 | 字段 | 含义 |
 | --- | --- |
-| `scope.tags`、`scope.hosts` | 智能体能看到的主机。其他主机对它来说不存在：`list_hosts` 不会列出，指名调用会像未知主机一样失败。 |
-| `approval.default` | 由谁审批变更：默认 `out-of-band`（桌面应用、`bssh ai approve`），除非有按标签的规则适用。 |
-| `approval.in_client` | 低风险变更可以在智能体客户端中确认的标签。不列出标签就不启用。 |
-| `approval.two_person` | 变更需要两名不同管理员审批的标签。需要 [bssh Teams](/zh-cn/ai/teams-agents/)。 |
-| `read_paths` | `read_file` 无需询问即可读取的位置。设置后替换内置列表。 |
-| `deny_paths` | 无论使用哪个工具，都不会读取或写入。 |
-| `write_paths` | `edit_file` 唯一可以修改的位置。 |
+| `profile` | 基础配置档：`observe`、`operate`、`oncall` 或 `yolo`。 |
+| `scope.tags`、`scope.hosts` | 智能体能看到的主机，`"*"` 代表全部主机。其他主机对它来说不存在：`list_hosts` 不会列出，指名调用会像未知主机一样失败。 |
+| `approval.default` | 由谁审批变更：默认 `out-of-band`（桌面应用、`bssh ai watch`、`bssh ai approve`），除非有按标签的规则适用。 |
+| `approval.in_client` | 低风险变更可以在智能体客户端中确认的受信任标签。不列出标签就不启用。 |
+| `approval.two_person`、`approval.two_person_hosts` | 变更需要两名不同管理员审批的标签或主机名通配符。需要 [bssh Teams](/zh-cn/ai/teams-agents/)。 |
+| `read_paths` | `read_file` 和 `fetch_artifact` 无需询问即可读取的位置。设置后替换内置列表。 |
+| `deny_paths` | 无论使用哪个工具，都不会读取、获取、编辑或作为参数传入。 |
+| `write_paths` | `edit_file` 和 `push_file` 唯一可以修改的远程位置。 |
 | `deny` | 直接拒绝的命令，不询问任何人。 |
-| `budgets` | 每分钟调用次数、每次运行的变更次数、运行时长，以及一分钟内多少次拒绝会结束运行。 |
+| `budgets` | 每分钟调用次数、每次运行的变更次数、运行时长，以及触发熔断器暂停运行前每分钟允许的拒绝次数。 |
+| `allow_tunnels` | 布尔值（默认 `false`）。开启 `open_tunnel` 和 `close_tunnel` 需要显式启用。 |
 | `approval_timeout_secs` | 请求在这么多秒内无人回应即被拒绝。默认 300。 |
+
+字段名称必须与此处完全一致：是 `in_client`，不是 `in-client`。配置读取器会忽略 bssh 不认识的字段，因此 `bssh ai policy show` 和 `bssh ai doctor` 会把未知字段列为警告，而不是静默忽略。
 
 ### 无法关闭的部分
 
-`deny_paths` 和 `deny` 始终包含 bssh 的内置条目，你的列表只会追加。内置条目涵盖 `/etc/shadow`、`/etc/sudoers.d`、私钥（`*.key`、`*.pem`、`id_rsa*`、`id_ed25519*`）、`~/.ssh`、`.env` 文件和 AWS 凭据，以及 `rm -rf /`、`mkfs *`、`dd of=/dev/**`、`iptables -F`、`shutdown`、`reboot` 等命令。
+`deny_paths` 和 `deny` 始终包含 bssh 的内置条目，你的列表只会追加。内置条目涵盖 `/etc/shadow`、`/etc/sudoers`、`/etc/sudoers.d/**`、`/etc/ssl/private/**`、`/etc/wireguard/**`、`/root/**`、`/proc/*/environ`、`/proc/*/mem`、私钥（`*.key`、`*.pem`、`id_rsa*`、`id_ed25519*`、`/etc/ssh/ssh_host_*_key`）、`**/.ssh/**`、`.env`、`.netrc`、`.pgpass`、`.my.cnf`、AWS/Docker/Git/Kubernetes 凭据文件，以及 `rm -rf /`、`rm -rf /*`、`mkfs *`、`dd of=/dev/**`、`iptables -F`、`shutdown *`、`reboot`、`halt`、`poweroff` 等命令。
 
-`bssh ai policy show <名称>` 会输出补全了这些内容的策略。
+`bssh ai policy show <名称>` 会输出合并了所有内置条目后的策略。
 
 ## 命令如何被判定
 
@@ -71,11 +132,11 @@ bssh 像 shell 一样解析每条 shell 命令，再逐一判定其中包含的�
 - `&&`、`||`、`;`、管道、子 shell、`$(…)`、重定向和 here-document 都会被拆开；
 - 包装会被打开：`sudo`、`env`、`timeout`、`nice`、`xargs`、`find -exec`、`sh -c '…'` 和 `bash -lc '…'`；
 - 每条命令根据规则表获得标签：`read`、`write`、`service-change`、`destructive`、`privilege`、`network`、`exfil-risk`；
-- bssh 无法完全理解的内容标记为 `unknown`：`eval`、通过管道交给 shell 的脚本、未知程序、过长而无法解析的命令。
+- bssh 无法完全理解的内容标记为 `unknown`：`eval`、通过管道交给 shell 的脚本、未知程序、嵌套过深的表达式、大括号展开炸弹或过长而无法解析的命令。
 
 以最严格的结果为准。长管道末尾只要有一条破坏性命令，整个调用就是破坏性的。`unknown` 永远不会被当作只读。
 
-在拒绝规则中，`*` 和 `?` 只匹配同一目录内的内容，`**` 可以跨越目录，和 shell 路径的规则一致：`rm -rf /*` 会拒绝 `/` 以及 `/var` 这样的顶级目录，而 `rm -rf /var/www/cache` 会走正常判定流程并发起询问。单独的 `*` 匹配任意参数。
+在拒绝规则中，`*` 和 `?` 只匹配同一目录内的内容，`**` 可以跨越目录，和 shell 路径的规则一致：`rm -rf /*` 会拒绝 `/` 以及 `/var` 这样的顶级目录，而 `rm -rf /var/www/cache` 会走正常判定流程并发起询问。单独的 `*` 匹配任意参数。通配符匹配使用多项式时间动态规划，因此带有大量通配符的对抗模式无法触发指数级回溯。
 
 拒绝规则匹配的是解析后的命令而不是文本，所以引号、`/bin/rm`、`sudo` 或改变选项顺序都绕不过去：
 
@@ -102,7 +163,7 @@ $ bssh ai policy test checks.txt --host web-1
 #  EXPECT  GOT    COMMAND                     (reason)
 1  allow   allow  uptime                      (analyzer: every command is read-only)
 2  allow   allow  journalctl -u nginx -n 200  (analyzer: every command is read-only)
-3  ask     ask    systemctl restart nginx     (write: Run changes the host and needs approval)
+3  ask     ask    systemctl restart nginx     (write: run changes the host and needs approval)
 4  deny    deny   cat /etc/shadow             (deny_paths: '/etc/shadow' matches '/etc/shadow')
 5  deny    deny   mkfs.ext4 /dev/sdb1         (deny: the command matches 'mkfs *')
 5 commands, 0 mismatches
@@ -114,4 +175,6 @@ $ bssh ai policy test checks.txt --host web-1
 
 ## 预算与熔断
 
-即使每次调用都被允许，预算也会约束一次运行。当智能体超出每分钟调用次数、每次运行的变更次数或运行时长时，后续调用会附带原因被拒绝。连续多次被拒绝，或反复尝试访问范围外的主机，会立即结束运行：被注入文本操纵的智能体通常就是这种表现。
+即使每次调用都被允许，预算也会约束一次运行。当智能体超出每分钟调用次数、每次运行的变更次数或运行时长时，后续调用会附带原因被拒绝。
+
+短时间内连续出现多次策略拒绝（`max_denials_per_min`），或反复探测范围外的主机，会触发熔断器并**暂停**运行，而不是直接终止。运行期间开启的任何临时隧道都会被立即拆除，后续工具调用会被拒绝，直到你检查发生的情况并通过 `bssh ai resume <run>` 或桌面应用中的 **Resume** 解除暂停。参见[审批](/zh-cn/ai/approvals/#跟踪暂停和停止运行)。

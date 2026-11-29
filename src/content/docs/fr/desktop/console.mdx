@@ -1,0 +1,166 @@
+---
+title: Console et espaces de travail
+description: Utilisez la Console unifiée de l'application de bureau, organisez vos onglets en groupes et volets, enregistrez des espaces de travail et pilotez l'application au clavier.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+
+L'application de bureau Bayesian SSH (`bayesian-ssh-desktop`) partage la même base SQLite, les mêmes environnements, tunnels, extraits et politiques IA que l'outil en ligne de commande `bssh`. Son espace principal est la **Console** unifiée, qui réunit l'inventaire des hôtes, les terminaux SSH actifs, les tunnels et les extraits dans une seule fenêtre.
+
+## Lancer l'application de bureau
+
+Ouvrez Bayesian SSH depuis votre lanceur d'applications, ou démarrez-la depuis un terminal :
+
+```sh
+bssh desktop
+```
+
+La commande démarre `bayesian-ssh-desktop` détachée de votre shell. Pour ouvrir directement un environnement précis, passez `--env` :
+
+```sh
+bssh desktop --env staging
+```
+
+Vous pouvez aussi exécuter directement le binaire `bayesian-ssh-desktop`.
+
+<DemoVideo
+	src="/demo/console-overview.mp4"
+	poster="/demo/console-overview.jpg"
+	frame="desktop"
+	title="bayesian-ssh-desktop — Console"
+	label="Démo : navigation dans la Console unifiée, ouverture de terminaux, fractionnement en volets, groupes d'onglets et ouverture des tiroirs Tunnels et Snippets."
+	caption="La Console unifiée : hôtes, terminaux actifs, volets partagés, groupes d'onglets et tiroirs dans un seul espace piloté au clavier."
+/>
+
+## Console unifiée et barre latérale
+
+La barre latérale regroupe toutes les vues en trois sections accessibles par une seule touche numérique (<kbd>1</kbd>–<kbd>7</kbd>, en dehors des champs de saisie et des terminaux) :
+
+| Section | Vue | Raccourci | Rôle |
+| --- | --- | --- | --- |
+| **Operate** | **Console** | <kbd>1</kbd> | Liste des hôtes, terminaux actifs, volets, groupes d'onglets, espaces de travail et tiroirs. |
+| **Operate** | **Files** | <kbd>2</kbd> | Gestionnaire de fichiers SFTP (désactivable dans **Settings** → **Terminal & files**). |
+| **Operate** | **AI agents** | <kbd>3</kbd> | Activité IA en direct, approbations en attente, politiques et **AI reports**. |
+| **Secure** | **Keys** | <kbd>4</kbd> | Clés SSH locales, état de l'agent et certificats utilisateur OpenSSH. |
+| **Secure** | **Security check** | <kbd>5</kbd> | Audit de sécurité local (`bssh audit`). |
+| **Secure** | **Teams** | <kbd>6</kbd> | Coffres d'équipe chiffrés de bout en bout, membres et journaux d'audit. |
+| **Review** | **History** | <kbd>7</kbd> | Sessions passées, codes de sortie et lecture des enregistrements asciicast. |
+
+Le pied de la barre latérale affiche les contrôles d'état pour **SSH agent**, **Kerberos** (visible lorsqu'une connexion du profil actif utilise Kerberos), les sessions détachées **Background** (lorsqu'il y en a) et **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd> / <kbd>⌘</kbd><kbd>,</kbd>).
+
+### Hôtes et sessions actives
+
+**Console** fusionne la liste des hôtes et les sessions de terminal dans une même vue :
+
+- Lorsqu'aucune session n'est ouverte, **Console** affiche la liste **Hosts** par défaut.
+- Dès que vous ouvrez une session, la liste **Hosts** reste épinglée comme onglet d'accueil à gauche de la barre d'onglets pour y revenir à tout moment.
+- Chaque ligne d'hôte affiche un voyant d'état indiquant les sessions actives, des pastilles de routage pour les hôtes de rebond et les transports cloud (AWS SSM, GCP IAP, Cloudflare Access, Azure Bastion), les tags ainsi qu'un menu contextuel au clic droit.
+
+![La Console de bureau affichant la liste des hôtes, les voyants d'état actifs, les pastilles de routage et la barre latérale](../../../../assets/screenshots/app-console-hosts.png)
+
+### Why this rank?
+
+Bayesian SSH classe les hôtes dans la liste **Hosts** et dans la palette de commandes à partir de votre historique de sessions et de votre contexte local. Cliquez sur l'indicateur de classement d'une ligne d'hôte pour ouvrir la fenêtre **Why this rank?** et consulter le détail exact du score (fréquence, récence, taux de réussite, dépôt, branche, heure, jour de la semaine, réseau et connexion précédente). La palette de commandes affiche également la raison principale en sous-titre sous les hôtes suggérés.
+
+Consultez [Recherche et classement](/fr/guides/search-and-ranking/) pour le fonctionnement du modèle de score.
+
+## Groupes d'onglets
+
+Les groupes d'onglets rassemblent des sessions liées dans la barre d'onglets sous un nom et une couleur partagés.
+
+- Faites un clic droit sur un onglet de terminal (ou appuyez sur <kbd>Shift</kbd>+<kbd>F10</kbd> lorsque l'onglet a le focus) et choisissez **Add to new group**.
+- Nommez le groupe et choisissez l'une des sept couleurs de la palette (`blue`, `green`, `yellow`, `red`, `magenta`, `cyan`, `grey`).
+- Cliquez sur l'en-tête d'un groupe pour le replier ou le déplier en puce compacte, ou faites un clic droit dessus pour le renommer, choisir **Collapse group**, **Ungroup** ou **Close N sessions**.
+- Les groupes mémorisent leurs hôtes entre les redémarrages. Les nouvelles sessions vers un hôte mémorisé rejoignent automatiquement son groupe, et le lanceur d'hôtes propose une entrée **Open `<group>`** pour rouvrir tout le groupe en une fois.
+
+## Écran partagé
+
+Comparez des journaux, modifiez une configuration et surveillez des métriques côte à côte sans quitter la barre d'onglets.
+
+- Faites un clic droit sur l'onglet actif et choisissez **Split right…** ou **Split down…** pour lancer un autre hôte à droite ou en dessous.
+- Faites un clic droit sur un onglet inactif et choisissez **Show right of current tab** ou **Show below current tab** pour placer une session existante dans le partage actif.
+- Les volets peuvent être imbriqués librement. Déplacez le séparateur à la souris ou donnez-lui le focus au clavier pour le redimensionner avec les flèches.
+- Faites un clic droit sur l'onglet d'un volet et choisissez **Remove from split** pour le détacher en onglet indépendant sans fermer la session.
+
+![Volets de terminal partagés et organisés avec des groupes d'onglets colorés dans la Console](../../../../assets/screenshots/app-console-splits.png)
+
+## Glisser-déposer des onglets
+
+Vous pouvez réorganiser les onglets directement à la souris :
+
+- Glissez un onglet vers la gauche ou la droite dans la barre pour changer son ordre.
+- Glissez un onglet vers l'intérieur ou l'extérieur d'un groupe pour modifier son appartenance.
+- Glissez un onglet au-dessus de la zone de terminal pour le fractionner sur un bord (**Split left**, **Split right**, **Split top**, **Split bottom**) ou déposez-le au centre pour choisir **Open in new window**.
+- Appuyez sur <kbd>Esc</kbd> à tout moment pendant un glisser-déposer pour annuler sans modifier la disposition.
+
+## Espaces de travail enregistrés
+
+Un espace de travail enregistre vos onglets ouverts, groupes d'onglets et dispositions en volets afin de restaurer un poste d'astreinte ou de déploiement en un clic. Les espaces de travail sont isolés par environnement.
+
+- Dans **Console**, ouvrez le lanceur d'hôtes pour enregistrer la disposition actuelle sous un nom, restaurer un espace enregistré ou en supprimer un.
+- En ligne de commande, listez ou supprimez des espaces enregistrés avec `bssh workspace` :
+
+```sh
+# Lister les espaces de travail enregistrés dans l'environnement actif
+bssh workspace list
+
+# Afficher les résumés au format JSON
+bssh workspace list --json
+
+# Supprimer un espace de travail par nom ou identifiant
+bssh workspace remove oncall
+```
+
+## Tiroirs Tunnels et Snippets
+
+Deux tiroirs latéraux s'ouvrent directement dans **Console** pour gérer vos redirections de port et vos procédures sans quitter vos terminaux :
+
+- **Tiroir Tunnels** : consultez, démarrez, arrêtez et ajoutez les tunnels SSH enregistrés (`-L`, `-R`, `-D`) de l'environnement actif. Les modifications restent synchronisées avec `bssh tunnel`. Consultez [Tunnels](/fr/guides/tunnels/).
+- **Tiroir Snippets** : parcourez vos commandes paramétrées par tag ou recherche, renseignez les paramètres et insérez la commande dans le terminal actif ou exécutez-la sur un parc d'hôtes. Consultez [Extraits et runbooks](/fr/guides/snippets/).
+
+![La Console avec les tiroirs Tunnels et Snippets ouverts à côté d'une session terminal](../../../../assets/screenshots/app-console-drawers.png)
+
+## Palette de commandes et raccourcis clavier
+
+Ouvrez la palette de commandes depuis n'importe où avec <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd><kbd>K</kbd> sur macOS). Dans un terminal sous Linux ou Windows, appuyez sur <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> afin que les combinaisons <kbd>Ctrl</kbd> simples restent transmises au shell distant.
+
+![La palette de commandes recherchant des hôtes, des vues, des rapports IA et des actions](../../../../assets/screenshots/app-palette.png)
+
+Utilisez la palette de commandes pour vous connecter à un hôte, ouvrir n'importe quelle vue (y compris **AI reports**), accéder aux sections de réglages, parcourir des fichiers distants ou lancer des actions par lot. Appuyez sur <kbd>?</kbd>, <kbd>F1</kbd> ou <kbd>Ctrl</kbd>+<kbd>/</kbd> (<kbd>⌘</kbd><kbd>/</kbd> sur macOS) à tout moment pour afficher la fiche des raccourcis.
+
+### Raccourcis clavier
+
+| Action | Linux / Windows | macOS | Contexte |
+| --- | --- | --- | --- |
+| Palette de commandes | <kbd>Ctrl</kbd>+<kbd>K</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | Partout |
+| Palette de commandes (dans un terminal) | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | Terminal |
+| Settings | <kbd>Ctrl</kbd>+<kbd>,</kbd> | <kbd>⌘</kbd><kbd>,</kbd> | Partout |
+| Fiche des raccourcis clavier | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>Ctrl</kbd>+<kbd>/</kbd> | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>⌘</kbd><kbd>/</kbd> | Partout |
+| Activer le filtre | <kbd>/</kbd> | <kbd>/</kbd> | Global |
+| Changer de vue (<kbd>1</kbd>–<kbd>7</kbd>) | <kbd>1</kbd>–<kbd>7</kbd> | <kbd>1</kbd>–<kbd>7</kbd> | Global |
+| Nouvel hôte | <kbd>N</kbd> ou <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>N</kbd> ou <kbd>⌘</kbd><kbd>N</kbd> | Global |
+| Déplacer la sélection | <kbd>↑</kbd> / <kbd>↓</kbd> ou <kbd>J</kbd> / <kbd>K</kbd> | <kbd>↑</kbd> / <kbd>↓</kbd> ou <kbd>J</kbd> / <kbd>K</kbd> | Hôtes |
+| Se connecter | <kbd>Enter</kbd> | <kbd>Enter</kbd> | Hôtes |
+| Se connecter dans un nouvel onglet | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>Shift</kbd>+<kbd>Enter</kbd> | Hôtes |
+| Parcourir les fichiers | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | <kbd>⌘</kbd><kbd>Enter</kbd> | Hôtes |
+| Copier la commande ssh | <kbd>C</kbd> | <kbd>C</kbd> | Hôtes |
+| Modifier | <kbd>E</kbd> | <kbd>E</kbd> | Hôtes |
+| **Share with a team…** | <kbd>S</kbd> | <kbd>S</kbd> | Hôtes |
+| Supprimer | <kbd>Delete</kbd> | <kbd>Delete</kbd> | Hôtes |
+| Onglet suivant | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | Terminal |
+| Onglet précédent | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | Terminal |
+| Fermer l'onglet | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | <kbd>⌘</kbd><kbd>W</kbd> | Terminal |
+| Rouvrir l'onglet fermé | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | <kbd>⌘</kbd><kbd>T</kbd> | Terminal |
+| Copier | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | <kbd>⌘</kbd><kbd>C</kbd> | Terminal |
+| Coller | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | <kbd>⌘</kbd><kbd>V</kbd> | Terminal |
+| Rechercher | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>⌘</kbd><kbd>F</kbd> | Terminal |
+| Agrandir / réduire / réinitialiser le texte | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | <kbd>⌘</kbd><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Terminal |
+| Annuler une connexion en cours | <kbd>Esc</kbd> | <kbd>Esc</kbd> | Terminal |
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Terminaux et ergonomie opérateur" description="Diffusion d'entrée, intégration shell, déclencheurs et protection du collage." href="/fr/desktop/terminals/" />
+	<LinkCard title="Fichiers, clés et contrôle de sécurité" description="Gestion SFTP, certificats SSH, audit et lecture des sessions." href="/fr/desktop/files-and-keys/" />
+</CardGrid>

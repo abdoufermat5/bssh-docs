@@ -13,7 +13,7 @@ import FlowDiagram from '../../../../components/FlowDiagram.astro';
 <FlowDiagram
 	label="无人值守智能体的运行位置"
 	nodes={[{"title": "智能体", "detail": "CI 任务、值班智能体、定时检查"}, {"title": "bssh ai serve", "detail": "按签名策略检查每一次调用", "tone": "accent"}, {"title": "你的服务器", "detail": "只执行已批准的命令"}]}
-	links={["HTTPS 上的 MCP + 令牌", "SSH，每条命令一张证书"]}
+	links={["HTTPS 上的 MCP，令牌", "SSH，每条命令一张证书"]}
 	group={{"from": 1, "to": 2, "label": "你的基础设施"}}
 />
 
@@ -25,14 +25,14 @@ import FlowDiagram from '../../../../components/FlowDiagram.astro';
 
 - **智能体身份**是团队中类型为 `agent` 的成员，由管理员创建。它有自己的设备密钥，像其他成员一样占用一个席位，并且不能写入团队保险库。
 - **签名策略**随之一起。策略由管理员签名，网关会拒绝没有管理员签名、或比已见版本更旧的策略，因此服务器无法改变智能体的权限。
-- **网关** `bssh ai serve` 运行在你掌控的机器上：堡垒机、运维虚拟机、CI 运行器所在的主机。智能体通过 HTTP 上的 MCP 连接它。网关不为智能体保存长期密钥，并按签名策略检查每一次调用。
+- **网关** `bssh ai serve` 运行在你掌控的机器上：跳板机、运维虚拟机、CI 运行器所在的主机。智能体通过 HTTP 上的 MCP 连接它。网关不为智能体保存长期密钥，并按签名策略检查每一次调用。
 - **审批会被转发。** 请求加密发送给各管理员的设备，并由智能体的设备签名。服务器负责转发，但无法读取内容。
 
 ## 创建智能体
 
 <Steps>
 
-1. 在一名管理员的电脑上，在 `ai.policies` 下编写智能体要执行的策略（参见[策略](/zh-cn/ai/policies/)），然后创建智能体：
+1. 在一名管理员的电脑上，在 `ai.policies` 下编写智能体要执行的策略（通常从 `oncall` 配置档开始；参见[策略](/zh-cn/ai/policies/)），然后创建智能体：
 
    ```sh
    bssh teams agent add platform oncall --policy oncall
@@ -40,7 +40,7 @@ import FlowDiagram from '../../../../components/FlowDiagram.astro';
 
    智能体会占用一个席位。bssh 对策略签名，并把智能体凭据写入 `~/.config/bayesian-ssh/environments/default/ai/agents/platform.oncall.json`，只有你可以读取。
 
-2. 将该文件复制到网关机器上的相同位置，权限设为 0600，并在那台机器上保存智能体可以使用的主机，方式和你自己使用时一样（`bssh add` 或[清单来源](/zh-cn/guides/inventory-sources/)）。
+2. 将该文件复制到网关机器上的相同位置，权限设为 `0600`，并在那台机器上保存智能体可以使用的主机，方式和你自己使用时一样（`bssh add` 或[清单源](/zh-cn/guides/inventory-sources/)）。
 
 3. 启动网关：
 
@@ -56,7 +56,7 @@ import FlowDiagram from '../../../../components/FlowDiagram.astro';
    bssh ai token platform/oncall --ttl 1h
    ```
 
-   令牌经过签名，只对一个智能体及其策略有效，最长 24 小时。智能体连接 `http://127.0.0.1:8765/mcp`，并发送 `Authorization: Bearer <令牌>`。
+   令牌经过签名，只对一个智能体及其策略有效，最长 24 小时。智能体连接 `http://127.0.0.1:8765/mcp`，并发送 `Authorization: Bearer <token>`。
 
 </Steps>
 
@@ -66,11 +66,11 @@ import FlowDiagram from '../../../../components/FlowDiagram.astro';
 
 ```sh
 bssh teams agent pending platform
-bssh teams agent approve platform <请求> --reason "已检查 diff"
-bssh teams agent deny platform <请求> --reason "发布之后再做"
+bssh teams agent approve platform <request> --reason "已检查 diff"
+bssh teams agent deny platform <request> --reason "等待发布完成"
 ```
 
-在策略 `approval.two_person` 所列标签的主机上，变更只有在**两名不同的管理员**批准后才会执行。同一名管理员批准两次只算一次。请求在过期时若无人回应即被拒绝。
+在匹配策略 `approval.two_person` 标签或 `approval.two_person_hosts` 通配符的主机上，变更只有在**两名不同的管理员**批准后才会执行。同一名管理员批准两次只算一次。请求在过期时若无人回应即被拒绝。
 
 ## 修改或移除智能体
 
@@ -84,7 +84,7 @@ bssh teams agent remove platform oncall                   # 释放席位
 
 ## 团队能看到什么，服务器能看到什么
 
-智能体的调用、判定、审批和变更会写入团队的[签名审计日志](/zh-cn/teams/audit-log/)，与成员的会话放在一起，并以该智能体为操作者。管理员能看到谁批准了什么，并可以在自己的电脑上用 `bssh teams audit` 验证日志。
+智能体的调用、判定、审批和变更会写入团队的[签名审计日志](/zh-cn/teams/audit-log/)，与成员的会话放在一起，并以该智能体为操作者。管理员能看到谁批准了什么，并可以在自己的电脑上用 `bssh teams audit` 验证日志。网关主机上的本地报告与保留机制与工作站相同，参见[报告与保留](/zh-cn/ai/reports-and-retention/)。
 
 服务器能看到智能体 X 在时间 T 发起了一次调用，以及由谁批准。它永远看不到命令、主机、输出或策略：这些内容在离开网关之前就已为团队加密。
 

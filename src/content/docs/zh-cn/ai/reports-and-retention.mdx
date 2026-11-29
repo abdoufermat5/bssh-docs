@@ -1,0 +1,123 @@
+---
+title: 报告与保留
+description: 导出五种格式的签名 bssh AI 运行报告，在桌面应用中检查运行记录，归档旧数据并在不破坏哈希链验证的前提下清理审计日志。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+每次智能体运行都会写入一份本地、经过签名、哈希链保护的审计日志，同时保存变更记录、可选的终端录制和文件备份。运行报告严格依据该日志和这些变更记录汇编而成——绝不由模型生成或总结——而 `bssh ai prune` 可以让你在保持密码学链条可验证的同时归档或删除旧的运行记录。
+
+## 从 CLI 查看和导出报告
+
+列出最近的运行或在终端中检查其中一次：
+
+```sh
+bssh ai log                                  # 列出最近的运行
+bssh ai log <run>                            # 单次运行的事件列表（完整 id 或唯一前缀）
+bssh ai log <run> --report                   # 涉及的主机、diff、审批与回滚点
+bssh ai replay <run>                         # 回放已录制的命令输出
+```
+
+使用 `--format` 和 `-o` 导出完整、独立的报告文档：
+
+```sh
+bssh ai log <run> --format md                # 将 Markdown 打印到标准输出
+bssh ai log <run> --format html -o run.html  # 写入独立的 HTML 文件
+bssh ai log <run> --format pdf -o run.pdf    # 写入 PDF（使用 pdf 时必须指定 -o）
+bssh ai log <run> -o run.json                # 根据文件扩展名自动推断格式
+```
+
+| 格式 | 参数值 | 说明 |
+| --- | --- | --- |
+| 纯文本 | `txt` | 适合在终端、工单和邮件中阅读 |
+| Markdown | `md` | 适合 Pull Request、事故复盘和 Wiki |
+| HTML | `html` | 独立网页，可直接查看或打印 |
+| PDF | `pdf` | 需要 `-o <file>`；适合合规归档 |
+| JSON | `json` | 结构化数据，适合脚本与 SIEM 管道 |
+
+每份报告都包含运行元数据（智能体客户端、用户、策略及策略哈希、时间戳）、涉及的每台主机、每次工具调用与策略判定、谁批准或拒绝了每个请求、每次已应用的变更及其 diff 和回滚点，以及被脱敏的机密数量。
+
+## 在桌面应用中浏览报告
+
+打开 **AI agents**（<kbd>3</kbd>）并切换到 **Reports**，或者从命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）直接打开 **AI reports**，也可以在任意实时运行上点击 **Open report**。
+
+- 按智能体名称、运行 id、用户或主机搜索运行记录。
+- 使用 **All**、**With changes**、**With denials** 和 **With approvals** 筛选标签过滤列表。
+- 点击 **View / Print** 在浏览器中将报告作为独立页面打开以便打印。
+- 点击 **Download** 保存为纯文本、Markdown、HTML、PDF 或 JSON；保存后，**Open** 会打开文件，**Show in folder** 会在文件管理器中定位该文件。
+- 在某份报告上点击 **Delete…** 可移除或归档该次运行。
+
+![桌面应用中的 AI reports 视图，显示运行搜索、筛选标签、diff、审批与下载操作](../../../../assets/screenshots/app-ai-reports.png)
+
+## 检查空间并清理旧的运行记录
+
+在删除任何数据之前，先查看 AI 日志、录制、备份和数据库行占用了多少磁盘空间：
+
+```sh
+bssh ai prune --stats                        # 打印当前 AI 存储占用情况并退出
+bssh ai prune --older-than 30d --dry-run     # 预览将被移除的内容
+bssh ai prune --older-than 30d --yes         # 清理结束超过 30 天的运行
+bssh ai prune --run a1b2c3d4                 # 清理指定运行（可重复指定）
+bssh ai prune --all                          # 清理所有已结束的运行
+```
+
+`--older-than` 接受如 `30d`、`12h` 或 `2w` 这样的时长（向上取整到整天）。加上 `--json` 可输出机器可读格式。
+
+默认情况下，清理操作会移除所选运行的审计日志载荷、录制、变更备份以及运行数据库中的行。使用保留选项可以留存特定类型的产物：
+
+| 选项 | 保留的内容 |
+| --- | --- |
+| `--keep-recordings` | 在磁盘上保留 `.cast` 会话录制文件 |
+| `--keep-backups` | 在磁盘上保留变更前的文件备份（回滚点） |
+| `--keep-runs-db` | 在 SQLite 运行数据库中保留运行、审批、临时授权和计数器记录 |
+
+`bssh ai prune` **绝不会**触及活动中的运行：任何带有活跃控制套接字的运行——或者任何开始时间不足 24 小时的未结束运行——都会自动跳过。
+
+## 删除前先归档
+
+使用 `--archive`，可以在删除任何数据前把每个选中的产物逐字节复制到归档目录：
+
+```sh
+bssh ai prune --older-than 30d --archive                  # 默认：<ai 目录>/archive/<时间戳>
+bssh ai prune --older-than 30d --archive /backups/ai-q1   # 自定义归档目录
+```
+
+bssh 会写入一个描述每个已复制文件的 `manifest.json`，并在触及在线数据前对归档执行 `fsync`。如果复制失败，不会删除任何文件。
+
+## 使用 wipe 重置全部数据
+
+要删除全部 AI 产物并从头重置审计链，将 `--wipe` 与 `--all` 组合使用：
+
+```sh
+bssh ai prune --wipe --all
+```
+
+<Aside type="danger" title="不可逆的重置">
+`--wipe --all` 会删除所有审计日志、`audit/anchor.json`、录制、变更备份以及运行数据库历史。只要有任何智能体会话处于活动状态，该命令就会拒绝执行；被移除的回滚点除非事先归档，否则无法恢复。
+</Aside>
+
+## 清理如何保持哈希链完整性
+
+AI 审计日志（`events.jsonl`）是一条只追加的 Ed25519 签名哈希链，每一行都对前一行进行哈希。直接删除行会破坏离线验证。
+
+当你在不使用 `--wipe` 的情况下清理运行时，bssh 会在与追加操作相同的排他文件锁下重写日志：
+
+1. 每个被清理的事件都会被替换为一个紧凑的 **stub**，它丢弃事件载荷，同时保留链中下一环所需的密码学摘要。
+2. `events.jsonl` 开头处连续的 stub 序列会被折叠进一个签名的 **`audit/anchor.json`** 文件，并从 `events.jsonl` 前端移除。
+3. 离线验证从 `audit/anchor.json` 开始，依次完整校验剩余的每个条目和 stub，从而证明未清理的内容没有被篡改。
+
+## 从桌面应用中清理
+
+在 **AI agents** 视图中，点击顶部栏的 **Clean up…** 打开 **Clean up AI data** 对话框（或在报告内点击 **Delete…** 仅针对该次运行）。在对话框中可以：
+
+- 选择要处理哪些运行（早于截止时间的运行、所有已结束的运行，或当前选中的单次运行）；
+- 选择 **Delete**、**Archive then delete** 或 **Wipe all**；
+- 选择是否保留录制、变更备份或运行数据库行；
+- 归档完成后点击 **Show in folder** 直接打开归档目录。
+
+## 后续步骤
+
+- [审批](/zh-cn/ai/approvals/)：实时监控、临时授权与停止运行。
+- [安全模型](/zh-cn/ai/security/)：签名日志、脱敏与主机侧边界如何协同工作。
+- [设置、外观与 AI 代理](/zh-cn/desktop/settings-and-ai/)：在桌面应用中管理策略和 MCP 客户端。
+- [AI 命令参考](/zh-cn/reference/cli-ai/)：`bssh ai log` 和 `bssh ai prune` 的完整选项列表。

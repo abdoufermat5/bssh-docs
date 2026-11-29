@@ -1,26 +1,35 @@
 ---
 title: Inicio rápido
-description: Guarda tu primer host SSH, conéctate mediante búsqueda aproximada, importa tu configuración SSH existente e inicia la aplicación de escritorio.
+description: Instala Bayesian SSH, guarda un host con bastión o transporte en la nube, conéctate con búsqueda aproximada, importa ~/.ssh/config y abre la Operator Console.
 ---
 
 import { Steps, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import InstallBar from '../../../../components/InstallBar.astro';
 
-Conéctate a tu primer servidor en menos de dos minutos con Bayesian SSH.
+Instala Bayesian SSH y conéctate a tu primer servidor en menos de dos minutos.
+
+<InstallBar />
 
 ## De cero a conectado
 
 <Steps>
-1. ### Guardar un host
+1. ### Guarda un host
 
-   Añade una entrada de conexión a la base de datos local con `bssh add`. Proporciona un nombre fácil de recordar y el nombre de host o la dirección IP de destino:
+   Añade una conexión a la base de datos local con `bssh add`. Indica un nombre y el nombre de host o dirección IP destino:
 
    ```sh
    bssh add web-prod web-prod.example.com -u deploy --tags prod,web
    ```
 
-   Opcionalmente puedes especificar un puerto (`-p 2222`), una clave SSH (`-i ~/.ssh/id_ed25519`) o un bastión de salto (`-b bastion.example.com`).
+   También puedes especificar un puerto (`-p 2222`), una clave SSH (`-i ~/.ssh/id_ed25519`), un host de salto (`-b bastion.example.com`) o una URI de transporte en la nube:
 
-2. ### Conectarse mediante búsqueda aproximada
+   ```sh
+   bssh add api-eu i-0123456789abcdef0 -u ec2-user -b ssm://eu-west-1 --tags prod,aws
+   ```
+
+   Los transportes en la nube compatibles incluyen `ssm://`, `iap://`, `cloudflared://` y `az-bastion://`. Consulta [bastiones y transportes en la nube](/es/guides/bastions/).
+
+2. ### Conéctate con búsqueda aproximada
 
    Conéctate a tu host guardado con `bssh connect`:
 
@@ -28,34 +37,34 @@ Conéctate a tu primer servidor en menos de dos minutos con Bayesian SSH.
    bssh connect prod
    ```
 
-   No necesitas escribir el nombre completo ni exacto. `bssh` busca entre partes de nombres, alias, nombres de host y etiquetas. Se ignoran los separadores, de modo que `webprod` coincide con `web-prod`. Cuando varios hosts coinciden, la clasificación bayesiana sitúa en primer lugar el host que usas con más frecuencia o de forma más reciente.
+   No necesitas el nombre exacto. `bssh` busca coincidencias parciales en nombres, alias, nombres de host y etiquetas. Los separadores se ignoran (`webprod` encuentra `web-prod`). Cuando coinciden varios hosts, la clasificación bayesiana coloca primero el que usas con más frecuencia o más recientemente.
 
-3. ### Importar tu configuración SSH
+3. ### Importa tu configuración SSH
 
-   Si ya tienes hosts definidos en tu configuración de OpenSSH, impórtalos en Bayesian SSH:
+   Si ya tienes hosts definidos en tu configuración de OpenSSH, impórtalos a Bayesian SSH:
 
    ```sh
    bssh import
    ```
 
-   `bssh import` lee `~/.ssh/config` por defecto. Analiza las directivas `Host`, `HostName`, `User`, `Port` e `IdentityFile`, omitiendo los bloques `Match`, y crea las conexiones automáticamente.
+   `bssh import` lee `~/.ssh/config` por defecto. Analiza las directivas `Host`, `HostName`, `User`, `Port`, `IdentityFile` y `ProxyJump`, omite los bloques `Match` y crea las conexiones guardadas automáticamente.
 
-4. ### Abrir la aplicación de escritorio
+4. ### Abre la Operator Console
 
-   Inicia la interfaz gráfica en segundo plano:
+   Inicia la aplicación de escritorio nativa en segundo plano:
 
    ```sh
    bssh desktop
    ```
 
-   La aplicación de escritorio comparte la misma base de datos local que la línea de comandos. Puedes explorar tus hosts, filtrarlos por etiquetas, abrir pestañas de terminal integradas, transferir archivos y abrir la paleta de comandos con <kbd>Ctrl</kbd>+<kbd>K</kbd>.
+   La Operator Console comparte la misma base de datos local que la CLI. Abre grupos de pestañas y pantallas divididas, guarda espacios de trabajo, navega por archivos remotos con SFTP, supervisa túneles gestionados y salta a cualquier host con la paleta de comandos (<kbd>Ctrl</kbd>+<kbd>K</kbd>).
 </Steps>
 
-## Siguientes pasos
+## Próximos pasos
 
 <CardGrid>
-	<LinkCard title="Gestión de conexiones" description="Editar, duplicar, eliminar y organizar conexiones con etiquetas." href="/es/guides/connections/" />
-	<LinkCard title="Búsqueda y clasificación" description="Cómo la búsqueda aproximada y la clasificación bayesiana seleccionan el host correcto." href="/es/guides/search-and-ranking/" />
-	<LinkCard title="Configuración inicial" description="Configura usuarios, puertos y bastiones por defecto." href="/es/start/configuration/" />
-	<LinkCard title="bssh Teams" description="Comparte conexiones con tu equipo mediante cifrado de extremo a extremo." href="/es/teams/overview/" />
+	<LinkCard title="Operator Console" description="Explora espacios de trabajo, pantallas divididas, SFTP y aprobaciones de IA." href="/es/desktop/console/" />
+	<LinkCard title="Conectar un agente IA" description="Configura Claude Code, Codex, Cursor o VS Code con bssh AI." href="/es/ai/quick-start/" />
+	<LinkCard title="Configuración inicial" description="Define usuario, bastión, política de claves de host y ssh-agent." href="/es/start/configuration/" />
+	<LinkCard title="Gestionar conexiones" description="Edita, duplica, etiqueta y organiza tu inventario de hosts." href="/es/guides/connections/" />
 </CardGrid>

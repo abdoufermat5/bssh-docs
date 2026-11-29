@@ -42,7 +42,7 @@ bssh exec --all -- uptime
 La ejecución multihost procesa hasta 16 servidores de forma simultánea. La salida de cada host queda separada por un encabezado:
 
 ```text
-🚀 Executing 'uptime' across 2 host(s)...
+Executing 'uptime' across 2 host(s)...
 
 ==================================================
 Host: web-prod (deploy@web.example.com)
@@ -59,6 +59,8 @@ Host: db-prod (deploy@10.0.4.12)
 
 Si un comando escribe en stderr, esa información se aísla en un bloque `[STDERR]`. Si algún servidor falla, `bssh exec` finaliza con un error señalando cuántos hosts no pudieron completar la orden.
 
+Para comandos reutilizables y parametrizados con valores predeterminados y niveles de riesgo, consulta [Fragmentos y runbooks](/es/guides/snippets/).
+
 ### Previsualizar la ejecución con --dry-run
 
 Para comprobar qué hosts se verán afectados antes de ejecutar las órdenes:
@@ -68,7 +70,7 @@ bssh exec -t prod --dry-run -- systemctl restart nginx
 ```
 
 ```text
-🔍 [DRY-RUN PREVIEW]
+[DRY-RUN PREVIEW]
 Command to execute: systemctl restart nginx
 Target hosts (2):
   - web01 (deploy@10.0.4.10)
@@ -146,7 +148,7 @@ Utiliza `bssh upload [OPTIONS] [TARGETS] <LOCAL> <REMOTE>` en tu terminal.
 </TabItem>
 <TabItem label="Aplicación de escritorio">
 
-En la aplicación de escritorio, pulsa en **Files** en la barra lateral para abrir el gestor de archivos SFTP. Puedes explorar directorios remotos, arrastrar y soltar archivos para subirlos, o abrir la ventana **Upload files** desde la lista de hosts para enviar archivos a varios hosts al mismo tiempo.
+En la aplicación de escritorio, pulsa en **Files** en la barra lateral para abrir el gestor de archivos SFTP. Puedes explorar directorios remotos, arrastrar y soltar archivos para subirlos, o abrir la ventana **Upload files** desde la lista de hosts para enviar archivos a varios hosts al mismo tiempo. Consulta [Archivos, claves y revisión de seguridad](/es/desktop/files-and-keys/).
 
 </TabItem>
 </Tabs>

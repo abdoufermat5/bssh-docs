@@ -1,45 +1,71 @@
 ---
 title: 故障排查
-description: 用 doctor 和 audit 诊断 bssh，并修复常见的连接、Kerberos 和 Teams 故障。
+description: 使用 doctor 和 audit 诊断 bssh、解读结构化 CLI 错误，并解决连接、云传输、用户证书、Kerberos、SFTP、AI 与 Teams 故障。
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-先运行两个内置检查：用于本地安装的 `bssh doctor`，以及用于权限和连接规范的 `bssh audit`。许多故障会出现在其中之一。
+先运行两个内置检查：用于检查本地配置的 `bssh doctor`，以及用于检查权限和连接规范的 `bssh audit`。针对 AI 智能体，请运行 `bssh ai doctor`。
 
-## 运行检查
+## 解读 CLI 错误
 
-`bssh doctor` 依次检查六项：
+CLI 失败时在 stderr 输出三段式结构化信息：
 
-- **Configuration**：当前环境和其数据库路径。
+```text
+error: could not open database
+  caused by: Database file does not exist at /home/ana/.config/bayesian-ssh/environments/default/history.db
+  hint: run `bssh doctor` to initialize and inspect the active environment
+```
+
+- `error:` 标明失败的操作。
+- `caused by:` 逐层打印原因链中的每个底层错误。
+- `hint:` 当 `bssh` 识别出具体故障（例如数据库缺失、非交互运行需要 `--force`、连接被拒绝、主机不可达、主机密钥变更、备份口令错误或 Kerberos 票据过期）时，给出具体的下一步命令建议。
+
+## 运行健康检查
+
+`bssh doctor` 依次检查六项内容：
+
+- **Configuration**：当前环境及其数据库路径。
 - **Database**：打开并初始化数据库文件。
 - **SSH client**：`ssh` 位于 `PATH` 中。
 - **SSH config**：配置的 SSH 配置文件路径存在。
-- **SSH agent**：当 `auth.use_agent` 开启时，`auth.agent_socket` 或 `SSH_AUTH_SOCK` 的 agent socket 存在。
+- **SSH agent**：当 `auth.use_agent` 开启时，来自 `auth.agent_socket` 或 `SSH_AUTH_SOCK` 的 agent socket 存在。
 - **Kerberos**：当默认启用 Kerberos 时，`klist` 和 `kinit` 位于 `PATH` 中。
 
 每项检查输出 `[OK]`、`[WARN]` 或 `[FAILED]`、一行详情，以及未通过时的一行 `Suggestion:`。运行以 `Summary: no blocking problems found.` 或 `Summary: N blocking problem(s) found.` 结束；只要有检查失败，命令就以非零状态退出。`WARN` 不会导致失败。
 
-`bssh audit` 报告同一台机器的安全状况：传输层的主机密钥策略、配置目录和数据库文件的权限、`~/.ssh` 中的私钥（包括弱 DSA 密钥）、依赖密码的连接，以及上次使用超过 90 天的连接。它会给出百分制评分，然后为每个发现列出一条记录，包含说明和修复建议。
+`bssh audit` 报告主机密钥策略、配置目录与数据库的权限、`~/.ssh` 中的私钥（包括弱 DSA 密钥）、依赖密码的连接，以及上次使用超过 90 天的连接。它输出百分制评分，并为每个问题列出一项发现记录。`bssh audit --fix` 修复配置目录、数据库、`~/.ssh` 和私钥上过于开放的权限（绝不会放宽更严格的权限，并跳过 `~/.ssh` 中的符号链接）。
 
-```text
-==================================================
-        Bayesian SSH Security Audit Report        
-==================================================
-Environment: default
+## 云传输前置条件
 
-Security Score: 100/100 (Grade: A+, Rating: EXCELLENT)
+在 `bastion` 中使用云传输 URI（`ssm://`、`iap://`、`cloudflared://`/`cf://`、`az-bastion://`）的连接，会通过 OpenSSH `ProxyCommand` 启动对应提供商的 CLI。如果本地 `PATH` 中缺少该二进制文件或尚未登录，SSH 会话会在到达目标主机前失败。
 
-Audit Breakdown (Total Findings: 0)
+| 传输方式 | 所需本地二进制文件 | 验证登录状态 |
+| --- | --- | --- |
+| `ssm://` | `aws` CLI 与 `session-manager-plugin` | `aws sts get-caller-identity` |
+| `iap://` | `gcloud` CLI | `gcloud auth list` |
+| `cloudflared://` / `cf://` | `cloudflared` | `cloudflared access login <hostname>` |
+| `az-bastion://` | 带有 `bastion` 扩展的 `az` CLI | `az account show` |
 
-No security issues found! Your SSH environment is cleanly configured.
+对于 `ssm://`，必须同时安装 AWS CLI 和 `session-manager-plugin`；只安装 `aws` 在建立隧道时会报 Session Manager 插件错误。运行 `bssh show <name>` 确认 `bastion` 中存储的准确 URI，并确保 `host` 与云实例或资源 ID 一致。
+
+## OpenSSH 用户证书已过期
+
+当连接使用的 SSH 私钥配有对应的 OpenSSH 用户证书（`<key>-cert.pub`）时，`bssh show`、`bssh key list` 和桌面 Console 会检查证书有效期，并在即将过期或已过期时发出提醒。
+
+如果即使密钥文件存在，认证仍以 `Permission denied (publickey)` 失败：
+
+```sh
+bssh key list
+bssh show web-prod
+ssh-keygen -L -f ~/.ssh/id_ed25519-cert.pub
 ```
 
-`bssh audit --fix` 修复配置目录、数据库、`~/.ssh` 和私钥上过于开放的权限。它绝不会放宽更严格的权限，并跳过 `~/.ssh` 中的符号链接。
+向你的 SSH CA 或身份提供商续签短期证书（例如 `vault write ssh/sign/...`、`step ssh login` 或组织内的 SSO 工具），然后重新连接。
 
-## Kerberos：票据缺失或已过期
+## Kerberos：无票据、票据过期或环境不匹配
 
-Kerberos 连接会先检查 `klist -s`。没有有效票据时，`bssh` 会在终端中运行 `kinit -f` 并等待密码。失败时，命令以 `Failed to create Kerberos ticket:` 加上 Kerberos 客户端自己的消息停止。
+Kerberos 连接会先检查 `klist -s`。没有有效票据时，`bssh` 会在终端中运行 `kinit -f` 并等待密码。失败时，命令以 `Failed to create Kerberos ticket:` 加上 Kerberos 客户端的消息停止。
 
 自行检查和续期票据：
 
@@ -49,26 +75,58 @@ kinit
 klist -s    # 票据有效时返回 0
 ```
 
-`klist -s` 成功后再次连接。要为单次会话跳过 Kerberos：
+要为单次会话跳过 Kerberos：
 
 ```sh
 bssh connect web-prod -k false
 ```
 
+在桌面应用中，Kerberos 过期监控和通知的作用域限定在当前活动环境：只有当前活动环境默认开启 Kerberos 或包含启用了 Kerberos 的连接时，才会出现警告。如果你切换到不使用 Kerberos 的环境，票据过期警告会自动停止。
+
 如果缺少 `klist` 或 `kinit`，`bssh doctor` 会把 Kerberos 检查显示为 `WARN`，并建议安装客户端工具或关闭 `use_kerberos_by_default`。
+
+## SFTP 路径与拖放上传
+
+- **主目录路径（`~` 与 `~/`）：** `bssh upload`、`bssh download` 和桌面 **Files** 面板在 shell 目录列表与原生 SFTP 会话中都会把开头的 `~` 和 `~/` 展开为远端用户的主目录。如果远端路径仍然报 "No such file"，请检查该目录是否存在以及 SSH 用户是否具备遍历权限。
+- **桌面应用中的拖放上传：** 桌面后端强制执行 IPC 路径白名单，使 webview 无法读取任意本地文件。拖放到 **Files** 窗口上的路径会在系统拖放事件触发时自动注册到白名单中。如果某次传输因不在允许列表而被拒绝，请通过 **Upload** 对话框重新选择该文件，或直接从系统文件管理器将其拖放到 Files 窗格中。
+
+## bssh AI：断路器暂停与终端接管
+
+### 运行因断路器暂停
+
+当智能体在一分钟内触发了 `budgets.max_denials_per_min` 次策略拒绝时，`bssh` 会暂停该次运行而不是直接终止它。后续工具调用会返回包含运行 ID 前缀的暂停错误（`status` 仍可正常调用）。
+
+检查触发拒绝的原因，然后恢复或停止运行：
+
+```sh
+bssh ai status
+bssh ai log <run-id-prefix>
+bssh ai resume <run-id-prefix>   # 解除暂停，让智能体继续执行
+bssh ai stop <run-id-prefix>     # 或彻底结束该次运行
+```
+
+在桌面应用中，打开 **AI agents** 并在已暂停的运行上选择 **Resume**。人工拒绝、审批超时、未知主机错误以及 `observe` 配置档拒绝不会触发断路器；只有针对智能体自身操作的策略拒绝才会计入。
+
+### 终端接管未在 Console 中打开
+
+当智能体请求终端接管（`handoff` MCP 工具）时，桌面 Operator Console 必须与 `bssh ai mcp` 进程运行在同一个 `--env` 下，接管 IPC 桥接层才能投递接管提示。
+
+1. 运行 `bssh ai doctor` 确认 MCP 客户端固定在哪个环境。
+2. 将桌面应用切换到同一环境并保持其处于打开状态。
+3. 检查 `bssh ai status` 或 `bssh ai watch`，确认该次运行处于活动状态且未暂停。
 
 ## 连接被拒绝或超时
 
-直接连接报告其自身客户端的错误，例如 `TCP/SSH connect failed: ...`。通过 `ssh` 的连接（跳板机或 Kerberos）报告 OpenSSH 的消息，例如 `Connection refused` 或 `Connection timed out`。
+直接连接报告其自身客户端的错误，例如 `TCP/SSH connect failed: ...`。通过 `ssh` 的连接（跳板机、云传输或 Kerberos）报告 OpenSSH 的消息，例如 `Connection refused` 或 `Connection timed out`。
 
-检查 bssh 保存的内容以及端口是否有响应：
+检查 `bssh` 保存的内容以及端口是否有响应：
 
 ```sh
 bssh show web-prod
 bssh ping web-prod -t 5
 ```
 
-`bssh ping` 运行带 `BatchMode=yes` 的 `ssh`，因此只有连接和认证都成功，主机才算可达。每次探测的上限是 `-t` 值的两倍加五秒：使用 `-t 5` 时，卡住的主机会报告 `timed out after 15s`。只要有主机不可达，命令就以非零状态退出。拒绝通常意味着 SSH 守护进程没有监听该端口；超时说明防火墙、未连接的 VPN 或错误的跳板机。
+`bssh ping` 运行带 `BatchMode=yes` 的 `ssh`，因此只有连接和认证都成功，主机才算可达。每次探测的上限是 `-t` 值的两倍加五秒：使用 `-t 5` 时，卡住的主机会报告 `timed out after 15s`。只要有主机不可达，命令就以非零状态退出。
 
 要检查某个标签下的所有主机：
 
@@ -80,78 +138,70 @@ bssh ping -g prod
 
 看到的错误取决于连接的建立方式。
 
-直接连接使用 bssh 自带的 SSH 客户端。它依次尝试配置的身份密钥文件、连接的密钥，以及 `~/.ssh` 中的默认密钥名。受口令保护的密钥会被跳过；如果没有任何密钥可用，bssh 会提示输入密码（`deploy@web-prod.example.com's password:`）。密码也被拒绝时，命令以 `Authentication failed` 停止。
+直接连接使用 `bssh` 自带的 SSH 客户端。它依次尝试配置的身份密钥文件、连接的密钥、`~/.ssh` 中的默认密钥名（以及通过 `auth.agent_socket` 或 `SSH_AUTH_SOCK` 配置的 `ssh-agent`）。受口令保护且未加载到 `ssh-agent` 中的密钥会被跳过；如果没有任何密钥可用，`bssh` 会提示输入密码。
 
-通过跳板机或 Kerberos 的连接运行 OpenSSH 客户端，因此 agent 和 `~/.ssh/config` 会生效，服务器消息原样返回，例如 `Permission denied (publickey)`。
+通过跳板机、云传输或 Kerberos 的连接运行 OpenSSH 客户端，如果设置了 `auth.agent_socket`，则会将其作为 `SSH_AUTH_SOCK` 继承，同时读取 `~/.ssh/config`。
 
-检查连接使用的密钥，然后确认密钥存在：
+检查连接使用的密钥，然后确认密钥就位：
 
 ```sh
 bssh show web-prod
 bssh key list
 ```
 
-`bssh key list` 列出 `~/.ssh` 中带公钥的密钥，以及它们的指纹和私钥权限检查。密钥文件必须只有你可读；`bssh audit --fix` 会修复。
-
-如果保存的密钥不对，为单次会话替换：
+私钥文件必须只有你可读（`0600`）；`bssh audit --fix` 可以修复。要为单次会话覆盖已保存的密钥：
 
 ```sh
 bssh connect web-prod -i ~/.ssh/id_ed25519
 ```
 
-既没有密钥也没有 Kerberos 的连接会停在密码提示，`bssh audit` 会将其列出。
+## 跳板机失败
 
-## 跳板机故障
+不使用 Kerberos 时，跳板机就是普通中转主机：`bssh` 会通过 `ProxyCommand` 启动 `ssh`，打开跳板机并转发目标连接。第一个失败的节点会报告错误，因此请留意报错中指出的主机名。
 
-不使用 Kerberos 时，跳板机按跳转方式工作：`bssh` 启动 `ssh`，通过 `ProxyCommand` 打开跳板机并转发到目标。第一个失败的一跳会报告错误，因此要看清它指出的主机。
+- 单独测试跳板机，例如已保存时运行 `bssh connect bastion`。
+- 直接连接到目标主机，确认路由其余部分正常：`bssh connect web-prod --no-bastion`。
+- 用 `-B deploy` 更换跳板机用户名，或用 `-b bastion2.example.com` 更换跳板机本身。
 
-- 单独测试跳板机，例如若已保存则运行 `bssh connect bastion`。
-- 直接连接目标以确认其余路由：`bssh connect web-prod --no-bastion`。
-- 用 `-B deploy` 更改跳板机用户，或用 `-b bastion2.example.com` 更改跳板机。
+同时使用 Kerberos 和跳板机时，跳板机属于交互式堡垒机：`bssh` 在其上打开会话并把目标作为参数传入，因此堡垒机自身的拒绝信息会直接显示在终端中。[跳板机与云传输](/zh-cn/guides/bastions/)介绍了这两种模式以及默认跳板机设置。
 
-同时使用 Kerberos 和跳板机时，跳板机作为交互式堡垒机：`bssh` 在其上打开会话并把目标作为参数传入，因此跳板机自己的拒绝会出现在终端中。[跳板机](/zh-cn/guides/bastions/) 涵盖两种模式和默认跳板机设置。
+## 主机密钥变更
 
-## 主机密钥已更改
-
-通过 bssh 自带客户端的连接，其密钥与 `known_hosts` 不再匹配时会被拒绝，错误中包含两个指纹以及 `This could indicate a man-in-the-middle attack.` 和 `Remove the old key from known_hosts if this is expected.` 两行。通过 OpenSSH 的连接改用 OpenSSH 自己的主机密钥检查。
+当主机密钥不再与 `known_hosts` 匹配时，连接会被拒绝，报错中会列出双方指纹以及 `This could indicate a man-in-the-middle attack.` 和 `Remove the old key from known_hosts if this is expected.`。内置客户端、`ssh` 子进程、隧道与跳板机跳转节点均适用同一套 `transport.strict_host_key_checking` 策略。
 
 <Steps>
-1. 询问主机所有者密钥是否已更改，例如重建或重装之后。只有确实更改时才继续。
-2. 删除旧条目：
+1. 向主机所有者确认密钥是否发生过变更（例如重建或重装系统）。仅在确认属实后继续。
+2. 移除旧条目：
    ```sh
    ssh-keygen -R web-prod.example.com
    ```
-3. 再次连接。在默认的 `accept-new` 策略下，bssh 自带客户端会显示新指纹并将其加入 `known_hosts`。
+3. 重新连接。在默认的 `accept-new` 策略下，`bssh` 会打印新指纹并将其写入 `known_hosts`。
 </Steps>
 
-在 `known_hosts` 中标记为 `@revoked` 的密钥始终被拒绝，并显示 `REVOKED host key presented by` 和 `The key is marked @revoked in known_hosts; refusing to connect.`。使用 bssh 自带客户端时，`strict_host_key_checking=strict` 也会拒绝未知主机。该设置位于环境配置的 `transport.strict_host_key_checking` 中；参见[配置参考](/zh-cn/reference/configuration/)。
-
-不要为了绕过这个错误而把它设为 `off`：这也会禁用刚刚保护你的检查，`bssh audit` 会将其列为严重发现。
+在 `known_hosts` 中标记为 `@revoked` 的密钥始终会被拒绝。设置 `strict_host_key_checking=strict` 时，未知主机也会被拒绝。绝不要为了绕过不匹配而将其设为 `off`：这会关闭刚刚保护过你的检查，而且 `bssh audit` 会将其报告为严重问题。
 
 ## 数据库被锁定或损坏
 
-SQLite 同一时间只允许一个写入者。`bssh` 等待写锁五秒，然后报告 SQLite 的 `database is locked`。命令行和桌面应用共用同一个数据库文件，因此一方的长时间操作可能阻塞另一方。
+SQLite 同一时间只允许一个写入者。`bssh` 会等待五秒钟获取写锁，超时后报告 SQLite 的 `database is locked`。命令行和桌面应用共享同一个数据库文件，因此一端上的长操作可能会阻塞另一端。关闭另一个窗口或命令后重试。
 
-关闭另一个窗口或命令后重试。多进程同时写入，例如一批并行传输，最容易触发该限制。
-
-如果数据库完全无法打开，`bssh doctor` 会把 Database 检查显示为 `FAILED`，并给出 `could not initialize <path>: <reason>`。恢复备份；如果数据库仍能打开，先做一次新的备份：
+如果数据库完全无法打开，`bssh doctor` 会将 Database 检查报告为 `FAILED`。恢复备份，如果数据库还能打开，先做一份新备份：
 
 ```sh
 bssh backup
 bssh restore ~/.config/bayesian-ssh/environments/default/backups/backup-2026-10-23-120000.db
 ```
 
-`bssh restore` 在接触当前数据库之前验证文件，只有以只读方式作为 SQLite 打开（`is not a valid SQLite database`）、通过 `PRAGMA quick_check`（`failed the SQLite integrity check`）且包含 `connections` 表（`is not a bayesian-ssh database (no 'connections' table)`）时才接受。覆盖之前，它会在数据库的 `backups/` 目录中写入名为 `pre-restore-<timestamp>.db` 的安全备份，然后删除过期的 `-journal`、`-wal` 和 `-shm` 文件，以免它们被重放到恢复后的文件上。
+`bssh restore` 在覆盖当前数据库前会先校验备份文件：检查能否以只读 SQLite 打开、是否通过 `PRAGMA quick_check` 以及是否包含 `connections` 表。覆盖前它会在 `backups/` 中写入安全副本（`pre-restore-<timestamp>.db`），并清理残留的 `-journal`、`-wal` 和 `-shm` 文件。
 
-## Snap 限制
+## Snap 受限模式限制
 
-Snap 在严格限制下运行。安装后，在你连接一次接口之前，它看不到 `~/.ssh`：
+Snap 运行在严格受限模式下。安装后，`~/.ssh` 默认对其不可见，直到你连接一次接口：
 
 ```sh
 sudo snap connect bayesian-ssh:ssh-keys
 ```
 
-即便如此，`~/.ssh` 也是只读挂载，这有两个后果：
+即便如此，`~/.ssh` 也是只读挂载：
 
 - `bssh key generate` 无法把密钥写入 `~/.ssh`。请在 snap 之外用 `ssh-keygen` 生成密钥，或安装原生包，并用 `-i` 指向该文件。
 - 新的主机密钥无法追加到 `known_hosts`，因此无法从 snap 内接受未知主机。先用原生 `ssh` 连接一次，它会写入同一个 `~/.ssh`。
@@ -164,7 +214,7 @@ sudo snap connect bayesian-ssh:kerberos-tickets
 
 这只适用于由 `KRB5CCNAME=FILE:/tmp/krb5cc_*` 指定的文件缓存；KCM 和 KEYRING 缓存（SSSD 以及 Fedora、RHEL 的默认方式）在严格 snap 中不可见。这种情况请使用原生安装。
 
-Snap 把配置和数据库放在 `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`，与原生安装相互独立。从原生安装运行的命令看不到 snap 的连接，反之亦然。
+Snap 把配置和数据库放在 `~/snap/bayesian-ssh/current/.config/bayesian-ssh/`，与原生安装相互独立。
 
 ## Teams 错误
 
@@ -178,13 +228,13 @@ Snap 把配置和数据库放在 `~/snap/bayesian-ssh/current/.config/bayesian-s
 env | grep BSSH_TEAMS_PASSPHRASE
 ```
 
-如果口令丢失，该设备上的密钥将保持锁定：无法恢复，也没有人能重置。恢复方式是重新设置一台设备，并由管理员向新设备授予团队密钥。
+如果口令丢失，该设备上的密钥将保持锁定：恢复方式是重新设置一台设备，并由管理员向新设备授予团队密钥。
 
 ### 管理员指纹不匹配
 
-加入团队会固定管理员设备的指纹。当没有任何管理员设备带有该指纹时，bssh 会拒绝并指出团队：`Nothing was trusted. Check the fingerprint with your admin (a mismatch can also mean the server is not the one you think)`。加入自托管服务器时最后一句尤其重要：也请确认服务器 URL。
+加入团队会固定管理员设备的指纹。当没有任何管理员设备带有该指纹时，bssh 会拒绝并指出团队：`Nothing was trusted. Check the fingerprint with your admin (a mismatch can also mean the server is not the one you think)`。使用自托管服务器时也请确认服务器 URL。
 
-管理员用 `bssh teams whoami` 显示自己的指纹。用错误中的团队 id 完成加入：
+管理员用 `bssh teams whoami` 打印自己的指纹。用错误中的团队 ID 完成加入：
 
 ```sh
 bssh teams join --team <TEAM_ID> --fingerprint <FINGERPRINT>
@@ -192,7 +242,7 @@ bssh teams join --team <TEAM_ID> --fingerprint <FINGERPRINT>
 
 ### 设备正在等待团队密钥
 
-加入后，`bssh teams sync` 会显示 `waiting for an admin to grant this device the team key`。把你的指纹发给管理员；管理员列出等待中的设备并授予你的设备：
+加入后，`bssh teams sync` 会打印 `waiting for an admin to grant this device the team key`。把你的指纹发给管理员；管理员列出等待中的设备并授予你的设备：
 
 ```sh
 bssh teams whoami                                  # 成员
@@ -202,25 +252,23 @@ bssh teams grant platform --fingerprint <FINGERPRINT>
 
 ### 团队为只读或没有空缺席位
 
-席位和计费属于团队所在的[组织](/zh-cn/teams/organizations/)。这两个错误都来自服务器，并带有可操作的消息，`bssh` 会原样显示。
+席位和计费属于团队所在的[组织](/zh-cn/teams/organizations/)。这两个错误都来自服务器，并带有可操作的消息：
 
-- `the organization has no free seat`：组织席位已满。所有者用 `bssh org billing --checkout` 订阅，或在已有订阅时用 `--manage` 在计费门户中修改席位数。在没有计费的自托管服务器上，通过移除成员或撤销待处理邀请来释放席位。
-- `read-only: the organization has ...`：组织的成员数超过席位上限，因为订阅已失效，或支付的席位少于成员数。所有者用 `bssh org billing --checkout` 或 `--manage` 修复。其团队为只读时，拉取和授予密钥仍然可用。
-- `only an owner of the organization can manage billing`：你是团队管理员但不是所有者。请所有者操作；`bssh org show` 会列出他们。
-- `one organization is free per account`：`bssh org create` 被拒绝，因为你已拥有一个没有订阅的组织。请为它订阅，或在其中创建团队。
-- `a checkout for this organization is already in progress; retry in a moment`：服务器正忙于处理同一组织的另一个结账或账单门户请求，或来自支付服务商的付款更新。请稍等片刻，再次运行该命令。
+- `the organization has no free seat`：所有者用 `bssh org billing --checkout` 订阅，或用 `--manage` 修改席位数。在没有计费的自托管服务器上，移除一名成员或撤销一条待处理邀请。
+- `read-only: the organization has ...`：组织的成员数超过了席位上限。所有者用 `bssh org billing --checkout` 或 `--manage` 修复。团队处于只读状态时，拉取和授予密钥仍然可用。
+- `only an owner of the organization can manage billing`：你是团队管理员但不是所有者；`bssh org show` 会列出所有者。
+- `one organization is free per account`：你已拥有一个没有订阅的组织。请为它订阅，或在其中创建团队。
+- `a checkout for this organization is already in progress; retry in a moment`：请稍等片刻后再次运行该命令。
 
 ### 审计链无法验证
 
-当设备先前上传的事件不再位于链中时，服务器返回 `audit chain broken at seq <number>: <reason>`。`bssh` 随后补充：`The server's copy of your audit log is missing events this device uploaded before. That can mean they were deleted on the server: tell your team admin.`
-
-在 `bssh teams sync` 成功之前保持设备在线，使其队列中的事件到达服务器。管理员可随时检查日志：
+当设备先前上传的事件不再位于链中时，服务器返回 `audit chain broken at seq <number>: <reason>`。在 `bssh teams sync` 成功之前保持设备在线，并让管理员检查日志：
 
 ```sh
 bssh teams audit platform
 ```
 
-有事件验证失败时，命令以非零状态退出。[审计日志](/zh-cn/teams/audit-log/) 说明了链能证明什么。
+有事件验证失败时，命令以非零状态退出。[审计日志](/zh-cn/teams/audit-log/)说明了链能证明什么。
 
 ### 团队的审计存储已满
 
@@ -230,16 +278,14 @@ bssh teams audit platform
 
 ### 服务器过旧，无法验证审计日志
 
-`bssh teams audit` 显示 `this Teams server is too old to read its whole audit log in pages, so the log was not verified in full: ask its operator to update it`，并以非零状态退出。
-
-该命令通过逐页读取来验证整个日志，而较旧的服务器做不到这一点。这样的服务器只有在整个日志能放进一页时才能验证。请让运维方更新服务器；参见[自托管](/zh-cn/teams/self-hosting/#升级)。[审计日志](/zh-cn/teams/audit-log/)说明了验证涵盖什么。
+`bssh teams audit` 报告 `this Teams server is too old to read its whole audit log in pages, so the log was not verified in full: ask its operator to update it`，并以非零状态退出。请让运维方更新服务器；参见[自托管](/zh-cn/teams/self-hosting/#升级)。
 
 ### 服务器需要更新的客户端
 
-服务器返回 HTTP 426，`bssh` 显示 `the server needs a newer bssh; please upgrade`。运维方提高了最低客户端版本。按安装方式更新命令行和桌面应用。
+服务器返回 HTTP 426，`bssh` 报告 `the server needs a newer bssh; please upgrade`。按你最初的安装方式更新命令行和桌面应用。
 
 ## 获取帮助
 
-提交 [issue](https://github.com/abdoufermat5/bayesian-ssh/issues)，并附上 `bssh --version` 和 `bssh doctor` 的输出。发布前先阅读输出：路径和环境名称通常没问题，主机名和命令输出则未必。
+提交 [issue](https://github.com/abdoufermat5/bayesian-ssh/issues)，并附上 `bssh --version` 和 `bssh doctor` 的输出。发布前先检查输出：路径和环境名称通常没问题，主机名和命令输出则未必。
 
 对于自托管 Teams 服务器，还请附上故障前后的 API 日志行。

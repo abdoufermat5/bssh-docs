@@ -1,0 +1,335 @@
+---
+title: Commandes bssh AI
+description: Chaque sous-commande et option de bssh ai pour les serveurs MCP, politiques, approbations, journaux d'audit, relecture, nettoyage et passerelles.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+`bssh ai` permet à des agents IA d'opérer vos serveurs via un serveur MCP régi par des politiques explicites, des jails en lecture seule, des approbations humaines et un journal d'audit signé. Chaque commande `bssh ai` accepte aussi l'option globale `--env <ENV_NAME>`.
+
+Pour les concepts et guides pratiques, commencez par [Présentation de bssh AI](/fr/ai/overview/). Pour les commandes principales et Teams, voir [Référence des commandes](/fr/reference/cli/) et [Commandes Teams et organisations](/fr/reference/cli-teams/).
+
+## Résumé des commandes
+
+```text
+Usage: bssh ai [OPTIONS] <COMMAND>
+```
+
+| Commande | Description |
+| --- | --- |
+| `mcp` | Lance le serveur MCP sur stdio pour un client d'agent. |
+| `install` | Configure un client MCP (`claude-code`, `codex`, `cursor`, `vscode`, `claude-desktop`, `omp`, `antigravity`/`agy`). |
+| `policy` | Liste, affiche, définit ou teste les politiques d'agent. |
+| `explain` | Montre comment une commande est analysée, étiquetée et évaluée. |
+| `watch` | Suit l'activité des agents en direct et répond aux demandes d'approbation. |
+| `approve` | Approuve, refuse ou liste les demandes d'approbation en attente. |
+| `resume` | Reprend une exécution mise en pause par le coupe-circuit. |
+| `stop` | Arrête une ou toutes les sessions d'agent en cours. |
+| `status` | Affiche les sessions actives, approbations en attente et autorisations temporaires. |
+| `log` | Inspecte les exécutions, les événements ou les rapports générés (`txt`, `md`, `html`, `pdf`, `json`). |
+| `replay` | Rejoue la sortie enregistrée d'une exécution d'agent. |
+| `prune` | Supprime ou archive d'anciennes exécutions tout en préservant la chaîne d'audit. |
+| `setup` | Prépare les hôtes en créant l'utilisateur à faibles privilèges `bssh-agent`. |
+| `doctor` | Vérifie la route, le jail, les certificats, l'utilisateur agent et la config client de chaque hôte. |
+| `ca` | Gère l'autorité de certification locale pour les certificats liés aux approbations. |
+| `serve` | Sert MCP sur HTTP pour les agents Teams autonomes. |
+| `token` | Émet un jeton de passerelle à courte durée de vie pour une identité d'agent Teams. |
+
+## Serveur MCP et configuration des clients
+
+### bssh ai mcp
+
+Lance le serveur MCP sur stdio. Pointez la configuration MCP de votre client vers cette commande (généralement via `bssh ai install`) plutôt que de l'exécuter manuellement.
+
+```text
+Usage: bssh ai mcp [OPTIONS]
+```
+
+| Option | Description |
+| --- | --- |
+| `--policy <POLICY>` | Nom de politique issu de `ai.policies` dans `config.json` (par défaut : `default`). |
+
+### bssh ai install
+
+Écrit ou retire l'entrée `bssh ai mcp` dans la configuration d'un client d'agent pris en charge. Épingle l'option `--env` active afin qu'un changement d'environnement ultérieur ne modifie pas les hôtes ni la politique exposés au client.
+
+```text
+Usage: bssh ai install [OPTIONS] <CLIENT>
+```
+
+| Option | Description |
+| --- | --- |
+| `<CLIENT>` | Nom du client : `claude-code`, `codex`, `cursor`, `vscode`, `claude-desktop`, `omp` ou `antigravity` (`agy`). |
+| `--policy <POLICY>` | Nom de politique associé à l'entrée MCP du client (par défaut : `default`). |
+| `--guard` | Installe aussi un hook qui redirige les appels `ssh`/`scp` bruts vers les outils `bssh` (par exemple le hook `PreToolUse` de Claude Code). |
+| `--dry-run` | Affiche les modifications prévues sans écrire sur disque. |
+| `--uninstall` | Retire `bssh` de la configuration du client. |
+
+## Politiques et tests
+
+### bssh ai policy
+
+Liste, inspecte, écrit ou teste les politiques d'agent dans le `config.json` de l'environnement actif. Voir [Politiques](/fr/ai/policies/).
+
+```text
+Usage: bssh ai policy [OPTIONS] <COMMAND>
+```
+
+| Commande | Description |
+| --- | --- |
+| `list` | Liste les politiques définies. |
+| `show [NAME]` | Affiche une politique en JSON avec les valeurs par défaut du profil appliquées (par défaut : `default`). |
+| `set <NAME>` | Écrit ou met à jour une politique dans le `config.json` de l'environnement actif. |
+| `test <FILE>` | Évalue chaque commande de `<FILE>` contre une politique. |
+
+#### bssh ai policy set
+
+```text
+Usage: bssh ai policy set [OPTIONS] <NAME>
+```
+
+| Option | Description |
+| --- | --- |
+| `<NAME>` | Nom de la politique, par exemple `default`. |
+| `--profile <PROFILE>` | Profil intégré : `observe`, `operate`, `oncall` ou `yolo` (conserve le profil existant s'il est omis). |
+| `--tag <TAG>` | Les hôtes portant ce tag entrent dans le périmètre (répétable ; remplace les tags enregistrés). |
+| `--host <HOST>` | Nom de connexion ou motif glob dans le périmètre (répétable ; remplace les hôtes enregistrés). |
+| `--all-hosts` | Inclut tous les hôtes (`scope.tags` devient `["*"]`). |
+
+#### bssh ai policy test
+
+Évalue chaque commande de `<FILE>` (une par ligne ; commentaires `# expect: allow|ask|deny` facultatifs) contre une politique et signale tout écart.
+
+```text
+Usage: bssh ai policy test [OPTIONS] <FILE>
+```
+
+| Option | Description |
+| --- | --- |
+| `<FILE>` | Fichier contenant les commandes à tester. |
+| `--policy <POLICY>` | Nom de politique à tester (par défaut : `default`). |
+| `--host <HOST>` | Hôte cible (recherche approximative comme `bssh show`) dont les tags et protections s'appliquent. |
+
+### bssh ai explain
+
+Analyse une commande shell avec l'analyseur AST et affiche ses commandes élémentaires, ses tags de risque et la décision résultante sans rien exécuter.
+
+```text
+Usage: bssh ai explain [OPTIONS] <COMMAND>...
+```
+
+| Option | Description |
+| --- | --- |
+| `--policy <POLICY>` | Politique utilisée pour l'évaluation (par défaut : `default`). |
+| `--host <HOST>` | Hôte visé (recherche approximative ; ses tags et son niveau d'application comptent). |
+| `--json` | Affiche l'analyse complète et la décision au format JSON. |
+| `<COMMAND>...` | La commande à inspecter, entre guillemets ou après `--`. |
+
+## Supervision en direct et approbations
+
+### bssh ai watch
+
+Affiche en direct les appels d'agent, décisions et demandes de reprise de terminal, et permet de répondre aux demandes d'approbation au fil de l'eau. Voir [Approbations](/fr/ai/approvals/).
+
+```text
+Usage: bssh ai watch [OPTIONS]
+```
+
+| Option | Description |
+| --- | --- |
+| `--run <RUN>` | Suit uniquement cette exécution (identifiant ou préfixe unique). |
+| `--host <HOST>` | Affiche uniquement les appels visant cet hôte. |
+| `--json` | Affiche un événement JSON par ligne ; désactive les invites interactives et le mode brut. |
+
+### bssh ai approve
+
+Liste, approuve ou refuse les demandes d'approbation en attente des sessions d'agent actives.
+
+```text
+Usage: bssh ai approve [OPTIONS] [REQUEST_ID]
+```
+
+| Option | Description |
+| --- | --- |
+| `[REQUEST_ID]` | Identifiant de demande (omettre pour choisir dans la liste en attente). |
+| `--follow` | Continue de répondre aux demandes à mesure qu'elles arrivent jusqu'à <kbd>Ctrl</kbd>+<kbd>C</kbd>. |
+| `--grant <MINUTES>` | Accorde également ce type d'appel pendant ce nombre de minutes. |
+| `--deny` | Refuse la demande au lieu de l'approuver. |
+| `--list` | Liste les demandes en attente puis quitte. |
+| `--reason <REASON>` | Motif facultatif consigné avec l'approbation ou le refus. |
+
+### bssh ai resume
+
+Lève la mise en pause déclenchée par le coupe-circuit sur une exécution active afin que l'agent puisse reprendre ses appels.
+
+```text
+Usage: bssh ai resume [OPTIONS] [RUN]
+```
+
+| Option | Description |
+| --- | --- |
+| `[RUN]` | Identifiant d'exécution ou préfixe unique (facultatif s'il n'y a qu'une exécution active). |
+
+### bssh ai stop
+
+Arrête immédiatement une session d'agent en cours et ferme tout tunnel éphémère ouvert durant cette exécution.
+
+```text
+Usage: bssh ai stop [OPTIONS] [RUN]
+```
+
+| Option | Description |
+| --- | --- |
+| `[RUN]` | Identifiant d'exécution ou préfixe unique (omettre avec `--all`, ou s'il n'y a qu'une exécution active). |
+| `--all` | Arrête toutes les sessions d'agent actives. |
+
+### bssh ai status
+
+Affiche les sessions d'agent en cours, les demandes d'approbation en attente et les autorisations temporaires actives.
+
+```text
+Usage: bssh ai status [OPTIONS]
+```
+
+| Option | Description |
+| --- | --- |
+| `--json` | Affiche l'état en JSON. |
+
+## Journaux d'audit, rapports, relecture et nettoyage
+
+### bssh ai log
+
+Inspecte les exécutions récentes, consulte les événements d'une exécution ou génère un rapport partageable depuis le journal d'audit signé et les enregistrements de modifications.
+
+```text
+Usage: bssh ai log [OPTIONS] [RUN]
+```
+
+| Option | Description |
+| --- | --- |
+| `[RUN]` | Identifiant d'exécution ou préfixe unique (omettre pour lister les exécutions récentes). |
+| `--limit <LIMIT>` | Nombre maximal d'exécutions ou d'événements à afficher (par défaut : `20`). |
+| `--json` | Affiche la sortie JSON brute. |
+| `--report` | Affiche le rapport d'exécution (résumé, modifications, diffs et points d'annulation) plutôt que la liste d'événements. |
+| `--format <FORMAT>` | Génère le rapport complet au format `txt`, `md`, `html`, `pdf` ou `json`. |
+| `-o, --output <FILE>` | Écrit le rapport dans `<FILE>` (requis pour `pdf` ; le format suit l'extension par défaut). |
+
+### bssh ai replay
+
+Rejoue la sortie de terminal enregistrée d'une exécution d'agent.
+
+```text
+Usage: bssh ai replay [OPTIONS] <RUN>
+```
+
+| Option | Description |
+| --- | --- |
+| `<RUN>` | Identifiant d'exécution ou préfixe unique. |
+| `--call <CALL>` | Rejoue uniquement cet identifiant d'appel. |
+
+### bssh ai prune
+
+Supprime ou archive les données d'exécutions terminées (entrées de journal, enregistrements `.cast`, sauvegardes de modifications et lignes de la base d'exécutions) tout en gardant intacte la chaîne de signatures via un fichier `audit/anchor.json` signé. Les exécutions actives ne sont jamais modifiées.
+
+```text
+Usage: bssh ai prune [OPTIONS]
+```
+
+| Option | Description |
+| --- | --- |
+| `--older-than <AGE>` | Sélectionne les exécutions terminées plus anciennes que cette durée (`30d`, `12h`, `2w` ; arrondie au jour supérieur). |
+| `--run <ID>` | Sélectionne une exécution terminée précise par identifiant ou préfixe unique (répétable). |
+| `--all` | Sélectionne toutes les exécutions terminées. |
+| `--archive [DIR]` | Copie les artefacts à l'identique avec un `manifest.json` avant suppression (par défaut : `<dossier ai>/archive/<timestamp>`). |
+| `--wipe` | Réinitialise la chaîne d'audit et supprime tous les artefacts IA (nécessite `--all` et aucune exécution active ; conserve la clé de signature d'audit). |
+| `--keep-recordings` | Conserve les enregistrements `.cast`. |
+| `--keep-backups` | Conserve les sauvegardes de modifications (points de restauration `undo`). |
+| `--keep-runs-db` | Conserve les entrées de la base d'exécutions. |
+| `--dry-run` | Affiche le plan de nettoyage sans rien modifier. |
+| `-y, --yes` | Ignore la demande de confirmation (requis sans terminal interactif). |
+| `--json` | Affiche le plan ou le résultat en JSON. |
+| `--stats` | Affiche l'espace disque occupé par chaque catégorie de données IA puis quitte. |
+
+## Préparation des hôtes, diagnostics et autorité de certification
+
+### bssh ai setup
+
+Prépare un hôte ou une flotte filtrée par tag pour les agents IA en créant l'utilisateur à faibles privilèges `bssh-agent` (nécessite root une fois). Voir [Préparation des hôtes](/fr/ai/host-setup/).
+
+```text
+Usage: bssh ai setup [OPTIONS] [TARGET]
+```
+
+| Option | Description |
+| --- | --- |
+| `[TARGET]` | Nom de connexion (ou utilisez `--tag`). |
+| `-t, --tag <TAG>` | Prépare toutes les connexions portant ce tag. |
+| `--dry-run` | Affiche ce qui serait exécuté sans rien modifier. |
+| `-y, --yes` | Ne demande pas de confirmation. |
+
+### bssh ai doctor
+
+Vérifie les entrées locales des clients MCP et sonde la route de chaque hôte cible (directe, hôte de rebond, bastion Kerberos ou `ProxyJump` dans `ssh_config`), le support de jail (Landlock ou Bubblewrap), la confiance CA, l'utilisateur `bssh-agent` et la validité des tickets Kerberos.
+
+```text
+Usage: bssh ai doctor [OPTIONS] [TARGET]
+```
+
+| Option | Description |
+| --- | --- |
+| `[TARGET]` | Connexion à vérifier (omettre pour vérifier tous les hôtes dans le périmètre). |
+| `-t, --tag <TAG>` | Vérifie uniquement les hôtes portant ce tag. |
+| `--policy <POLICY>` | Politique dont les chemins d'écriture guident les suggestions sudoers (par défaut : `default`). |
+| `--json` | Affiche les résultats en JSON. |
+
+### bssh ai ca
+
+Gère l'autorité de certification locale utilisée pour émettre des certificats à commande forcée et courte durée de vie pour les appels d'agent approuvés.
+
+```text
+Usage: bssh ai ca [OPTIONS] <COMMAND>
+```
+
+| Commande | Description |
+| --- | --- |
+| `init` | Crée la clé CA locale (scellée comme le coffre local). |
+| `show` | Affiche la clé publique de la CA. |
+| `trust [TARGET] [-t <TAG>] [--dry-run] [-y]` | Configure les hôtes pour faire confiance à la CA pour le principal `bssh-agent` (nécessite root une fois). |
+
+## Passerelle autonome et jetons
+
+### bssh ai serve
+
+Sert MCP sur HTTP pour les agents Teams autonomes. Placez un reverse proxy TLS devant avant toute exposition hors de la boucle locale. Voir [Agents Teams](/fr/ai/teams-agents/).
+
+```text
+Usage: bssh ai serve [OPTIONS] --agent <TEAM/AGENT>
+```
+
+| Option | Description |
+| --- | --- |
+| `--agent <TEAM/AGENT>` | Identité d'agent à exécuter, créée avec `bssh teams agent add`. |
+| `--listen <ADDR>` | Adresse d'écoute (par défaut : `127.0.0.1:8765`). |
+| `--policy <POLICY>` | Nom de politique ; les agents Teams appliquent toujours la politique signée par l'administrateur dans leur identifiant (par défaut : `default`). |
+| `--allow-remote` | Autorise une adresse `--listen` non locale. |
+
+### bssh ai token
+
+Émet un jeton bearer de passerelle à courte durée de vie pour une identité d'agent Teams.
+
+```text
+Usage: bssh ai token [OPTIONS] <AGENT>
+```
+
+| Option | Description |
+| --- | --- |
+| `<AGENT>` | Identité d'agent au format `équipe/nom`. |
+| `--ttl <DURATION>` | Durée de validité du jeton (par défaut : `1h`). |
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Référence des commandes" description="Connexions, exec, transferts, snippets, tunnels et diagnostics." href="/fr/reference/cli/" />
+	<LinkCard title="Politiques bssh AI" description="Profils, périmètres, règles de chemins, budgets et allow_tunnels." href="/fr/ai/policies/" />
+	<LinkCard title="Sécurité bssh AI" description="Analyse AST, jail Landlock V6, certificats et masquage." href="/fr/ai/security/" />
+</CardGrid>

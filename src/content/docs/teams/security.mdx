@@ -49,6 +49,7 @@ bssh Teams relies on established, standard cryptographic primitives:
 - **Digital signatures**: Ed25519 keypairs sign membership changes, device grants, and audit log events.
 - **Session recordings**: Terminal output and session recordings stay entirely on your local machine. They are never uploaded to the sync server or shared with the team.
 - **Memory protection**: Sensitive cryptographic keys in memory are automatically wiped when dropped using zeroization.
+- **Wire protocol hardening**: Fixed-size binary fields in `teams-proto` (keys, nonces, signatures and hashes) validate exact base64 length before decoding so malformed or oversized payloads are rejected upfront. Secret fields such as invite tokens, email verification codes and session tokens redact their values in `Debug` output so they cannot leak into logs or crash traces.
 
 ## Device verification and out-of-band fingerprints
 

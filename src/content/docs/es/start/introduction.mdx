@@ -1,48 +1,65 @@
 ---
 title: ¿Qué es Bayesian SSH?
-description: Un gestor SSH pensado para el teclado, en la línea de comandos y en el escritorio, que deja que agentes de IA trabajen en tus servidores según tu política y con tu aprobación, con uso compartido en equipo cifrado de extremo a extremo opcional.
+description: Una CLI SSH orientada al teclado, una Operator Console y una capa de gobernanza IA con transportes en la nube, túneles gestionados y compartición de equipo cifrada de extremo a extremo.
 ---
 
 import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import SurfaceBadge from '../../../../components/SurfaceBadge.astro';
 
-Bayesian SSH reúne tus hosts SSH en un solo lugar y te conecta al servidor adecuado con unas pocas pulsaciones de teclas. Funciona como un comando, `bssh`, y como una aplicación de escritorio. Ambos usan la misma base de datos local.
+<SurfaceBadge items={['CLI', 'Desktop', 'MCP', 'Teams']} />
+
+Bayesian SSH guarda tus hosts SSH en una única base de datos local y te conecta en unas pocas pulsaciones. Incluye un cliente de línea de comandos (`bssh`), una Operator Console de escritorio nativa (`bayesian-ssh-desktop`), un servidor MCP local para agentes de código (`bssh ai`) y sincronización opcional de equipo cifrada de extremo a extremo (`bssh teams`).
 
 ```sh
 bssh connect prod
 ```
 
-No necesitas el nombre exacto. `bssh` busca entre nombres, alias, etiquetas y nombres de host, ignora separadores (`webprod` encuentra `web-prod-server`) y clasifica los resultados según la frecuencia y lo reciente de tu uso de cada host. El host que buscas suele aparecer en primer lugar.
+No necesitas el nombre exacto del host. `bssh` busca por nombres, alias, etiquetas y nombres de host, ignora separadores (`webprod` encuentra `web-prod-server`) y ordena los resultados según tu frecuencia de uso, uso reciente y directorio de trabajo.
 
-## Qué hace
+## Cuatro superficies, una base local
 
-- **Deja que agentes de IA trabajen en tus servidores** sin tus claves: las lecturas se ejecutan en un entorno aislado de solo lectura, los cambios esperan tu aprobación y cada llamada queda registrada.
-- **Guarda conexiones** con su usuario, puerto, clave, bastión, configuración de Kerberos y etiquetas.
-- **Encuentra hosts rápido** mediante búsqueda aproximada y una clasificación que aprende de tu historial.
-- **Gestiona la ruta**: bastiones por defecto o por host, bastiones interactivos y tickets Kerberos.
-- **Va más allá de la terminal**: ejecuta comandos en múltiples hosts, transfiere archivos, abre túneles y un proxy SOCKS.
-- **Recuerda las sesiones**: historial, estadísticas y grabaciones de sesión opcionales que puedes reproducir y buscar.
-- **Importa lo que ya tienes**: tu archivo `~/.ssh/config` y fuentes de inventario que mantienen sincronizada la lista de hosts.
+### Línea de comandos (`bssh`)
+
+Usa `bssh` en tu terminal para conexiones diarias y automatización:
+
+- **Búsqueda aproximada y clasificación bayesiana**: conéctate rápido, consulta por qué un host ocupa el primer lugar (`bssh why`) y usa autocompletado dinámico ordenado de forma bayesiana.
+- **Rutas directas, bastiones y transportes en la nube**: conéctate directamente, encadena hosts de salto y bastiones interactivos, usa tickets Kerberos o enruta mediante `ssm://`, `iap://`, `cloudflared://` y `az-bastion://`.
+- **Operaciones más allá del shell**: ejecuta comandos remotos en paralelo (`bssh exec`), transfiere archivos, lanza fragmentos con parámetros y runbooks, abre túneles gestionados o un proxy SOCKS y reproduce sesiones grabadas.
+- **Compatibilidad con OpenSSH**: importa `~/.ssh/config`, inspecciona certificados de usuario OpenSSH y mantén los hosts sincronizados con fuentes de inventario en la nube o locales.
+
+### Operator Console (`bssh desktop`)
+
+La aplicación de escritorio comparte la misma base de datos SQLite local y ofrece un espacio preparado para operar varios hosts activos a la vez:
+
+- **Terminales y espacios de trabajo**: organiza grupos de pestañas y pantallas divididas, guarda y reabre espacios de trabajo con nombre y cambia de host con la paleta de comandos (<kbd>Ctrl</kbd>+<kbd>K</kbd>).
+- **Archivos, túneles y fragmentos**: explora directorios remotos por SFTP, supervisa túneles gestionados, inspecciona claves SSH y certificados de usuario y ejecuta fragmentos desde la misma ventana.
+- **Supervisión de IA**: sigue las llamadas de agentes en directo, revisa los diffs en el diálogo de aprobación y toma o devuelve una sesión de terminal activa.
+
+Consulta la guía de la [Operator Console](/es/desktop/console/).
+
+### bssh AI
+
+bssh AI conecta Claude Code, Codex, Cursor, VS Code y otros clientes MCP a tus servidores mediante un servidor MCP local que expone 22 herramientas. Los agentes nunca tienen tus claves SSH. Las lecturas se ejecutan en un entorno aislado de solo lectura, los cambios esperan aprobación humana con el comando y diff exactos, y el traspaso de terminal te permite intervenir en una sesión en vivo en cualquier momento. Cada llamada queda registrada en un historial firmado y encadenado por hash.
+
+bssh AI está incluido en el cliente gratuito. Consulta [bssh AI](/es/ai/overview/), [herramientas y traspaso](/es/ai/tools-and-handoff/) y su [modelo de seguridad](/es/ai/security/).
+
+### bssh Teams
+
+bssh Teams añade bóvedas de hosts cifradas de extremo a extremo y políticas de agentes compartidas para equipos. Las conexiones se cifran en tus dispositivos antes de sincronizarse, de modo que el servidor de sincronización nunca ve nombres de host, usuarios ni notas. Cada conexión a un host compartido queda registrada en un registro de auditoría firmado. Los equipos de hasta 3 puestos son gratuitos. Consulta [bssh Teams](/es/teams/overview/).
 
 ## Local ante todo
 
-Todo se almacena en tu equipo. Bayesian SSH nunca se interpone entre tus servidores y tú: las conexiones van directamente desde tu ordenador al host, exactamente igual que con `ssh`.
-
-## bssh AI
-
-bssh AI conecta agentes de código como Claude Code, Codex o Cursor a tus hosts mediante un servidor MCP local. El agente nunca tiene una clave ni abre un shell. Un analizador de shell y tu política deciden qué puede ejecutar, todo lo que cambia un host espera a una persona, y cada llamada va a un registro firmado y encadenado. Está incluido en el producto gratuito. Consulta [bssh AI](/es/ai/overview/) y su [modelo de seguridad](/es/ai/security/).
-
-## bssh Teams
-
-bssh Teams es el plan de pago para compartir conexiones con tu equipo. Las conexiones compartidas se cifran en tus dispositivos antes de sincronizarse, por lo que el servidor de sincronización nunca ve nombres de host, usuarios ni notas. Cada conexión a un host compartido queda registrada en un registro de auditoría firmado. Los equipos de hasta 3 puestos son gratuitos.
+Tu inventario, historial, fragmentos, espacios de trabajo y grabaciones permanecen en tu equipo. Bayesian SSH nunca interpone un intermediario entre tú y tus servidores: las conexiones salen directamente de tu ordenador al host destino, o a través del bastión o transporte en la nube que hayas configurado.
 
 <Aside type="tip">
-`bssh` es el nombre corto del comando `bayesian-ssh`. Ambos están instalados y funcionan de la misma forma; esta documentación utiliza `bssh`.
+`bssh` es el alias corto del comando `bayesian-ssh`. Ambos están instalados y se comportan igual; esta documentación usa `bssh`.
 </Aside>
 
-## Siguientes pasos
+## Próximos pasos
 
 <CardGrid>
-	<LinkCard title="Instalar" description="Instalador en una línea, paquetes Linux, Snap o compilación desde fuentes." href="/es/start/installation/" />
-	<LinkCard title="Inicio rápido" description="Guarda un host y conéctate." href="/es/start/quick-start/" />
-	<LinkCard title="Conectar un agente de IA" description="Claude Code, Codex, Cursor o VS Code en dos minutos." href="/es/ai/quick-start/" />
+	<LinkCard title="Instalación" description="Instalador de una línea, paquetes de Linux, Snap o compilación desde el código fuente." href="/es/start/installation/" />
+	<LinkCard title="Inicio rápido" description="Guarda un host, conéctate y abre la Operator Console." href="/es/start/quick-start/" />
+	<LinkCard title="Operator Console" description="Espacios de trabajo, pantallas divididas, SFTP y supervisión de IA." href="/es/desktop/console/" />
+	<LinkCard title="Conectar un agente IA" description="Claude Code, Codex, Cursor o VS Code en dos minutos." href="/es/ai/quick-start/" />
 </CardGrid>

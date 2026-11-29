@@ -1,0 +1,123 @@
+---
+title: Informes y retención
+description: Exporta informes firmados de ejecuciones de bssh AI en cinco formatos, consulta ejecuciones en la aplicación de escritorio, archiva datos antiguos y purga el registro de auditoría sin romper la verificación de la cadena de hashes.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Cada ejecución de agente escribe en un registro de auditoría local firmado y encadenado junto con registros de cambios, grabaciones de sesión opcionales y copias de seguridad de archivos. Los informes de ejecución se compilan estrictamente a partir de ese registro y esos registros de cambios — nunca generados ni resumidos por un modelo — y `bssh ai prune` te permite archivar o eliminar ejecuciones antiguas manteniendo verificable la cadena criptográfica.
+
+## Ver y exportar informes desde la CLI
+
+Lista las ejecuciones recientes o inspecciona una en el terminal:
+
+```sh
+bssh ai log                                  # listar ejecuciones recientes
+bssh ai log <run>                            # lista de eventos de una ejecución (id o prefijo único)
+bssh ai log <run> --report                   # hosts tocados, diffs, aprobaciones, puntos de deshacer
+bssh ai replay <run>                         # reproducir la salida grabada de los comandos
+```
+
+Exporta un informe completo e independiente con `--format` y `-o`:
+
+```sh
+bssh ai log <run> --format md                # imprimir Markdown en stdout
+bssh ai log <run> --format html -o run.html  # escribir HTML autónomo
+bssh ai log <run> --format pdf -o run.pdf    # escribir PDF (-o es obligatorio para pdf)
+bssh ai log <run> -o run.json                # formato inferido de la extensión del archivo
+```
+
+| Formato | Valor de opción | Notas |
+| --- | --- | --- |
+| Texto plano | `txt` | Legible en terminales, tickets y correo |
+| Markdown | `md` | Adecuado para pull requests, notas de incidentes y wikis |
+| HTML | `html` | Página autónoma lista para ver o imprimir |
+| PDF | `pdf` | Requiere `-o <file>`; listo para archivos de cumplimiento |
+| JSON | `json` | Datos estructurados para scripts y pipelines SIEM |
+
+Cada informe incluye los metadatos de la ejecución (cliente agente, usuario, política y hash de la política, marcas de tiempo), cada host tocado, cada llamada a herramienta y decisión de la política, quién aprobó o denegó cada solicitud, cada cambio aplicado con su diff y punto de deshacer, y cuántos secretos se censuraron.
+
+## Explorar informes en la aplicación de escritorio
+
+Abre **AI agents** (<kbd>3</kbd>) y cambia a **Reports**, abre **AI reports** directamente desde la paleta de comandos (<kbd>Ctrl</kbd>+<kbd>K</kbd>), o haz clic en **Open report** en cualquier ejecución en directo.
+
+- Busca ejecuciones por nombre de agente, id de ejecución, usuario o host.
+- Filtra la lista con los chips **All**, **With changes**, **With denials** y **With approvals**.
+- Haz clic en **View / Print** para abrir el informe como página autónoma en tu navegador, lista para imprimir.
+- Haz clic en **Download** para guardar en texto, Markdown, HTML, PDF o JSON; tras guardar, **Open** abre el archivo y **Show in folder** lo muestra en tu gestor de archivos.
+- Haz clic en **Delete…** en un informe para eliminar o archivar esa única ejecución.
+
+![Vista AI reports en la aplicación de escritorio mostrando búsqueda de ejecuciones, chips de filtro, diffs, aprobaciones y acciones de descarga](../../../../assets/screenshots/app-ai-reports.png)
+
+## Inspeccionar el espacio y purgar ejecuciones antiguas
+
+Comprueba cuánto espacio en disco ocupan los registros de IA, grabaciones, copias de seguridad y filas de base de datos antes de borrar nada:
+
+```sh
+bssh ai prune --stats                        # mostrar el uso actual de almacenamiento IA y salir
+bssh ai prune --older-than 30d --dry-run     # previsualizar qué se eliminaría
+bssh ai prune --older-than 30d --yes         # purgar ejecuciones terminadas hace más de 30 días
+bssh ai prune --run a1b2c3d4                 # purgar una ejecución concreta (repetible)
+bssh ai prune --all                          # purgar todas las ejecuciones terminadas
+```
+
+`--older-than` acepta duraciones como `30d`, `12h` o `2w` (redondeadas hacia arriba a días completos). Añade `--json` para salida legible por máquinas.
+
+Por defecto, la purga elimina las cargas útiles del registro de auditoría, grabaciones, copias de seguridad de cambios y filas de la base de datos de ejecuciones para las ejecuciones seleccionadas. Conserva clases concretas con las opciones de conservación:
+
+| Opción | Qué conserva |
+| --- | --- |
+| `--keep-recordings` | Deja las grabaciones de sesión `.cast` en disco |
+| `--keep-backups` | Deja las copias de seguridad previas a cambios (puntos de deshacer) en disco |
+| `--keep-runs-db` | Deja las filas de ejecuciones, aprobaciones, permisos y contadores en la base SQLite |
+
+Las ejecuciones activas **nunca** se tocan con `bssh ai prune`: cualquier ejecución con un socket de control activo — o cualquier ejecución sin finalizar iniciada hace menos de 24 horas — se omite automáticamente.
+
+## Archivar antes de eliminar
+
+Usa `--archive` para copiar cada artefacto seleccionado byte a byte en un directorio de archivo antes de borrar nada:
+
+```sh
+bssh ai prune --older-than 30d --archive                  # por defecto: <ai dir>/archive/<timestamp>
+bssh ai prune --older-than 30d --archive /backups/ai-q1   # directorio de archivo personalizado
+```
+
+bssh escribe un `manifest.json` que describe cada archivo copiado y llama a `fsync` sobre el archivo antes de tocar los datos activos. Si la copia falla, no se elimina nada.
+
+## Restablecer todo con wipe
+
+Para eliminar todos los artefactos de IA y reiniciar la cadena de auditoría desde cero, combina `--wipe` con `--all`:
+
+```sh
+bssh ai prune --wipe --all
+```
+
+<Aside type="danger" title="Restablecimiento irreversible">
+`--wipe --all` borra todos los registros de auditoría, `audit/anchor.json`, grabaciones, copias de seguridad de cambios y el historial de la base de datos de ejecuciones. Se niega a ejecutarse mientras haya alguna sesión de agente activa, y los puntos de deshacer eliminados no pueden recuperarse salvo que los hayas archivado antes.
+</Aside>
+
+## Cómo preserva la purga la cadena de hashes
+
+El registro de auditoría de IA (`events.jsonl`) es una cadena de hashes de solo adición firmada con Ed25519 donde cada línea calcula el hash de la anterior. Borrar líneas directamente rompería la verificación sin conexión.
+
+Cuando purgas ejecuciones sin `--wipe`, bssh reescribe el registro bajo el mismo bloqueo exclusivo de archivo usado para las adiciones:
+
+1. Cada evento purgado se sustituye por un **resguardo** compacto que descarta la carga útil pero conserva el resumen criptográfico necesario para el siguiente eslabón de la cadena.
+2. Cualquier secuencia contigua de resguardos iniciales al comienzo de `events.jsonl` se pliega en un archivo firmado **`audit/anchor.json`** y se retira del inicio de `events.jsonl`.
+3. La verificación sin conexión parte de `audit/anchor.json` y verifica limpiamente cada entrada restante y cada resguardo, demostrando que nada sin purgar ha sido alterado.
+
+## Limpiar desde la aplicación de escritorio
+
+En **AI agents**, haz clic en **Clean up…** en la cabecera para abrir el diálogo **Clean up AI data** (o haz clic en **Delete…** dentro de un informe para actuar solo sobre esa ejecución). Desde el diálogo puedes:
+
+- elegir qué ejecuciones seleccionar (anteriores a un límite de antigüedad, todas las finalizadas o la única ejecución seleccionada);
+- elegir **Delete**, **Archive then delete**, o **Wipe all**;
+- decidir si conservar grabaciones, copias de seguridad de cambios o filas de la base de datos;
+- hacer clic en **Show in folder** tras archivar para abrir directamente el directorio de archivo.
+
+## Siguientes pasos
+
+- [Aprobaciones](/es/ai/approvals/): seguimiento en directo, permisos temporales y parada de ejecuciones.
+- [Modelo de seguridad](/es/ai/security/): cómo encajan el registro firmado, la censura y las fronteras del host.
+- [Settings y agentes IA](/es/desktop/settings-and-ai/): gestionar políticas y clientes MCP en la aplicación de escritorio.
+- [Referencia CLI de IA](/es/reference/cli-ai/): lista completa de opciones de `bssh ai log` y `bssh ai prune`.

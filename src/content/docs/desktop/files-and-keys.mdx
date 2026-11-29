@@ -1,0 +1,59 @@
+---
+title: Files, keys, and security check
+description: Transfer files over SFTP, inspect SSH keys and OpenSSH user certificates, run security audits, and replay session history in the desktop app.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Beyond live terminals, the desktop app gives you direct interfaces for remote file management, local key and certificate hygiene, security auditing, and session replay.
+
+## Files (SFTP)
+
+Open **Files** (<kbd>2</kbd>) from the sidebar—or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd><kbd>Enter</kbd> on macOS) on a selected host, or choose **Browse files here** from a terminal context menu—to browse a remote host over SFTP.
+
+![The desktop Files view browsing remote directories over SFTP](../../../assets/screenshots/app-files.png)
+
+Capabilities in **Files**:
+
+- **Path navigation with tilde expansion**: Enter absolute paths or `~`-relative paths directly in the path bar.
+- **Directory operations**: Create folders, rename files and directories, copy the full remote path, and delete items (deletion requires typing or confirming the target name).
+- **View layouts**: Switch between list and grid layouts from the toolbar.
+- **Download and upload**: Download individual files directly, or drag and drop files from your operating system file manager onto the view to upload them. Drag-and-drop paths are registered safely via `AllowedPaths`, and the upload dialog stays protected while a transfer is in progress so you do not accidentally dismiss an active upload.
+
+If you do not use SFTP browsing, you can hide **Files** from the sidebar under **Settings** → **Terminal & files**.
+
+## Keys and OpenSSH user certificates
+
+Open **Keys** (<kbd>4</kbd>) to inspect local SSH keys in `~/.ssh/`, manage your SSH agent, and monitor OpenSSH user certificate lifetimes.
+
+![The desktop Keys view displaying local SSH keys, permissions, and OpenSSH user certificate expiry status](../../../assets/screenshots/app-keys-certs.png)
+
+- **Inspect and copy `.pub`**: View each key's type, fingerprint, path, and file permissions. Copy a key's public material with one click (reads only the `.pub` half—never the private key). If any private key has overly broad permissions, a warning banner offers the exact `chmod 600` fix command.
+- **Generate and deploy**: Click **Generate key** to create an Ed25519 or RSA 4096-bit keypair with `0600` permissions, or click **Deploy** on any key to install its public half into a host's `~/.ssh/authorized_keys`.
+- **SSH agent**: Click **SSH agent** in the sidebar footer to inspect which keys are currently loaded in your local agent socket.
+- **OpenSSH user certificates**: When a companion `<key>-cert.pub` certificate exists alongside a key, **Keys** displays its **Certificate** column with key ID, allowed principals, and remaining lifetime badge (**Valid**, **Expiring soon**, or **Expired**). Expiring or expired certificates also raise an attention indicator on **Keys** in the sidebar.
+
+See [Authentication](/guides/authentication/) for CLI key commands and certificate details.
+
+## Security check
+
+Open **Security check** (<kbd>5</kbd>) to run the equivalent of `bssh audit` inside the desktop app. It checks your active configuration and `~/.ssh/` directory for insecure private key permissions, expiring certificates, weak key algorithms, and unsafe `strict_host_key_checking` settings, listing actionable remediation steps for each finding.
+
+## Session history and replay
+
+Open **History** (<kbd>7</kbd>) to inspect past SSH sessions across the active environment.
+
+![The desktop History view showing past sessions, filters, and recording status](../../../assets/screenshots/app-history.png)
+
+- Filter sessions by host name, inventory source, or exit status.
+- Session records and recordings are retained even if the host is later deleted or dropped during an inventory sync; the history row falls back to the recorded `user@host:port` target.
+- Click any session marked with a recording icon to open the built-in asciicast replay viewer with play/pause, timeline scrubbing, and playback speed controls (1x, 2x, 4x).
+
+See [Session history and active sessions](/guides/sessions/) and [Session recording and replay](/guides/recording/) for retention and CLI search details.
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Settings, appearance, and AI agents" description="Themes, density, AI policies, MCP installers, and updates." href="/desktop/settings-and-ai/" />
+	<LinkCard title="Authentication" description="SSH keys, OpenSSH certificates, ssh-agent, and Kerberos." href="/guides/authentication/" />
+</CardGrid>

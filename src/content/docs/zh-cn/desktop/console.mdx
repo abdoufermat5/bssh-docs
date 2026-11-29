@@ -1,0 +1,166 @@
+---
+title: 控制台与工作区
+description: 使用桌面应用统一的 Console，通过标签分组与分屏整理终端，保存工作区，并全程使用键盘操作。
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import DemoVideo from '../../../../components/DemoVideo.astro';
+
+Bayesian SSH 桌面应用（`bayesian-ssh-desktop`）与 `bssh` 命令行工具共用同一份本地 SQLite 数据库、环境配置、隧道、命令片段与 AI 策略。它的核心工作界面是统一的 **Console**，将主机清单、实时 SSH 终端、隧道和片段整合在一个窗口中。
+
+## 启动桌面应用
+
+从系统应用启动器打开 Bayesian SSH，或在终端中运行：
+
+```sh
+bssh desktop
+```
+
+该命令会在后台启动 `bayesian-ssh-desktop` 并与当前 shell 分离。如需直接进入指定环境，可传入 `--env`：
+
+```sh
+bssh desktop --env staging
+```
+
+你也可以直接运行 `bayesian-ssh-desktop` 二进制文件。
+
+<DemoVideo
+	src="/demo/console-overview.mp4"
+	poster="/demo/console-overview.jpg"
+	frame="desktop"
+	title="bayesian-ssh-desktop — Console"
+	label="演示：在统一的桌面 Console 中浏览主机、打开终端、拆分窗格、创建标签分组以及打开 Tunnels 和 Snippets 抽屉。"
+	caption="统一的 Console：在一个键盘优先的工作区中整合主机、实时终端、分屏、标签分组与抽屉。"
+/>
+
+## 统一 Console 与侧边栏
+
+侧边栏将所有视图分为三个分组，并提供单键数字快捷键（<kbd>1</kbd>–<kbd>7</kbd>，在文本输入框和终端外生效）：
+
+| 分组 | 视图 | 快捷键 | 用途 |
+| --- | --- | --- | --- |
+| **Operate** | **Console** | <kbd>1</kbd> | 主机列表、实时终端、分屏、标签分组、工作区与抽屉。 |
+| **Operate** | **Files** | <kbd>2</kbd> | SFTP 文件管理器（可在 **Settings** → **Terminal & files** 中隐藏）。 |
+| **Operate** | **AI agents** | <kbd>3</kbd> | 实时 AI 活动、待审批操作、策略以及 **AI reports**。 |
+| **Secure** | **Keys** | <kbd>4</kbd> | 本地 SSH 密钥、agent 状态与 OpenSSH 用户证书。 |
+| **Secure** | **Security check** | <kbd>5</kbd> | 本地安全审计（`bssh audit`）。 |
+| **Secure** | **Teams** | <kbd>6</kbd> | 端到端加密的团队保险库、成员与审计日志。 |
+| **Review** | **History** | <kbd>7</kbd> | 历史会话、退出码与 asciicast 会话回放。 |
+
+侧边栏底部显示 **SSH agent**、**Kerberos**（当当前环境中有连接启用 Kerberos 时显示）、后台分离会话 **Background**（运行时显示）以及 **Settings**（<kbd>Ctrl</kbd>+<kbd>,</kbd> / <kbd>⌘</kbd><kbd>,</kbd>）。
+
+### 主机列表与实时会话
+
+**Console** 将主机列表与终端会话合并为同一个视图：
+
+- 当没有打开的会话时，**Console** 默认显示 **Hosts** 列表。
+- 打开任意会话后，**Hosts** 列表会固定为标签栏最左侧的主页标签，方便你随时切换回来。
+- 每一行主机都会显示反映实时会话状态的指示灯、跳板机与云传输路由标签（AWS SSM、GCP IAP、Cloudflare Access、Azure Bastion）、标签以及右键快捷菜单。
+
+![桌面 Console 显示主机列表、实时状态指示灯、路由标签与侧边栏导航](../../../../assets/screenshots/app-console-hosts.png)
+
+### Why this rank?
+
+Bayesian SSH 会结合你的会话历史与本地上下文，对 **Hosts** 列表和命令面板中的主机进行排序。点击任意主机行的排序指示器即可打开 **Why this rank?** 浮窗，查看完整的分数拆解（频次、近期度、成功率、仓库、分支、时段、星期、网络与上一次连接）。命令面板也会在推荐主机下方以副标题展示最主要的排序依据。
+
+排序模型的详细说明见 [搜索与排序](/zh-cn/guides/search-and-ranking/)。
+
+## 标签分组
+
+标签分组可将相关会话按共同的名称和颜色聚合在标签栏中。
+
+- 右键点击任意终端标签（或在标签聚焦时按 <kbd>Shift</kbd>+<kbd>F10</kbd>），选择 **Add to new group**。
+- 为分组命名并从 7 种调色板颜色中选择一种（`blue`、`green`、`yellow`、`red`、`magenta`、`cyan`、`grey`）。
+- 点击分组标题可将其折叠或展开为紧凑的标签芯片，右键点击可重命名、选择 **Collapse group**、**Ungroup** 或 **Close N sessions**。
+- 分组会在应用重启后记住归属主机。之后打开该主机的会话时会自动加入对应分组，主机启动器中也会出现 **Open `<group>`** 入口，可一次性重新打开整个分组。
+
+## 分屏视图
+
+无需离开标签栏，即可并排对比日志、修改配置和监控指标。
+
+- 右键点击当前标签，选择 **Split right…** 或 **Split down…**，在右侧或下方启动另一台主机。
+- 右键点击非当前标签，选择 **Show right of current tab** 或 **Show below current tab**，将已有会话并入当前分屏。
+- 分屏支持任意嵌套。你可以用鼠标拖动分隔线，或用键盘聚焦分隔线后按方向键调整大小。
+- 右键点击任意分屏窗格的标签并选择 **Remove from split**，即可将其弹出为独立标签，而不会断开会话。
+
+![桌面 Console 中使用彩色标签分组整理的分屏终端窗格](../../../../assets/screenshots/app-console-splits.png)
+
+## 拖拽标签
+
+你可以直接用指针调整标签布局：
+
+- 在标签栏中左右拖拽标签以重新排序。
+- 将标签拖入或拖出标签分组以修改分组归属。
+- 将标签拖到终端区域边缘进行分屏（**Split left**、**Split right**、**Split top**、**Split bottom**），或拖放到中央区域执行 **Open in new window**。
+- 拖拽过程中随时按 <kbd>Esc</kbd> 可取消操作，不改动现有布局。
+
+## 已保存的工作区
+
+工作区会记录当前打开的标签、标签分组和分屏布局，方便你一键恢复值班或发布环境。工作区按当前环境独立保存。
+
+- 在 **Console** 中打开主机启动器，即可将当前布局保存为命名工作区、恢复已有工作区或删除工作区。
+- 在命令行中，可以使用 `bssh workspace` 查看或删除已保存的工作区：
+
+```sh
+# 列出当前环境中已保存的工作区
+bssh workspace list
+
+# 以 JSON 格式输出工作区摘要
+bssh workspace list --json
+
+# 按名称或 ID 删除已保存的工作区
+bssh workspace remove oncall
+```
+
+## Tunnels 与 Snippets 抽屉
+
+**Console** 内置两个侧滑抽屉，无需切出终端即可管理端口转发与运维手册：
+
+- **Tunnels 抽屉**：查看、启动、停止和添加当前环境中保存的 SSH 隧道（`-L`、`-R`、`-D`），并与 `bssh tunnel` 保持同步。参见 [隧道](/zh-cn/guides/tunnels/)。
+- **Snippets 抽屉**：按标签或关键字检索参数化命令与运维手册，填写参数后可插入当前终端，或在指定标签主机群上批量执行。参见 [命令片段与运维手册](/zh-cn/guides/snippets/)。
+
+![在终端会话旁展开 Tunnels 与 Snippets 抽屉的 Console 界面](../../../../assets/screenshots/app-console-drawers.png)
+
+## 命令面板与键盘快捷键
+
+在任意界面按 <kbd>Ctrl</kbd>+<kbd>K</kbd>（macOS 为 <kbd>⌘</kbd><kbd>K</kbd>）即可打开命令面板。在 Linux 或 Windows 的终端内，请按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>，以保留常规 <kbd>Ctrl</kbd> 组合键供远程 shell 使用。
+
+![命令面板检索主机、视图、AI 报告与快捷操作](../../../../assets/screenshots/app-palette.png)
+
+通过命令面板可以快速连接主机、跳转至任意视图（包括 **AI reports**）、打开设置分区、浏览远程文件或运行批量操作。随时按 <kbd>?</kbd>、<kbd>F1</kbd> 或 <kbd>Ctrl</kbd>+<kbd>/</kbd>（macOS 为 <kbd>⌘</kbd><kbd>/</kbd>）可打开内置快捷键一览表。
+
+### 键盘快捷键
+
+| 操作 | Linux / Windows | macOS | 适用范围 |
+| --- | --- | --- | --- |
+| 命令面板 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | 任意位置 |
+| 命令面板（终端内） | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | <kbd>⌘</kbd><kbd>K</kbd> | 终端 |
+| Settings | <kbd>Ctrl</kbd>+<kbd>,</kbd> | <kbd>⌘</kbd><kbd>,</kbd> | 任意位置 |
+| 快捷键一览表 | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>Ctrl</kbd>+<kbd>/</kbd> | <kbd>?</kbd> / <kbd>F1</kbd> / <kbd>⌘</kbd><kbd>/</kbd> | 任意位置 |
+| 聚焦筛选框 | <kbd>/</kbd> | <kbd>/</kbd> | 全局 |
+| 按编号切换视图（<kbd>1</kbd>–<kbd>7</kbd>） | <kbd>1</kbd>–<kbd>7</kbd> | <kbd>1</kbd>–<kbd>7</kbd> | 全局 |
+| 新建主机 | <kbd>N</kbd> 或 <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>N</kbd> 或 <kbd>⌘</kbd><kbd>N</kbd> | 全局 |
+| 移动选中项 | <kbd>↑</kbd> / <kbd>↓</kbd> 或 <kbd>J</kbd> / <kbd>K</kbd> | <kbd>↑</kbd> / <kbd>↓</kbd> 或 <kbd>J</kbd> / <kbd>K</kbd> | 主机列表 |
+| 连接 | <kbd>Enter</kbd> | <kbd>Enter</kbd> | 主机列表 |
+| 在新标签中连接 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>Shift</kbd>+<kbd>Enter</kbd> | 主机列表 |
+| 浏览文件 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | <kbd>⌘</kbd><kbd>Enter</kbd> | 主机列表 |
+| 复制 ssh 命令 | <kbd>C</kbd> | <kbd>C</kbd> | 主机列表 |
+| 编辑 | <kbd>E</kbd> | <kbd>E</kbd> | 主机列表 |
+| **Share with a team…** | <kbd>S</kbd> | <kbd>S</kbd> | 主机列表 |
+| 删除 | <kbd>Delete</kbd> | <kbd>Delete</kbd> | 主机列表 |
+| 下一个标签 | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | 终端 |
+| 上一个标签 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | 终端 |
+| 关闭标签 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | <kbd>⌘</kbd><kbd>W</kbd> | 终端 |
+| 重新打开已关闭的标签 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | <kbd>⌘</kbd><kbd>T</kbd> | 终端 |
+| 复制 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | <kbd>⌘</kbd><kbd>C</kbd> | 终端 |
+| 粘贴 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | <kbd>⌘</kbd><kbd>V</kbd> | 终端 |
+| 查找 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>⌘</kbd><kbd>F</kbd> | 终端 |
+| 放大 / 缩小 / 重置字号 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | <kbd>⌘</kbd><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | 终端 |
+| 取消正在建立的连接 | <kbd>Esc</kbd> | <kbd>Esc</kbd> | 终端 |
+
+## 下一步
+
+<CardGrid>
+	<LinkCard title="终端与运维体验" description="广播输入、shell 集成、输出触发器与多行粘贴保护。" href="/zh-cn/desktop/terminals/" />
+	<LinkCard title="文件、密钥与安全检查" description="SFTP 文件管理、SSH 证书、安全审计与会话回放。" href="/zh-cn/desktop/files-and-keys/" />
+</CardGrid>

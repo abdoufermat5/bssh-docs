@@ -49,6 +49,7 @@ bssh Teams emplea primitivas criptográficas estándar y ampliamente probadas:
 - **Firmas digitales**: Pares de claves Ed25519 firman los cambios en los miembros, las concesiones de dispositivos y los eventos del registro de auditoría.
 - **Grabaciones de sesión**: La salida del terminal y las grabaciones de sesión permanecen por completo en tu equipo local. Nunca se suben al servidor de sincronización ni se comparten con el equipo.
 - **Protección en memoria**: Las claves criptográficas sensibles en memoria se eliminan automáticamente al destruirse (zeroize).
+- **Endurecimiento del protocolo de red**: Los campos binarios de longitud fija en `teams-proto` (claves, nonces, firmas y hashes) validan la longitud exacta en base64 antes de decodificar, rechazando de inmediato cargas mal formadas o sobredimensionadas. Los campos secretos (tokens de invitación, códigos de verificación por correo y tokens de sesión) ocultan su valor en la salida `Debug` para que nunca se filtren en registros o trazas de error.
 
 ## Verificación de dispositivos y huellas fuera de banda
 

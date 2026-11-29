@@ -1,34 +1,38 @@
 ---
-title: Preparar los hosts
-description: Prepara servidores para los agentes de bssh AI con un usuario sin privilegios, un entorno aislado de solo lectura para las lecturas y una autoridad de certificación local para que cada comando aprobado se ejecute con un certificado solo para él.
+title: Preparar hosts
+description: Prepara servidores para agentes de bssh AI con un usuario agente sin privilegios, una jaula de solo lectura Landlock V6 o bubblewrap y una CA local para que cada paso aprobado corra con un certificado válido solo para ese comando.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-bssh AI funciona en cualquier host al que ya llegas: la política, las aprobaciones y el registro no dependen del servidor. Tres cosas en el host hacen que los límites se mantengan aunque se esquivara bssh en tu equipo. Ninguna es obligatoria, y `bssh ai doctor` te dice cuáles tiene cada host.
+bssh AI funciona en cualquier host al que ya puedas llegar: la política, las aprobaciones y el registro de auditoría firmado no dependen del servidor. Tres capas opcionales en el host hacen que esos límites sigan vigentes incluso si alguien eludiera bssh en tu máquina. `bssh ai doctor` indica cuáles tiene cada host.
 
-| En el host | Lo que obtienes |
+| En el host | Qué aporta |
 | --- | --- |
-| Un entorno aislado de solo lectura (Landlock o bubblewrap) | Lecturas que no pueden escribir ni abrir conexiones de red, así que se ejecutan sin preguntar |
-| El usuario `bssh-agent` | Una cuenta separada y sin privilegios para las escrituras de los agentes, sin contraseña ni sudo |
-| Confianza en tu autoridad de certificación local | Los comandos aprobados se ejecutan con un certificado de dos minutos que solo permite ese comando |
+| Una jaula de solo lectura (Landlock V6 o bubblewrap) | Lecturas que no pueden escribir, abrir sockets TCP ni enviar señales fuera de la jaula |
+| El usuario `bssh-agent` | Una cuenta separada y sin privilegios para comandos del agente, sin contraseña ni sudo |
+| Confianza en tu CA local | Los pasos aprobados corren con un certificado de dos minutos que solo permite ese comando exacto |
 
-## El entorno aislado de solo lectura
+## La jaula de solo lectura
 
-bssh busca un entorno aislado la primera vez que un agente usa un host, y usa el mejor disponible:
+bssh busca una jaula la primera vez que un agente usa un host y elige la más fuerte disponible:
 
-1. **Landlock**, mediante `setpriv` de util-linux 2.40 o posterior: ninguna escritura, lecturas limitadas a los `read_paths` de la política y sin conexiones TCP en los núcleos cuyo Landlock lo admite.
-2. **bubblewrap** (`bwrap`): todo el sistema de archivos montado en solo lectura, un `/tmp` privado y sin red.
+1. **Landlock**, mediante `setpriv --landlock-access` (util-linux 2.40 o posterior) o el auxiliar `bssh-jail` (`bssh-ai-jail`) instalado en `~bssh-agent/.local/bin`:
+   - apunta a **Landlock ABI V6**: sin escrituras en el sistema de archivos (salvo `/dev/null`), lecturas limitadas a las rutas del sistema que necesitan los programas más los `read_paths` de la política, sin bind ni connect TCP (ABI 4+), y **ámbitos para sockets Unix abstractos y señales** (ABI 6);
+   - cierra los descriptores de archivo heredados (`>= 3`), limpia el entorno dejando solo `PATH=/usr/bin:/bin`, `HOME=/nonexistent` y `LC_ALL=C`;
+   - valida estrictamente cada ruta `--read` (absoluta, sin `..`, nunca `/`);
+   - falla en cerrado (código de salida 126 sin ejecutar el comando) cuando el kernel no puede aplicar el conjunto completo de reglas, salvo que se pida explícitamente `--allow-partial`.
+2. **bubblewrap** (`bwrap`): monta el sistema de archivos en solo lectura, crea un `/tmp` privado, aísla el espacio de nombres de red (`--unshare-net`) y enmascara las entradas literales de `deny_paths`.
 
-En un host con entorno aislado, `run_readonly` y `run_many` ejecutan ahí lo que envíe el agente, y la política lo permite sin preguntar. Un comando que resulte escribir simplemente falla. En un host sin él, bssh solo permite los comandos que su analizador considera de solo lectura y pregunta por el resto.
+Cuando un host tiene tanto jaula como confianza en tu CA local (de modo que las lecturas corren dentro de la jaula bajo el principal sin privilegios `bssh-agent`), `run_readonly` y `run_many` se ejecutan dentro de la jaula sin preguntar: cualquier comando que intente escribir o abrir red falla en la frontera del kernel. En un host sin jaula — o cuando las lecturas todavía corren con tu usuario de acceso y Landlock no puede expresar patrones glob en `deny_paths` — bssh solo permite los comandos que su analizador demuestra de solo lectura y pregunta por todo lo demás.
 
-Instalar `bwrap` (`apt install bubblewrap`, `dnf install bubblewrap`) suele ser la forma más rápida de tener un entorno aislado en un host.
+Instalar `bwrap` (`apt install bubblewrap`, `dnf install bubblewrap`) suele ser la vía más rápida para añadir una jaula en kernels antiguos, mientras que un kernel Linux con Landlock V6 junto con `bssh-jail` o util-linux 2.40+ aporta aislamiento nativo del kernel sin envoltorio de contenedor.
 
-## El usuario del agente
+## El usuario agente
 
 ```sh
 bssh ai setup web-1          # un host
-bssh ai setup -t staging     # todos los hosts de una etiqueta
+bssh ai setup -t staging     # todos los hosts con una etiqueta
 ```
 
 `bssh ai setup` necesita root una vez, mediante sudo, y muestra el script exacto antes de ejecutar nada:
@@ -43,34 +47,34 @@ It does not change firewalls or sudoers.
 Dry run: nothing was changed.
 ```
 
-El usuario entra en los grupos `systemd-journal` y `adm` cuando existen, para poder leer registros. bssh no instala reglas de sudo ni de cortafuegos: eso lo decides tú. `bssh ai doctor` sugiere las líneas de sudo más estrechas que necesita la política, por ejemplo:
+El usuario se añade a los grupos `systemd-journal` y `adm` cuando existen para poder leer registros. bssh nunca instala reglas de sudoers ni de cortafuegos automáticamente: esas las decides tú. `bssh ai doctor` sugiere las líneas de sudo más estrechas que necesita tu política, por ejemplo:
 
 ```text
 bssh-agent ALL=(root) NOPASSWD: /usr/bin/systemctl reload nginx
 ```
 
-y te recuerda que limites el tráfico saliente del usuario del agente en tu cortafuegos si puedes.
+y te recuerda limitar el tráfico saliente del usuario agente en tu cortafuegos cuando sea posible.
 
 ## Certificados ligados a la aprobación
 
-Con una autoridad de certificación local, un comando aprobado no se ejecuta con una clave de larga duración. Para cada uno, venga de `run`, de `service` o de un plan de cambios, bssh firma un certificado nuevo, válido solo para ese comando:
+Con una autoridad certificadora local, un comando aprobado no se ejecuta con una clave de larga duración. Para cada comando aprobado — desde `run`, `service` o un plan de cambios — bssh firma un certificado nuevo válido únicamente para ese comando:
 
-- principal `bssh-agent`, así que solo inicia sesión como el usuario del agente;
-- el comando del paso como comando forzado, así que el certificado no puede ejecutar nada más;
-- sin terminal y sin reenvío de puertos ni de agente;
-- válido dos minutos.
+- principal `bssh-agent`, así que solo inicia sesión como el usuario agente;
+- el comando del paso como comando forzado, de modo que el certificado no puede ejecutar nada más;
+- sin terminal, sin reenvío de puertos y sin reenvío de agente;
+- válido durante dos minutos.
 
-Las ediciones de archivos se escriben por SFTP con las credenciales de tu conexión, tras la aprobación y una vez copiado el original.
+Las ediciones (`edit_file`) y subidas (`push_file`) se transfieren por SFTP con las credenciales de tu conexión tras aprobarse y después de respaldar cualquier destino existente.
 
 <Steps>
 
-1. Crea la autoridad de certificación en tu equipo:
+1. Crea la CA en tu máquina:
 
    ```sh
    bssh ai ca init
    ```
 
-   La clave se queda en tu equipo, en un archivo 0600. Para protegerla con una frase de contraseña, define `BSSH_AI_CA_PASSPHRASE` al ejecutar `ca init`.
+   La clave permanece en tu máquina en un archivo con modo `0600`. Para protegerla con una frase de contraseña, define `BSSH_AI_CA_PASSPHRASE` al ejecutar `ca init`.
 
 2. Haz que los hosts confíen en ella:
 
@@ -79,12 +83,12 @@ Las ediciones de archivos se escriben por SFTP con las credenciales de tu conexi
    bssh ai ca trust -t staging
    ```
 
-   Esto añade la autoridad a `TrustedUserCAKeys` (junto a las que el host ya acepte), asocia el principal `bssh-agent` solo con el usuario `bssh-agent` y comprueba la configuración nueva con `sshd -t` antes de recargar `sshd`. Si la comprobación falla, se restaura la configuración anterior. Como `setup`, muestra primero el script, y `--dry-run` se detiene ahí.
+   Esto añade la CA a `TrustedUserCAKeys` (junto a cualquier CA en la que ya confíe el host), asigna el principal `bssh-agent` únicamente al usuario `bssh-agent` y valida la configuración con `sshd -t` antes de recargar `sshd`. Si la comprobación falla, se restaura la configuración anterior. Igual que `setup`, imprime el script primero y `--dry-run` se detiene ahí.
 
 </Steps>
 
 <Aside type="caution">
-En cuanto existe una autoridad local, los comandos aprobados usan certificados en todos los hosts. Ejecuta `bssh ai setup` y `bssh ai ca trust` en los hosts que los agentes puedan cambiar, o esos comandos fallarán. Fallan de forma segura: bssh nunca recurre a tu propia clave para ellos.
+Una vez que existe una CA local, los comandos aprobados usan certificados en todo host compatible. Ejecuta `bssh ai setup` y `bssh ai ca trust` en los hosts que los agentes puedan cambiar, o esos comandos fallarán en cerrado: bssh nunca recurre a tu propia clave para ellos.
 </Aside>
 
 ## Comprobar un host
@@ -94,4 +98,6 @@ bssh ai doctor web-1
 bssh ai doctor -t staging
 ```
 
-Para cada host: si es accesible, si existe `bssh-agent`, qué entorno aislado tiene, si confía en tu autoridad de certificación y las reglas de sudo que necesitaría tu política. También lista los clientes de agente que bssh encontró en tu equipo y si están configurados con `bssh ai install`.
+Para cada host, `bssh ai doctor` informa si es alcanzable, qué ruta toma (`direct`, `jump host <name>`, `Kerberos bastion <name>`, transporte en la nube o `ssh_config ProxyJump <hop>`), si existe `bssh-agent`, qué jaula tiene, si confía en tu CA y las reglas de sudo que necesitaría tu política. También lista los clientes MCP detectados en tu máquina y si están configurados con `bssh ai install`.
+
+Un bastión Kerberos cambia lo que es posible en un host: los comandos corren con tu usuario y no están disponibles ni los certificados ni el usuario agente separado. Consulta [Bastiones y hosts de salto](/es/ai/bastions/).

@@ -1,0 +1,106 @@
+---
+title: Tools and handoff
+description: All 22 MCP tools exposed by bssh AI, including file transfers, saved snippets, opt-in loopback tunnels and operator handoff to the desktop Console.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DemoVideo from '../../../components/DemoVideo.astro';
+
+`bssh ai mcp` advertises 22 tools over MCP, grouped into four categories: reading and observing hosts, changing hosts, opening ephemeral loopback tunnels, and coordinating handoff and approvals. Under the `observe` profile, write and tunnel tools are hidden from the tool list so the agent never wastes turns trying them.
+
+## Read and observe tools
+
+Read tools inspect your inventory and gather evidence from in-scope hosts. Server output is returned as untrusted data and redacted for secrets before the model sees it.
+
+| Tool | What it does | Policy behavior |
+| --- | --- | --- |
+| `list_hosts` | Lists saved hosts inside the policy's scope (name, address, tags). Out-of-scope hosts are omitted. | Always allowed |
+| `host_info` | Returns a host's tags, kernel, uptime and enforcement status (jail, certificates, `bssh-agent`). | Always allowed in scope |
+| `observe` | Collects structured host facts without shell commands: `services`, `failed_units`, `disk`, `memory`, `ports`, `processes`, `containers`, `packages`. | Always allowed in scope |
+| `read_file` | Reads a remote text file with a size cap and optional byte range. | Allowed inside `read_paths`; asks outside; refuses `deny_paths` |
+| `search_logs` | Searches a systemd unit's journal or a log file remotely, filtered on the host. | Always allowed in scope; refuses `deny_paths` |
+| `run_readonly` | Runs a read-only shell command on one host, inside the host's read-only jail when present. | Allowed when provably read-only or jailed as `bssh-agent`; asks otherwise |
+| `run_many` | Runs one read-only command in parallel across every in-scope host matching a tag. | Same as `run_readonly`, evaluated per host |
+| `list_snippets` | Lists saved operator [snippets](/guides/snippets/) and runbooks read-only (optional tag or query filter). Secrets in snippet bodies are redacted. | Always allowed |
+| `fetch_artifact` | Downloads a remote file into the run's local artifacts directory for inspection. | Enforces `read_paths` and `deny_paths` |
+
+`fetch_artifact` enforces a hard **25 MiB** streaming cap, resolves remote symlinks before checking `read_paths` and `deny_paths`, and returns the local artifact path, byte size and SHA-256 digest.
+
+## Write and change tools
+
+Write tools modify remote state. Every write tool is hidden in `observe`, requires human approval in `operate` and `oncall`, and consumes the run's `changes_per_run` budget.
+
+| Tool | What it does | Safety mechanism |
+| --- | --- | --- |
+| `propose_change` | Submits a structured change plan (`steps`, `verify`, `rollback`) for a single approval. | Every step is checked by the policy first; approval signs the plan's SHA-256 hash |
+| `apply_change` | Runs an approved change plan in order, stops on first failure and runs its `verify` steps. | Refuses any plan whose hash changed; multi-host plans run the first host as a canary |
+| `edit_file` | Applies a unified diff to a remote text file. | Approver sees the exact diff; enforces `write_paths` and `deny_paths`; original backed up remotely and locally |
+| `push_file` | Uploads a local file to a remote host (hard 25 MiB cap). | Rejects sensitive local paths; enforces remote `write_paths` and `deny_paths`; backs up an existing remote target for undo |
+| `service` | Runs `start`, `stop`, `restart` or `reload` on a systemd unit, then checks that it is active. | Requires approval; uses forced-command certificate when the local CA is configured |
+| `run` | Runs an arbitrary command outside the read-only jail. Last resort when a change plan does not fit. | Parsed, tagged and checked against `deny` and `deny_paths`; requires approval |
+| `undo` | Restores backed-up files from a previous change and runs the plan's `rollback` steps. | Requires approval like any other change |
+
+## Ephemeral tunnels
+
+Two tools let an agent reach a service bound only to loopback on a remote host (such as a local health endpoint, metrics port or database admin socket) without exposing it on the network:
+
+| Tool | What it does |
+| --- | --- |
+| `open_tunnel` | Opens an ephemeral loopback-only (`127.0.0.1:0`) local port forward through an in-scope SSH host and returns the assigned local port and `tunnel_id`. |
+| `close_tunnel` | Closes an active tunnel opened during the current run by `tunnel_id`. |
+
+Tunnels are **disabled by default** across all four profiles, including `yolo`. To allow them, opt in explicitly in the policy (`"allow_tunnels": true` in `config.json` or in **Settings → AI agents**). Even if set on an `observe` policy, `observe` still refuses tunnels.
+
+Every agent tunnel has strict bounds:
+
+- binds exclusively to `127.0.0.1` on an OS-assigned ephemeral port (`127.0.0.1:0`);
+- requires human approval when opened (except under the `yolo` profile);
+- capped at **4 active tunnels** per run;
+- torn down automatically when the run stops, hits its `run_ttl` timeout, or pauses on a circuit-breaker trip.
+
+For operator-managed persistent tunnels and SOCKS proxies, see [Tunnels and port forwarding](/guides/tunnels/).
+
+## Operator handoff
+
+Some tasks belong in a human terminal: interactive migrations, password prompts, multi-step debugging, or production changes you prefer to run yourself. Instead of stopping with a text wall, the agent can call `handoff_session`.
+
+`handoff_session` passes a host, a summary of what the agent found, an optional working directory (`cwd`) and an optional `suggested_command` to the desktop app:
+
+- bssh writes a signed handoff event to the run's audit log;
+- if the desktop app is connected over AI IPC, a notification and card appear immediately in **AI agents** under **Operator handoffs**;
+- clicking **Take over in Console** opens an interactive SSH tab to that host in the desktop [Console](/desktop/console/) and pre-fills `suggested_command` at the prompt without executing it;
+- clicking **Dismiss** clears the pending handoff card.
+
+<Aside type="note">
+`handoff_session` never executes `suggested_command` automatically. You inspect the command in your own terminal and press <kbd>Enter</kbd> only if you want to run it.
+</Aside>
+
+<DemoVideo
+	label="Demo: Claude Code opens an opt-in loopback tunnel to inspect an internal service, then calls handoff_session to pass the host and a suggested command to the operator in the bssh Desktop Console."
+	src="/demo/ai-claude-tunnels-handoff.mp4"
+	poster="/demo/ai-claude-tunnels-handoff.jpg"
+	frame="terminal"
+	title="Claude Code + bssh AI"
+	caption="Loopback tunnel and operator handoff in one run: open_tunnel forwards an internal port to 127.0.0.1, then handoff_session sends the context to the desktop Console."
+/>
+
+![The AI agents live view in the desktop app showing active runs, call timeline and pending operator handoffs](../../../assets/screenshots/app-ai-live.png)
+
+## Control and approval tools
+
+Three tools let the agent track its own limits, request wider scope and wait cleanly for human decisions:
+
+| Tool | What it does |
+| --- | --- |
+| `status` | Returns the run's scope, remaining budgets, pending approvals, active grants, open tunnels and recorded changes. |
+| `request_access` | Asks a human for temporary wider scope (additional hosts or tags) instead of failing silently. Always requires human approval, even under `yolo`. |
+| `wait_approval` | Collects the result of any tool call that returned `{status: "pending"}`. Pass the `request_id`; it blocks for up to 50 seconds, then returns `pending` again if nobody has decided yet, or returns the finished result once approved. |
+
+The approved action runs **exactly once**. The agent should call `wait_approval` repeatedly until it receives a final outcome rather than re-sending the original write call.
+
+## Next steps
+
+- [Policies](/ai/policies/): configure `read_paths`, `write_paths`, `deny_paths`, `allow_tunnels` and profiles.
+- [Approvals](/ai/approvals/): how change plans, tiers and grants work.
+- [Console](/desktop/console/): using the desktop terminal after taking over a handoff.
+- [AI command reference](/reference/cli-ai/): every `bssh ai` subcommand and flag.

@@ -1,105 +1,142 @@
 ---
 title: Bayesian SSH
-description: Un gestionnaire SSH pour les personnes et les agents IA. Les agents travaillent sur vos serveurs selon une politique lisible, les modifications attendent votre approbation et chaque appel est consigné dans un journal signé. En ligne de commande et sur le bureau, avec un partage d'équipe chiffré de bout en bout.
+description: Gestionnaire SSH en ligne de commande, Operator Console et gouvernance MCP pour agents IA, avec transports cloud et coffres d'équipe chiffrés de bout en bout.
 template: splash
 hero:
-  title: SSH pour les personnes et les agents IA.
-  tagline: Un gestionnaire SSH pensé pour le clavier, qui laisse des agents IA travailler sur vos serveurs sans vos clés. Les lectures s'exécutent tout de suite, les modifications attendent votre approbation, et chaque appel est consigné dans un journal signé.
+  title: SSH pour les équipes, les consoles et les agents IA.
+  tagline: Gestionnaire SSH en ligne de commande et Operator Console avec transports cloud, agents IA encadrés par politique et coffres d'équipe chiffrés.
   actions:
     - text: Connecter un agent IA
       link: /fr/ai/quick-start/
       icon: right-arrow
-    - text: Commencer
+    - text: Premiers pas
       link: /fr/start/quick-start/
       variant: minimal
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
-import DemoVideo from '../../../components/DemoVideo.astro';
+import InstallBar from '../../../components/InstallBar.astro';
+import HeroShowcase from '../../../components/HeroShowcase.astro';
 
-<DemoVideo
-	loop
-	src="/demo/ai-desktop-approval.mp4"
-	poster="/demo/ai-desktop-approval.jpg"
-	label="Démo : l'application de bureau suit les appels en lecture seule d'un agent IA sur un serveur, puis affiche son plan de nettoyage dans la fenêtre d'approbation, qui est relu puis approuvé."
+<InstallBar />
+
+<HeroShowcase
+	label="Aperçus du produit"
+	tabs={[
+		{
+			id: 'ai',
+			label: 'bssh AI et transfert',
+			badge: '22 outils MCP',
+			summary: 'Lecture seule par défaut, diffs exacts pour les approbations et transfert de terminal en direct.',
+			src: '/demo/hero-ai-handoff.mp4',
+			poster: '/demo/hero-ai-handoff.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — AI agents',
+			videoLabel: "Démonstration : l'Operator Console suit un agent IA en lecture seule, affiche une modification en attente d'approbation et transfère une session de terminal active.",
+		},
+		{
+			id: 'console',
+			label: 'Operator Console',
+			badge: 'Bureau',
+			summary: "Écrans partagés, groupes d'onglets, espaces de travail, SFTP, tunnels et extraits dans une fenêtre.",
+			src: '/demo/console-overview.mp4',
+			poster: '/demo/console-overview.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — Console',
+			videoLabel: "Démonstration : l'Operator Console avec groupes d'onglets, écrans partagés, espaces de travail enregistrés, explorateur SFTP et palette de commandes.",
+		},
+		{
+			id: 'cli',
+			label: 'CLI et cloud',
+			badge: 'CLI',
+			summary: 'Connexion bayésienne en SSH direct, bastion, AWS SSM, GCP IAP, Cloudflare et Azure.',
+			src: '/demo/cli-overview.mp4',
+			poster: '/demo/cli-overview.jpg',
+			frame: 'terminal',
+			title: 'bssh — zsh',
+			videoLabel: "Démonstration : import d'hôtes SSH, connexion avec classement bayésien, routage par transport cloud et exécution de commandes à distance.",
+		},
+		{
+			id: 'teams',
+			label: 'bssh Teams',
+			badge: 'E2E',
+			summary: "Coffres d'hôtes chiffrés, vérification des appareils et journaux d'audit signés.",
+			src: '/demo/teams-share.mp4',
+			poster: '/demo/teams-share.jpg',
+			frame: 'desktop',
+			title: 'bayesian-ssh-desktop — Teams',
+			videoLabel: "Démonstration : partage d'un coffre d'hôtes chiffré avec une équipe et consultation des entrées signées du journal d'audit.",
+		},
+	]}
 />
 
-## Des agents IA qui demandent avant d'agir
+## Gouvernance IA et transfert de terminal
 
-bssh AI relie Claude Code, Codex, Cursor et d'autres agents à vos hôtes via un serveur MCP local. L'agent n'a jamais de clé et n'ouvre jamais de shell. Les lectures s'exécutent tout de suite, dans un bac à sable en lecture seule. Tout ce qui modifie un hôte vous attend, puis s'exécute exactement comme approuvé.
+Connectez Claude Code, Codex, Cursor ou Antigravity via un serveur MCP local exposant 22 outils structurés. Les agents ne voient jamais vos clés SSH : les lectures s'exécutent en isolation, les modifications attendent votre validation et le transfert de terminal vous permet de reprendre toute session.
 
 ```text frame="terminal"
 $ bssh ai install claude-code
-$ bssh ai explain --host web-1 "journalctl -u nginx -n 50" | tail -1
+$ bssh ai explain --host web-prod "journalctl -u nginx -n 50" | tail -1
 decision: allow - analyzer: every command is read-only
-$ bssh ai explain --host web-1 "systemctl reload nginx" | tail -1
+$ bssh ai explain --host web-prod "systemctl reload nginx" | tail -1
 decision: deny - profile.observe: the observe profile cannot change anything
 ```
 
-Par défaut, les agents ne peuvent que lire. Une entrée de politique les laisse proposer des modifications, et vous approuvez chacune.
-
 <CardGrid>
-	<LinkCard title="bssh AI" description="Fonctionnement, ce qui est appliqué, et une vraie session avec opencode." href="/fr/ai/overview/" />
-	<LinkCard title="Connecter un agent" description="Claude Code, Codex, Cursor ou VS Code en deux minutes." href="/fr/ai/quick-start/" />
+	<LinkCard title="Vue d'ensemble de bssh AI" description="Moteur de politiques, approbations et journaux signés." href="/fr/ai/overview/" />
+	<LinkCard title="Outils et transfert" description="Les 22 outils MCP et la reprise dans la Console." href="/fr/ai/tools-and-handoff/" />
+	<LinkCard title="Connecter un agent" description="Configurer Claude Code, Codex, Cursor ou Antigravity." href="/fr/ai/quick-start/" />
 </CardGrid>
 
-## Sécurisé dès la conception
+## Conçu pour l'exploitation quotidienne
 
-Chacun de ces points est appliqué par bssh lui-même, pas laissé aux bonnes pratiques.
-
-<CardGrid>
-	<Card title="Vos clés restent les vôtres" icon="padlock">
-		bssh utilise vos clés et votre agent SSH là où ils sont. Les agents IA n'ont jamais de clé, et aucun relais ne s'interpose entre vous et vos serveurs.
-	</Card>
-	<Card title="Des décisions lisibles" icon="list-format">
-		Un analyseur de shell et votre politique décident de ce qu'un agent peut exécuter. Aucun modèle n'intervient, et `bssh ai explain` montre le résultat à l'avance.
-	</Card>
-	<Card title="Une personne approuve les modifications" icon="approve-check">
-		Les modifications attendent une approbation, avec la commande et le diff exacts. Avec l'autorité de certification locale, une commande approuvée s'exécute avec un certificat valable pour elle seule.
-	</Card>
-	<Card title="Un journal vérifiable" icon="document">
-		Les appels des agents et les sessions d'équipe vont dans des journaux signés et chaînés, que vous pouvez vérifier sur votre propre machine.
-	</Card>
-	<Card title="Partage chiffré de bout en bout" icon="link-alt">
-		bssh Teams chiffre les connexions partagées sur vos appareils. Le serveur de synchronisation ne voit jamais hôtes, utilisateurs ni clés.
-	</Card>
-	<Card title="Versions signées" icon="approve-check-circle">
-		Chaque version est signée et accompagnée de sa provenance de build. L'installateur vérifie les sommes de contrôle, et la signature quand cosign est installé.
-	</Card>
-</CardGrid>
-
-<LinkCard title="Sécurité" description="Où vivent vos données, les modèles de sécurité de bssh AI et de Teams, et comment signaler une vulnérabilité." href="/fr/reference/security/" />
-
-## Le SSH du quotidien, à une touche
-
-<DemoVideo label="Démo : import des hôtes depuis ~/.ssh/config, connexion par recherche approximative, connexion via un bastion, une commande et un envoi de fichier sur plusieurs serveurs à la fois, l’historique des sessions, puis l’application de bureau avec deux terminaux en direct et la palette de commandes." />
-
-```sh frame="terminal"
-curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
-bssh add web-prod web-prod.example.com --tags prod,web
-bssh connect prod
-```
+Une même base SQLite locale alimente `bssh` dans votre terminal et l'Operator Console de bureau.
 
 <CardGrid>
-	<Card title="Trouve l'hôte que vous voulez" icon="magnifier">
-		Tapez une partie du nom, un tag ou une abréviation. Les résultats sont classés selon la fréquence et la date de vos connexions.
+	<Card title="Transports cloud et bastions" icon="server">
+		Passez par hôtes de rebond, bastions Kerberos, `ssm://`, `iap://`, `cloudflared://` et `az-bastion://`. Voir [bastions et transports cloud](/fr/guides/bastions/).
 	</Card>
-	<Card title="Bastions et Kerberos intégrés" icon="server">
-		Hôtes de rebond, bastions interactifs et tickets Kerberos sont gérés pour vous, par connexion ou par défaut.
+	<Card title="Tunnels gérés et extraits" icon="rocket">
+		Supervisez vos redirections `-L`, `-R` et `-D` et lancez des extraits paramétrés sur vos flottes. Voir [tunnels](/fr/guides/tunnels/) et [extraits](/fr/guides/snippets/).
 	</Card>
-	<Card title="Terminal et bureau" icon="laptop">
-		Les mêmes hôtes dans `bssh` et dans l'application de bureau, avec terminaux, transferts de fichiers et historique des sessions.
+	<Card title="Espaces de travail et écrans partagés" icon="laptop">
+		Groupez vos onglets, partagez les volets et enregistrez vos dispositions dans l'[Operator Console](/fr/desktop/console/).
 	</Card>
-	<Card title="Des sessions consignées" icon="notes">
-		Chaque session figure dans votre historique, avec sa durée et son code de sortie. Activez l'enregistrement pour rejouer et chercher ce qui s'est passé.
+	<Card title="Certificats utilisateur OpenSSH" icon="approve-check">
+		Surveillez l'expiration des certificats et fixez un seul `auth.agent_socket` pour SSH, SFTP et tunnels. Voir [authentification](/fr/guides/authentication/).
+	</Card>
+	<Card title="Recherche et classement bayésiens" icon="magnifier">
+		Classez les hôtes par fréquence, récence et contexte pour trouver le bon serveur en premier. Voir [recherche et classement](/fr/guides/search-and-ranking/).
+	</Card>
+	<Card title="bssh Teams chiffré de bout en bout" icon="link-alt">
+		Partagez coffres d'hôtes et politiques chiffrés sans exposer hôtes ni clés au serveur. Voir [bssh Teams](/fr/teams/overview/).
 	</Card>
 </CardGrid>
 
-## Pour continuer
+## La sécurité appliquée par l'outil
 
 <CardGrid>
-	<LinkCard title="Démarrage rapide" description="Enregistrez un hôte et connectez-vous en deux minutes." href="/fr/start/quick-start/" />
-	<LinkCard title="Guides" description="Connexions, bastions, tunnels, transferts et application de bureau." href="/fr/guides/connections/" />
-	<LinkCard title="bssh Teams" description="Partagez vos connexions avec un chiffrement de bout en bout et auditez chaque session." href="/fr/teams/overview/" />
-	<LinkCard title="Référence des commandes" description="Toutes les commandes et options." href="/fr/reference/cli/" />
+	<Card title="Vos clés restent locales" icon="padlock">
+		bssh utilise directement vos clés et votre agent SSH. Les agents IA ne détiennent aucune clé et aucun relais ne s'interpose.
+	</Card>
+	<Card title="Politiques déterministes" icon="list-format">
+		Un analyseur shell et votre politique décident chaque appel. Prévisualisez toute décision avec `bssh ai explain`.
+	</Card>
+	<Card title="Approbation humaine" icon="approve-check">
+		Les écritures attendent votre accord avec commandes et diffs exacts, appuyés par des certificats CA à commande unique.
+	</Card>
+	<Card title="Journaux et versions signés" icon="document">
+		Journaux d'audit chaînés par hachage, `strict_host_key_checking` unifié et versions signées via Sigstore.
+	</Card>
+</CardGrid>
+
+<LinkCard title="Modèle de sécurité" description="Frontières des données, modèles de menaces IA et Teams, vérification des versions." href="/fr/reference/security/" />
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Démarrage rapide" description="Installer bssh et ouvrir votre première session." href="/fr/start/quick-start/" />
+	<LinkCard title="Operator Console" description="Espaces de travail, terminaux, SFTP et approbations IA." href="/fr/desktop/console/" />
+	<LinkCard title="Guides" description="Connexions, bastions, tunnels, extraits et sources." href="/fr/guides/connections/" />
+	<LinkCard title="Référence des commandes" description="Commandes CLI, bssh AI et bssh Teams." href="/fr/reference/cli/" />
 </CardGrid>

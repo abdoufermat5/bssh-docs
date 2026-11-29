@@ -1,9 +1,9 @@
 ---
 title: 配置参考
-description: bssh 的每一项设置及其默认值，以及 bssh 把配置、数据库、会话录制和桌面应用偏好保存在哪里。
+description: bssh 的每一项设置、SQLite v14 数据库结构、云传输 URI 格式、AI 策略字段与桌面应用偏好。
 ---
 
-`bssh` 把所有内容保存在你的机器上。设置是 JSON 文件，连接存放在 SQLite 数据库中，每个环境都有各自的一份。本页列出每个文件、每项设置和 CLI 读取的每个环境变量。
+`bssh` 把所有内容保存在你的机器上。设置是 JSON 文件，连接和运维原语存放在 SQLite 数据库中，每个环境都有各自的一份。本页列出 CLI 和桌面应用读取的每个文件、设置、云传输 URI 和环境变量。
 
 ## bssh 把数据保存在哪里
 
@@ -21,21 +21,24 @@ description: bssh 的每一项设置及其默认值，以及 bssh 把配置、�
       history.db
       backups/
       recordings/
+      ai/
     staging/
       config.json
       history.db
       backups/
       recordings/
+      ai/
 ```
 
 | 路径 | 内容 |
 | --- | --- |
 | `active_env` | 当前环境名称，纯文本。缺失或无效时表示 `default`。 |
-| `desktop_settings.json` | 桌面应用的偏好（主题、终端、SFTP）。CLI 不读取它。 |
-| `environments/<name>/config.json` | 该环境的设置。 |
-| `environments/<name>/history.db` | SQLite 数据库：连接、标签、别名、会话历史、清单源、会话录制索引和 Teams 状态。 |
+| `desktop_settings.json` | 桌面应用的偏好（主题、密度、终端、SFTP）。CLI 不读取它。 |
+| `environments/<name>/config.json` | 该环境的设置与 AI 策略。 |
+| `environments/<name>/history.db` | 该环境的 SQLite v14 数据库（参见[数据库结构](#数据库结构sqlite-v14)）。 |
 | `environments/<name>/recordings/` | 会话录制，每个会话一个 `.cast` 文件。 |
 | `environments/<name>/backups/` | `bssh backup` 写出的快照，以及 `bssh restore` 覆盖数据库前留下的安全副本。 |
+| `environments/<name>/ai/` | AI 审计日志（`audit/events.jsonl`、`audit/anchor.json`）、录制文件、变更备份、运行记录数据库与归档。 |
 
 目录以 `0700` 权限创建，文件以 `0600` 权限创建。`bssh audit --fix` 会修复变得过于宽松的权限。
 
@@ -43,9 +46,27 @@ description: bssh 的每一项设置及其默认值，以及 bssh 把配置、�
 旧版本把 `config.json` 和 `history.db` 直接放在配置根目录。当 `environments/default/` 尚不存在时，`bssh` 会把它们移入其中。
 :::
 
+## 数据库结构（SQLite v14）
+
+`history.db` 在打开时会自动迁移至架构版本 14（`PRAGMA user_version = 14`）。如果打开由更高版本创建的数据库，程序会以 fail-closed 方式报错并提示升级，而不会在未知结构上继续运行。
+
+按环境存储的核心表：
+
+| 表 | 内容 |
+| --- | --- |
+| `connections` 与 `connection_tags` | 保存的主机、路由、跳板机、云传输 URI、认证设置、agent 转发标志和规范化标签。 |
+| `aliases` | 映射到已保存连接的短名称。 |
+| `sessions` | 会话历史：时间戳、持续时间、退出码、传输方式、工作目录、git 根目录、git 分支、网络上下文和录制路径。 |
+| `sources` | 已配置的清单源（`ssh-config`、`ansible`、`tailscale`、`aws`、`gcp`、`terraform`、`kubernetes`、`azure`、`hetzner`、`digitalocean` 与同步的团队保险库）。 |
+| `tunnels` | 托管 SSH 隧道配置文件（`-L`、`-R`、`-D`）、绑定/远端端点、描述和 `auto_reconnect` 标志。 |
+| `snippets` | 可复用的参数化 shell 代码片段与运维手册、参数定义、标签、风险级别和使用次数。 |
+| `workspaces` | 保存的桌面 Console 工作区布局（分屏几何布局、标签页组和固定主机引用）。 |
+
+Teams 状态（账号、封装的设备密钥、团队密钥、待确认路由变更和排队中的审计事件）也保存在 `history.db` 中。
+
 ## 环境
 
-一个环境是一套完整而独立的连接、历史和设置。`bssh env` 负责管理它们：
+一个环境是一套完整而独立的连接、隧道、代码片段、工作区、历史和设置。`bssh env` 负责管理它们：
 
 | 命令 | 作用 |
 | --- | --- |
@@ -65,7 +86,7 @@ bssh --env staging connect db01
 
 ## 设置
 
-每个环境的 `config.json` 保存该环境的设置。文件是格式化后的 JSON，以原子方式重写，并在环境首次使用时按默认值创建。`bssh config` 更新带选项的设置；其余设置直接在文件中修改。
+每个环境的 `config.json` 保存该环境的设置。文件是格式化后的 JSON，以原子方式重写，并在环境首次使用时按默认值创建。`bssh config` 更新带选项的设置；`bssh ai policy set` 更新 `ai.policies`；其余设置可以直接在 `config.json` 中编辑，或通过桌面应用的 **Settings** 页面修改。
 
 ```json
 {
@@ -76,7 +97,7 @@ bssh --env staging connect db01
   "default_port": 22,
   "use_kerberos_by_default": false,
   "ssh_config_path": "/home/ana/.ssh/config",
-  "log_level": "info",
+  "log_level": "warn",
   "auto_save_history": true,
   "max_history_size": 1000,
   "search_mode": "bayesian",
@@ -99,97 +120,141 @@ bssh --env staging connect db01
     "enabled": true,
     "capture_cwd": true,
     "window_days": 180
+  },
+  "ai": {
+    "policies": {},
+    "record_output": true,
+    "approval_timeout_secs": 300,
+    "trusted_tag_sources": []
   }
 }
 ```
 
 | 设置 | 类型 | 默认值 | 修改方式 | 含义 |
 | --- | --- | --- | --- | --- |
-| `database_path` | 路径 | `<环境目录>/history.db` | — | 该环境的数据库。相对路径或位于环境目录之外的路径，会在加载时被替换为 `<环境目录>/history.db`。 |
+| `database_path` | 路径 | `<环境目录>/history.db` | — | 该环境的数据库。相对路径、位于环境目录之外的路径或包含 `..` 的路径，会在加载时被替换为 `<环境目录>/history.db`。 |
 | `default_user` | 字符串 | 你的系统用户名 | `--default-user` | 新连接的 SSH 用户名。 |
-| `default_bastion` | 字符串或 `null` | `null` | `--default-bastion`、`--clear-bastion` | 应用到新连接的跳板机。 |
+| `default_bastion` | 字符串或 `null` | `null` | `--default-bastion`、`--clear-bastion` | 应用到新连接的跳板机或云传输 URI。 |
 | `default_bastion_user` | 字符串或 `null` | `null` | `--default-bastion-user` | 默认跳板机上的用户名。 |
 | `default_port` | 数字 | `22` | `--default-port` | 新连接的 SSH 端口。 |
 | `use_kerberos_by_default` | 布尔值 | `false` | `--use-kerberos` | 为新连接启用 Kerberos（GSSAPI）。 |
-| `ssh_config_path` | 路径或 `null` | `~/.ssh/config` | — | 省略 `--file` 时 `bssh import` 读取的文件。桌面应用可以修改它。 |
-| `log_level` | 字符串 | `"info"` | `--log-level` | 取值为 `trace`、`debug`、`info`、`warn`、`error`、`off`。 |
+| `ssh_config_path` | 路径或 `null` | `~/.ssh/config` | — | 省略 `--file` 时 `bssh import` 读取的文件。 |
+| `log_level` | 字符串 | `"warn"` | `--log-level` | 取值为 `trace`、`debug`、`info`、`warn`、`error`、`off`。 |
 | `auto_save_history` | 布尔值 | `true` | — | 桌面应用是否把会话写入历史。 |
 | `max_history_size` | 数字 | `1000` | — | 桌面应用默认列出的历史条目数。 |
-| `search_mode` | 字符串 | `"bayesian"` | `--search-mode` | `bayesian` 按使用情况排序；`fuzzy` 只做子串匹配。 |
-| `transport.force_subprocess` | 布尔值 | `false` | — | 始终使用系统的 `ssh` 程序。Kerberos 和跳板机连接本来就会使用它。 |
-| `transport.strict_host_key_checking` | 字符串 | `"accept-new"` | — | `strict`、`accept-new`（首次连接即信任）或 `off`。`bssh audit` 会把 `off` 列为问题。 |
-| `auth.identity_files` | 路径列表 | `[]` | — | 在自动发现的密钥之外额外提供的私钥。 |
-| `auth.use_agent` | 布尔值 | `true` | — | 有可用的 ssh-agent 时使用它。 |
-| `auth.agent_socket` | 路径或 `null` | `null` | — | 显式指定的 agent 套接字。`null` 表示读取 `SSH_AUTH_SOCK`。 |
+| `search_mode` | 字符串 | `"bayesian"` | `--search-mode` | `bayesian` 按使用情况和上下文排序；`fuzzy` 只做子串匹配。 |
+| `transport.force_subprocess` | 布尔值 | `false` | — | 始终使用系统的 `ssh` 程序。Kerberos、跳板机和云传输连接本来就会使用它。 |
+| `transport.strict_host_key_checking` | 字符串 | `"accept-new"` | `--strict-host-key-checking` | `strict`、`accept-new`（首次连接即信任）或 `off`。OpenSSH 别名 `yes`/`no` 分别映射到 `strict`/`off`。未知值会以 fail-closed 方式回退到 `strict`。统一应用到内置客户端、`ssh` 子进程、隧道与跳板机跳转节点。`bssh audit` 会把 `off` 列为问题。 |
+| `auth.identity_files` | 路径列表 | `[]` | — | 在自动发现的密钥之外，额外提供尝试的私钥。 |
+| `auth.use_agent` | 布尔值 | `true` | — | 当 `ssh-agent` 可用时使用它。 |
+| `auth.agent_socket` | 路径或 `null` | `null` | — | 作为 `SSH_AUTH_SOCK` 显式传给 `bssh` 运行的每条 `ssh` 系列命令（内置客户端、系统 `ssh`、`scp`、Files 面板、终端会话、`bssh ping`、`bssh key copy`）的 agent socket。设为 `null` 时继承进程环境。 |
 | `recording.enabled` | 布尔值 | `false` | `--recording` | 录制会话输出。 |
-| `recording.tags` | 字符串列表 | `[]` | `--recording-tags` | 只录制带这些标签之一的连接。为空表示录制所有连接。 |
+| `recording.tags` | 字符串列表 | `[]` | `--recording-tags` | 只录制带有其中某个标签的连接。为空时录制所有连接。 |
 | `recording.max_bytes_per_session` | 数字 | `52428800`（50 MiB） | — | 录制达到该大小后停止写入事件。 |
-| `recording.retention_days` | 数字 | `90` | — | 删除早于该天数的录制。`0` 表示永久保留。清理会在会话结束时和运行 `bssh close --cleanup` 时执行。 |
-| `prediction.enabled` | 布尔值 | `true` | `--prediction` | 在排序中使用上下文（代码仓库、时段、上一条连接）。 |
-| `prediction.capture_cwd` | 布尔值 | `true` | `--capture-cwd` | 每次会话记录工作目录和 git 根目录。 |
-| `prediction.window_days` | 数字 | `180` | — | 分数中上下文部分使用的历史天数。 |
+| `recording.retention_days` | 数字 | `90` | — | 删除超过这么多天的录制文件（`0` 表示永久保留）。 |
+| `prediction.enabled` | 布尔值 | `true` | `--prediction` | 在排序中使用上下文（仓库、git 分支、时段、网络上下文、上一条连接）。 |
+| `prediction.capture_cwd` | 布尔值 | `true` | `--capture-cwd` | 随每次会话记录工作目录、git 根目录和分支。 |
+| `prediction.window_days` | 数字 | `180` | — | 用于计算上下文得分的历史天数。 |
 
-不带选项运行 `bssh config` 会打印当前值，并按同样的设置重写文件。
+### AI 设置（`ai`）
+
+| 设置 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `ai.record_output` | 布尔值 | `true` | 将智能体调用的 `run` 输出录制为 asciicast。 |
+| `ai.approval_timeout_secs` | 数字 | `300` | 未响应的审批请求在多少秒后过期并视为拒绝。 |
+| `ai.trusted_tag_sources` | 字符串列表 | `[]` | 允许其主机标签放宽策略作用域或 `approval.in_client` 的清单源名称（来自 `bssh source list`）。手动添加的连接上的标签始终受信任；来自不受信任清单源的标签只能收紧限制（`approval.two_person`）。 |
+| `ai.policies.<name>` | 对象 | `default` 默认为覆盖 `*` 的内置 `observe` | 命名智能体策略。参见 [bssh AI 策略](/zh-cn/ai/policies/)。 |
+
+`ai.policies.<name>` 下的每个策略接受以下字段：
+
+| 策略字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `profile` | 字符串 | `"observe"` | `observe`（只读）、`operate`、`oncall` 或 `yolo`（无需审批提示即可自主执行；内置硬拒绝规则与 `deny_paths` 仍然强制生效）。 |
+| `scope.tags` / `scope.hosts` | 字符串列表 | `[]` | 作用域内的标签（使用 `["*"]` 匹配所有主机）与连接名称通配模式。显式策略若作用域为空，则无法访问任何主机。 |
+| `allow_tunnels` | 布尔值 | `false` | 可选启用标志，允许通过 `open_tunnel` / `close_tunnel` 创建仅限回环（`127.0.0.1:0`）的临时隧道（每次运行最多 4 条活动隧道，在停止、超时或暂停时自动销毁）。所有配置档（包括 `yolo`）默认均为 `false`。 |
+| `approval` | 对象 | `default: "out-of-band"` | `default`（`in-client`、`out-of-band`、`two-person`）、`in_client` 标签、`two_person` 标签和 `two_person_hosts` 通配模式。 |
+| `read_paths`、`write_paths`、`deny_paths` | 通配模式列表 | 内置默认值 | 可读路径、可写路径以及永不可访问的路径（用户定义的 `deny_paths` 会追加到内置拒绝规则中，无法移除内置规则）。 |
+| `deny` | 模式列表 | 内置默认值 | 基于 AST 匹配的、始终拒绝的命令模式（仅可追加）。 |
+| `budgets` | 对象 | 配置档默认值 | `calls_per_min`、`changes_per_run`、`run_ttl`（例如 `"2h"`）与 `max_denials_per_min`。 |
+| `redact` | 对象 | `vault_secrets: true`、`patterns: "default"` | 输出机密脱敏设置（`patterns`：`"default"` 或 `"off"`）。 |
+
+## 云传输 URI
+
+连接的 `bastion` 字段（通过 `bssh add -b`、`bssh edit --bastion`、`bssh source add --bastion` 或桌面主机编辑器设置）既接受常规跳板机主机名，也接受以下四种用于零开放端口 SSH 的云传输 URI 之一：
+
+| 提供商 | URI 格式 | 目标 `host` 字段 | 生成的传输命令 |
+| --- | --- | --- | --- |
+| AWS Systems Manager (SSM) | `ssm://[region][?profile=<aws-profile>]` | EC2 实例 ID（`i-0123456789abcdef0`） | `aws ssm start-session --document-name AWS-StartSSHSession` |
+| Google Cloud IAP | `iap://<project>/<zone>` | GCE 实例名称 | `gcloud compute start-iap-tunnel ... --listen-on-stdin` |
+| Cloudflare Access | `cloudflared://` 或 `cf://` | 受 Access 保护的主机名 | `cloudflared access ssh --hostname %h` |
+| Azure Bastion | `az-bastion://<resource-group>/<bastion-name>` | Azure 虚拟机资源 ID | `az network bastion tunnel` |
+
+```sh
+bssh add app-eu i-0123456789abcdef0 -u ec2-user -b "ssm://eu-west-1?profile=prod"
+bssh add web-gcp web-1 -u deploy -b "iap://my-project/europe-west1-b"
+bssh add internal ssh.example.com -u ops -b "cloudflared://"
+```
 
 ## 环境变量
 
 | 变量 | 读取方 | 含义 |
 | --- | --- | --- |
-| `BSSH_TEAMS_PASSPHRASE` | `bssh teams` | 设备口令，用来代替交互提示。空值会被忽略。 |
-| `SSH_AUTH_SOCK` | 连接、`bssh doctor` | `auth.agent_socket` 为 `null` 时使用的 agent 套接字。 |
-| `KRB5_CONFIG` | Kerberos 检查 | `krb5.conf` 的路径，优先于 `/etc/krb5.conf` 和 `/etc/krb5/krb5.conf`。 |
+| `BSSH_TEAMS_PASSPHRASE` | `bssh teams` | 设备口令，用于替代交互提示。空值会被忽略。 |
+| `SSH_AUTH_SOCK` | 连接、`bssh doctor` | 当 `auth.agent_socket` 为 `null` 时使用的 agent socket。 |
+| `KRB5_CONFIG` | Kerberos 检查 | `krb5.conf` 路径，优先于 `/etc/krb5.conf` 和 `/etc/krb5/krb5.conf`。 |
 | `KRB5CCNAME` | Kerberos 检查 | 要检查的票据缓存，优先于 `krb5.conf` 中的默认缓存。 |
-| `USER`、`LOGNAME`、`USERNAME` | Kerberos | 未配置 principal 时使用的登录名。 |
-| `UID` | agent 发现 | 可接受的 agent 套接字所有者；否则使用 `id -u`。 |
-| `HOSTNAME` | `bssh teams init` | 默认设备名称；否则使用 `/etc/hostname`，再否则使用 `device`。 |
-| `TERM` | 会话 | 请求远程 PTY 时使用的终端类型（默认值 `xterm-256color`）。 |
-| `PATH` | `bssh doctor`、`bssh desktop` | 查找 `ssh`、`kinit`、`klist` 和桌面应用程序。 |
-| `HOME` | 配置和密钥发现 | 为 `ssh_config_path` 和 `~/.ssh` 解析 `~`。 |
+| `USER`、`LOGNAME`、`USERNAME` | Kerberos | 未配置主体时的登录名。 |
+| `UID` | agent 发现 | 允许接受的 agent socket 所有者；回退到 `id -u`。 |
+| `HOSTNAME` | `bssh teams init` | 默认设备名称；回退到 `/etc/hostname`，再回退到 `device`。 |
+| `TERM` | 会话 | 为远端 PTY 请求的终端类型（默认 `xterm-256color`；缺失或为 `dumb` 时会自动升级以兼容跳板机）。 |
+| `PATH` | `bssh doctor`、`bssh desktop`、云传输 | 查找 `ssh`、`kinit`、`klist`、云 CLI（`aws`、`gcloud`、`cloudflared`、`az`）和桌面应用二进制文件。 |
+| `HOME` | 配置与密钥发现 | 为 `ssh_config_path` 和 `~/.ssh` 解析 `~`。 |
 | `XDG_CONFIG_HOME` | 配置根目录 | 在 Linux 上替代 `~/.config`。 |
 
 ## 桌面应用设置
 
-桌面应用把自己的偏好保存在配置根目录的 `desktop_settings.json` 中，所有环境共用。该文件由应用写入；只在应用关闭时手动修改。
+桌面应用把偏好保存在配置根目录下的 `desktop_settings.json` 中，由所有环境共享。应用会自行写入该文件；仅在应用关闭时手动编辑。
 
 | 设置 | 默认值 | 含义 |
 | --- | --- | --- |
 | `theme` | `"dark"` | `dark`、`light` 或 `system`。 |
-| `density` | `"comfortable"` | `compact`、`comfortable` 或 `spacious`。 |
-| `auto_start_agent` | `false` | 随应用启动 ssh-agent。 |
-| `custom_agent_socket` | 首次运行时为 `SSH_AUTH_SOCK` | 应用使用的 agent 套接字。 |
-| `kerberos_warn_minutes` | `15` | 票据过期前多少分钟提醒。 |
-| `monitor_kerberos` | `true` | 显示 Kerberos 状态和过期提醒。 |
-| `default_user` | 你的系统用户名 | 新连接预填的用户名。 |
-| `default_port` | `22` | 新连接预填的端口。 |
-| `fuzzy_search` | `false` | 主机搜索以模糊模式开始。 |
-| `default_key_path` | `null` | 新连接预填的密钥。 |
-| `timezone` | `"system"` | 显示时间戳使用的时区。 |
-| `onboarding_complete` | 由引导流程设置 | 是否已完成首次设置。 |
-| `terminal_font_family` | JetBrains Mono、Fira Code、Cascadia Code、Ubuntu Mono、DejaVu Sans Mono、Liberation Mono、Consolas、monospace | 终端的字体栈。 |
-| `terminal_font_size` | `13` | 字号（像素）。 |
+| `density` | `"comfortable"` | `compact`（32 px 行高）、`comfortable`（40 px 行高）或 `spacious`（48 px 行高）。通过 `data-density` 和 CSS 密度令牌（`--row-height`、间距）统一作用于主机表、历史记录、侧边栏导航、菜单和设置行。 |
+| `auto_start_agent` | `false` | 随应用启动 `ssh-agent`。 |
+| `custom_agent_socket` | 首次运行时的 `SSH_AUTH_SOCK` | 应用显式传给每个连接和 `ssh-add` 的 agent socket。 |
+| `kerberos_warn_minutes` | `15` | 在票据过期前多少分钟发出警告（作用域限定为使用 Kerberos 的环境）。 |
+| `monitor_kerberos` | `true` | 当前活动环境使用 Kerberos 时，显示 Kerberos 状态和过期警告。 |
+| `default_user` | 你的系统用户名 | 新连接的预填用户名。 |
+| `default_port` | `22` | 新连接的预填端口。 |
+| `fuzzy_search` | `false` | 启动时以模糊模式进行主机搜索。 |
+| `default_key_path` | `null` | 新连接的预填密钥。 |
+| `timezone` | `"system"` | 用于显示时间戳的时区。 |
+| `onboarding_complete` | 由引导流程设置 | 首次引导设置是否已完成。 |
+| `terminal_font_family` | JetBrains Mono, Fira Code, Cascadia Code, Ubuntu Mono, DejaVu Sans Mono, Liberation Mono, Consolas, monospace | 终端字体栈。 |
+| `terminal_font_size` | `13` | 字体大小（像素）。 |
 | `terminal_line_height` | `1.18` | 行高倍数。 |
 | `terminal_cursor_style` | `"block"` | 光标形状。 |
-| `terminal_cursor_blink` | `true` | 光标闪烁。 |
-| `terminal_copy_on_select` | `false` | 自动复制选中的文本。 |
-| `terminal_smart_copy` | `false` | 有选中文本时 <kbd>Ctrl</kbd>+<kbd>C</kbd> 执行复制。 |
+| `terminal_cursor_blink` | `true` | 光标是否闪烁。 |
+| `terminal_copy_on_select` | `false` | 自动复制选中文本。 |
+| `terminal_smart_copy` | `false` | 有文本选中时，按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 执行复制。 |
 | `terminal_scrollback` | `10000` | 回滚缓冲区保留的行数。 |
-| `sftp_show_hidden_files` | `true` | 在文件浏览器中显示隐藏文件。 |
-| `sftp_default_remote_path` | `"/"` | 文件浏览器打开时所在的目录。 |
+| `sftp_show_hidden_files` | `true` | 在文件浏览器中显示以点开头的隐藏文件。 |
+| `sftp_default_remote_path` | `"/"` | 文件浏览器默认打开的目录。 |
 | `enable_sftp` | `true` | 显示文件浏览器。 |
 | `record_sessions` | `false` | 录制从应用启动的会话。 |
-| `record_tags` | `[]` | 只录制这些标签；为空表示录制所有连接。 |
+| `record_tags` | `[]` | 只录制带有这些标签的连接；为空时录制所有连接。 |
 
 ## Snap 包
 
-Snap 在严格受限的沙箱中运行，无法使用你平时的配置目录。它的文件位于 `~/snap/bayesian-ssh/current/` 下：
+Snap 运行在严格受限模式（strict confinement）下，无法使用你的常规配置目录。它的文件保存在 `~/snap/bayesian-ssh/current/` 下：
 
 ```text
 ~/snap/bayesian-ssh/current/.config/bayesian-ssh/
 ```
 
-因此 Snap 拥有自己的环境、数据库和桌面设置，与原生安装或 `install.sh` 互不共享。`~/.ssh` 以只读方式挂载，所以 Snap 无法更新 `known_hosts`，也无法在 `~/.ssh` 中生成密钥。
+这意味着 snap 拥有自己独立的环境、数据库和桌面设置，与原生安装或通过 `install.sh` 的安装互不干扰。`~/.ssh` 以只读方式挂载，因此 snap 无法更新 `known_hosts` 或在 `~/.ssh` 中生成密钥。
 
-## 接下来
+## 下一步
 
-- [命令参考](/zh-cn/reference/cli/)：每条命令和选项。
+- [命令参考](/zh-cn/reference/cli/)：每条核心命令与选项。
+- [bssh AI 命令](/zh-cn/reference/cli-ai/)：AI 策略、审批与审计日志。
 - [故障排查](/zh-cn/reference/troubleshooting/)：当 `bssh doctor` 报告问题时。

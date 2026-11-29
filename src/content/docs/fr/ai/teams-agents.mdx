@@ -1,38 +1,38 @@
 ---
-title: Agents d'équipe
-description: Faire travailler des agents IA autonomes sur vos serveurs avec bssh Teams, avec leur propre identité, des politiques signées par un administrateur, des approbations relayées aux administrateurs et l'approbation à deux personnes.
+title: Agents Teams
+description: Exécutez des agents IA autonomes sur vos serveurs avec bssh Teams, avec leur propre identité, des politiques signées par un administrateur, des approbations relayées et l'approbation à deux personnes.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 import FlowDiagram from '../../../../components/FlowDiagram.astro';
 
-Un agent sur votre portable agit pour vous, et vous approuvez ses modifications. Un agent d'astreinte à 3 h du matin, un robot de déploiement en CI ou une vérification planifiée n'ont personne au clavier. Avec [bssh Teams](/fr/teams/overview/), un tel agent obtient sa propre identité dans l'équipe, applique une politique signée par un administrateur, et ses modifications sont approuvées par les administrateurs de l'équipe depuis leurs propres machines.
+Un agent sur votre ordinateur agit pour vous, et c'est vous qui approuvez ses modifications. Un agent d'astreinte à 3 h du matin, un robot de déploiement en CI ou un contrôle planifié n'a personne devant le clavier. Avec [bssh Teams](/fr/teams/overview/), un tel agent reçoit sa propre identité dans l'équipe, exécute une politique signée par un administrateur, et ses modifications sont approuvées par les administrateurs de l'équipe depuis leur propre machine.
 
-## Comment cela s'articule
+## Comment tout s'assemble
 
 <FlowDiagram
-	label="Où s'exécute un agent autonome"
-	nodes={[{"title": "Agent", "detail": "Tâche CI, agent d'astreinte, vérification planifiée"}, {"title": "bssh ai serve", "detail": "Confronte chaque appel à la politique signée", "tone": "accent"}, {"title": "Vos serveurs", "detail": "Commandes approuvées uniquement"}]}
-	links={["MCP sur HTTPS, jeton", "SSH, un certificat par commande"]}
+	label="Où tourne un agent autonome"
+	nodes={[{"title": "Agent", "detail": "Job CI, agent d'astreinte, tâche planifiée"}, {"title": "bssh ai serve", "detail": "Vérifie chaque appel selon la politique signée", "tone": "accent"}, {"title": "Vos serveurs", "detail": "Commandes approuvées seulement"}]}
+	links={["MCP sur HTTPS, jeton", "SSH, certificat par commande"]}
 	group={{"from": 1, "to": 2, "label": "Votre infrastructure"}}
 />
 
 <FlowDiagram
-	label="Le trajet d'une approbation"
-	nodes={[{"title": "bssh ai serve", "detail": "Demande quand la politique le prévoit"}, {"title": "Serveur bssh Teams", "detail": "Relaie la requête. Ne peut pas la lire."}, {"title": "Appareils des administrateurs", "detail": "Approuvent ou refusent. Deux pour les hôtes critiques.", "tone": "accent"}]}
-	links={["chiffrée, signée", "chiffrée, signée"]}
+	label="Comment une approbation circule"
+	nodes={[{"title": "bssh ai serve", "detail": "Demande quand la politique répond ask"}, {"title": "Serveur bssh Teams", "detail": "Relaie la demande. Ne peut pas la lire."}, {"title": "Appareils des administrateurs", "detail": "Approuvent ou refusent. Deux administrateurs pour les hôtes critiques.", "tone": "accent"}]}
+	links={["chiffré, signé", "chiffré, signé"]}
 />
 
-- **Une identité d'agent** est un membre de l'équipe de type `agent`, créé par un administrateur. Elle a sa propre clé d'appareil, occupe un siège comme tout membre, et ne peut pas écrire dans le coffre de l'équipe.
-- **Une politique signée** l'accompagne. Un administrateur la signe, et la passerelle refuse une politique qui n'est pas signée par un administrateur ou qui est plus ancienne qu'une version déjà vue : le serveur ne peut pas changer ce qu'un agent a le droit de faire.
-- **La passerelle**, `bssh ai serve`, tourne sur une machine que vous contrôlez : un bastion, une VM d'exploitation, l'hôte de vos runners CI. Les agents s'y connectent en MCP sur HTTP. Elle ne détient aucune clé de longue durée pour eux et confronte chaque appel à la politique signée.
-- **Les approbations sont relayées.** Une requête est chiffrée pour les appareils des administrateurs et signée par l'appareil de l'agent. Le serveur la transmet sans pouvoir la lire.
+- **Une identité d'agent** est un membre d'équipe de type `agent`, créé par un administrateur. Elle a sa propre clé d'appareil, occupe un siège comme tout membre, et ne peut pas écrire dans le coffre de l'équipe.
+- **Une politique signée** l'accompagne. Un administrateur la signe, et la passerelle refuse une politique non signée par un administrateur ou plus ancienne qu'une version déjà vue, afin que le serveur ne puisse pas changer ce qu'un agent peut faire.
+- **La passerelle**, `bssh ai serve`, tourne sur une machine que vous contrôlez : un bastion, une VM d'exploitation, l'hôte du runner CI. Les agents s'y connectent en MCP sur HTTP. Elle ne détient aucune clé longue durée pour les agents et contrôle chaque appel avec la politique signée.
+- **Les approbations sont relayées.** Une demande est chiffrée pour les appareils des administrateurs et signée par l'appareil de l'agent. Le serveur la transmet sans pouvoir la lire.
 
-## Créer un agent
+## Mettre un agent en place
 
 <Steps>
 
-1. Sur la machine d'un administrateur, écrivez la politique que l'agent appliquera, sous `ai.policies` (voir [Politiques](/fr/ai/policies/)), puis créez l'agent :
+1. Sur la machine d'un administrateur, écrivez la politique que l'agent exécutera sous `ai.policies` (en général à partir du profil `oncall` ; voir [Politiques](/fr/ai/policies/)), puis créez l'agent :
 
    ```sh
    bssh teams agent add platform oncall --policy oncall
@@ -40,15 +40,15 @@ Un agent sur votre portable agit pour vous, et vous approuvez ses modifications.
 
    L'agent occupe un siège. bssh signe la politique et écrit l'identifiant de l'agent dans `~/.config/bayesian-ssh/environments/default/ai/agents/platform.oncall.json`, lisible par vous seul.
 
-2. Copiez ce fichier au même endroit sur la machine de la passerelle, en mode 0600, et enregistrez-y les hôtes que l'agent peut utiliser, comme vous le feriez pour vous (`bssh add`, ou une [source d'inventaire](/fr/guides/inventory-sources/)).
+2. Copiez ce fichier au même endroit sur la machine passerelle, en mode `0600`, et enregistrez-y les hôtes que l'agent peut utiliser, comme vous le feriez pour vous (`bssh add`, ou une [source d'inventaire](/fr/guides/inventory-sources/)).
 
-3. Lancez la passerelle :
+3. Démarrez la passerelle :
 
    ```sh
    bssh ai serve --agent platform/oncall
    ```
 
-   Elle écoute par défaut sur `127.0.0.1:8765`. Pour la joindre d'ailleurs, placez-la derrière un proxy inverse TLS, ou passez `--listen` avec `--allow-remote`.
+   Elle écoute sur `127.0.0.1:8765` par défaut. Pour la joindre depuis l'extérieur, placez-la derrière un proxy inverse TLS, ou passez `--listen` avec `--allow-remote`.
 
 4. Donnez un jeton à l'agent :
 
@@ -56,21 +56,21 @@ Un agent sur votre portable agit pour vous, et vous approuvez ses modifications.
    bssh ai token platform/oncall --ttl 1h
    ```
 
-   Les jetons sont signés, limités à un agent et à sa politique, et durent 24 heures au plus. L'agent se connecte à `http://127.0.0.1:8765/mcp` et envoie `Authorization: Bearer <jeton>`.
+   Les jetons sont signés, limités à un agent et à sa politique, et durent 24 heures au maximum. L'agent se connecte à `http://127.0.0.1:8765/mcp` en envoyant `Authorization: Bearer <token>`.
 
 </Steps>
 
 ## Approuver depuis n'importe où
 
-Quand l'agent demande, chaque administrateur de l'équipe voit la requête depuis sa propre machine :
+Quand l'agent demande confirmation, chaque administrateur de l'équipe voit la requête depuis sa propre machine :
 
 ```sh
 bssh teams agent pending platform
-bssh teams agent approve platform <requête> --reason "diff vérifié"
-bssh teams agent deny platform <requête> --reason "après la mise en production"
+bssh teams agent approve platform <request> --reason "diff vérifié"
+bssh teams agent deny platform <request> --reason "attendre la mise en production"
 ```
 
-Sur les hôtes listés dans `approval.two_person` de la politique, une modification ne s'exécute qu'après l'accord de **deux administrateurs différents**. Le même administrateur qui approuve deux fois ne compte qu'une fois. Une requête sans réponse est refusée à son expiration.
+Sur les hôtes correspondant aux tags `approval.two_person` ou aux motifs `approval.two_person_hosts` de la politique, une modification ne s'exécute qu'après l'approbation de **deux administrateurs différents**. Un même administrateur qui approuve deux fois ne compte qu'une fois. Une demande sans réponse est refusée à expiration.
 
 ## Modifier ou retirer un agent
 
@@ -80,14 +80,14 @@ bssh teams agent policy platform oncall --policy oncall   # signer une politique
 bssh teams agent remove platform oncall                   # libère le siège
 ```
 
-La passerelle vérifie l'appartenance de l'agent chaque minute et refuse tout appel dès qu'il est retiré. Une nouvelle version de la politique s'applique au redémarrage de la passerelle.
+La passerelle vérifie chaque minute que l'agent fait toujours partie de l'équipe et refuse tout appel dès qu'il est retiré. Une nouvelle version de politique prend effet au redémarrage de la passerelle.
 
 ## Ce que voit l'équipe, et ce que voit le serveur
 
-Les appels, décisions, approbations et modifications de l'agent rejoignent le [journal d'audit signé](/fr/teams/audit-log/) de l'équipe, à côté des sessions des membres, avec l'agent comme acteur. Les administrateurs voient qui a approuvé quoi et vérifient le journal sur leur propre machine avec `bssh teams audit`.
+Les appels, décisions, approbations et modifications de l'agent rejoignent le [journal d'audit signé](/fr/teams/audit-log/) de l'équipe, à côté des sessions des membres, avec l'agent nommé comme acteur. Les administrateurs voient qui a approuvé quoi et vérifient le journal sur leur machine avec `bssh teams audit`. Les rapports locaux et la rétention sur l'hôte passerelle fonctionnent comme sur un poste de travail ; voir [Rapports et rétention](/fr/ai/reports-and-retention/).
 
-Le serveur voit que l'agent X a fait un appel à l'instant T, et qui l'a approuvé. Il ne voit jamais la commande, l'hôte, la sortie ni la politique : tout cela est chiffré pour l'équipe avant de quitter la passerelle.
+Le serveur voit que l'agent X a fait un appel à l'instant T, et qui a approuvé. Il ne voit jamais la commande, l'hôte, la sortie ni la politique : tout cela est chiffré pour l'équipe avant de quitter la passerelle.
 
 <Aside type="note">
-Les agents sont facturés comme des sièges ordinaires. Un serveur auto-hébergé doit être en version bssh-cloud 0.5.0 ou plus récente.
+Les agents sont facturés comme des sièges ordinaires. Un serveur auto-hébergé nécessite bssh-cloud 0.5.0 ou plus récent.
 </Aside>

@@ -1,0 +1,78 @@
+---
+title: Terminaux et ergonomie opérateur
+description: Diffusez la saisie en sécurité, utilisez l'intégration shell OSC 7 et OSC 133, surveillez les déclencheurs de sortie et protégez les collages multilignes.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+L'émulateur de terminal de bureau est conçu pour les opérations quotidiennes sur plusieurs hôtes. Les raccourcis <kbd>Ctrl</kbd> simples sont envoyés directement au shell distant, tandis que les raccourcis de l'application utilisent <kbd>Ctrl</kbd>+<kbd>Shift</kbd> sous Linux et Windows (<kbd>⌘</kbd> sur macOS).
+
+## Diffusion d'entrée (broadcast)
+
+Lorsque vous avez au moins deux volets partagés visibles — ou plusieurs onglets connectés dans un même groupe — vous pouvez diffuser vos frappes clavier vers tous ces terminaux simultanément.
+
+- Cliquez sur le bouton de diffusion dans la barre d'outils de **Console** pour envoyer la saisie à chaque volet connecté de la disposition active (ou à chaque onglet connecté du groupe actif s'il n'y a pas de partage).
+- Si l'une des cibles porte un tag de production, la Console affiche une barre de confirmation avant tout envoi. Cliquez sur **Start broadcast** pour démarrer.
+- **Sécurité bastion et invites** : la diffusion se met automatiquement en pause dès qu'une cible passe sur une invite bastion/Kerberos, une invite d'authentification ou se déconnecte, afin d'éviter toute fuite d'identifiants ou de commandes.
+- Cliquez sur la bannière de diffusion active ou sur le bouton pour arrêter la diffusion à tout moment.
+
+## Reconnexion et annulation
+
+- Si un serveur distant redémarre ou si le réseau coupe, le terminal propose une reconnexion sur place qui rétablit la session SSH tout en conservant votre onglet, son groupe et sa position de volet.
+- Appuyez sur <kbd>Esc</kbd> pendant une connexion en cours pour annuler immédiatement la négociation.
+
+## Intégration shell (OSC 7 et OSC 133)
+
+Lorsque votre shell distant émet les séquences d'échappement standard, le terminal débloque des actions liées au répertoire courant et aux blocs de commandes.
+
+### Suivi du répertoire courant (OSC 7)
+
+Lorsque le shell distant signale son répertoire courant via OSC 7, faites un clic droit dans le terminal et choisissez **Browse files here**. L'application bascule sur **Files** pour cet hôte et ouvre directement ce répertoire distant au lieu de `~`.
+
+### Blocs de commandes (OSC 133)
+
+Lorsque le shell distant émet les marqueurs d'invite et de commande OSC 133, le terminal suit chaque exécution et ajoute trois actions au menu contextuel :
+
+- **Copy last command** : copie la dernière commande exécutée dans le presse-papiers.
+- **Copy last output** : copie la sortie produite par la dernière commande.
+- **Save last command as snippet** : ouvre l'éditeur d'extrait prérempli avec la commande pour transformer une intervention ponctuelle en [extrait réutilisable](/fr/guides/snippets/).
+
+## Déclencheurs de sortie et indicateurs d'onglet
+
+Le terminal surveille passivement la sortie et les séquences d'échappement pour vous alerter même lorsque vous travaillez dans un autre volet :
+
+- **Déclencheurs de sortie** : analyse la sortie nettoyée du terminal à la recherche de motifs critiques — notamment `FATAL`, `PANIC`, `SEGFAULT`, `Out of memory`, `OOM-killer` et `Permission denied` — et vous alerte avec l'extrait correspondant.
+- **Titres d'onglet dynamiques** : prend en charge les séquences OSC 0 et OSC 2 envoyées par les shells et multiplexeurs distants.
+- **Cloche et attention** : marque les onglets en arrière-plan d'un point d'alerte et demande l'attention de la fenêtre lors d'un signal BEL.
+- **Barres de progression** : affiche des indicateurs intégrés lorsque les outils distants émettent des séquences de progression OSC 9;4.
+
+## Menu contextuel, sécurité du collage et sélection
+
+Faites un clic droit dans un volet de terminal pour ouvrir le menu contextuel :
+
+- **Copy**, **Paste** et **Select all**
+- **Copy last command**, **Copy last output** et **Save last command as snippet** (lorsque des blocs OSC 133 sont présents)
+- **Find** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>⌘</kbd><kbd>F</kbd>) et **Browse files here**
+- **Clear** et **Export scrollback** (télécharge le tampon du terminal dans un fichier texte)
+
+Dans une application terminal qui capture la souris comme `vim`, `htop` ou `tmux`, maintenez <kbd>Shift</kbd> pendant le clic droit pour contourner l'application et ouvrir le menu contextuel du bureau.
+
+### Protection contre le collage multiligne
+
+Coller un texte contenant plusieurs lignes ouvre une boîte de confirmation (**Paste N lines?**) avec un aperçu des 20 premières lignes et un avertissement indiquant que chaque ligne sera exécutée comme une commande. Appuyez sur <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd><kbd>Enter</kbd> sur macOS) ou cliquez sur **Paste** pour confirmer, ou sur **Cancel** pour annuler.
+
+### Sélection primaire sous Linux
+
+Sous Linux, un clic du milieu dans un terminal colle la sélection primaire X11 ou Wayland.
+
+## Rendu et transitions de fenêtre
+
+- **Rendu GPU WebGL** : le terminal utilise l'accélération WebGL et gère les contextes GPU par onglet visible afin qu'un grand nombre de sessions en arrière-plan reste fluide.
+- **Détachement, ancrage et arrière-plan** : faites un clic droit sur un onglet pour choisir **Open in new window** ou **Run in background**. Les programmes plein écran tels que `vim`, `tmux` et `htop` sont préservés proprement lors de l'ouverture en nouvelle fenêtre, du réancrage dans la fenêtre principale et de la reprise depuis les sessions **Background**.
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Console et espaces de travail" description="Groupes d'onglets, volets partagés, glisser-déposer et espaces enregistrés." href="/fr/desktop/console/" />
+	<LinkCard title="Extraits et runbooks" description="Enregistrez et exécutez des commandes paramétrées depuis la CLI ou la Console." href="/fr/guides/snippets/" />
+</CardGrid>

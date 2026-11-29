@@ -55,7 +55,9 @@ bssh add staging-app 10.0.2.10 -t staging,backend
   <TabItem label="Application de bureau">
     Cliquez sur **New host** dans la barre d'outils ou appuyez sur <kbd>Ctrl</kbd>+<kbd>N</kbd> (<kbd>Cmd</kbd>+<kbd>N</kbd> sur macOS) pour ouvrir le formulaire de connexion.
 
-    ![Liste des hôtes dans l'application de bureau](../../../../assets/screenshots/app-hosts.png)
+    Dans **Console**, chaque ligne d'hôte affiche un voyant de session actif, des pastilles de route pour les hôtes de rebond, Kerberos et les transports cloud (`ssm://`, `iap://`, `cloudflared://`, `az-bastion://`), ainsi que ses tags. Effectuez un clic droit sur une ligne d'hôte pour accéder aux actions rapides (**Connect**, **Browse files**, **Copy ssh command**, **Edit**, **Duplicate**, **Why this rank?**, **Share with a team…**, **Delete…**). Consultez [Bastions et transports cloud](/fr/guides/bastions/) et [Console et espaces de travail](/fr/desktop/console/).
+
+    ![La Console de bureau affichant la liste des hôtes, les voyants de session, les pastilles de route et la barre latérale](../../../../assets/screenshots/app-console-hosts.png)
   </TabItem>
 </Tabs>
 
@@ -68,13 +70,12 @@ bssh list
 ```
 
 ```text
-🔗 Connections
-══════════════════════════════════════════════════════════════════════
-#   NAME                 HOST                      PORT     INFO
-──────────────────────────────────────────────────────────────────────
-1   web-prod             deploy@web.example.com    22       [prod,web]
-2   db01                 postgres@10.0.1.5         2222     [db,prod]
-──────────────────────────────────────────────────────────────────────
+Connections  2
+#  NAME      TARGET                  PORT  INFO
+────────────────────────────────────────────────────
+1  web-prod  deploy@web.example.com    22  [prod,web]
+2  db01      postgres@10.0.1.5       2222  [db,prod]
+
 Total: 2 connection(s)
 ```
 
@@ -100,16 +101,15 @@ bssh show web-prod
 ```
 
 ```text
-🔗 Connection Details: web-prod
+web-prod  id 9a699d0b-7607-4ee2-8ebc-1f00596ed6d1
 
-  ID:       9a699d0b-7607-4ee2-8ebc-1f00596ed6d1
-  Host:     web.example.com:22
-  User:     deploy
-  Kerberos: Disabled
-  Created:  2026-10-23 08:39:36 UTC
-  Tags:     prod, web
-
-  SSH Command: ssh -p 22 deploy@web.example.com
+  Host              web.example.com:22
+  User              deploy
+  Kerberos          Disabled
+  Agent forwarding  Disabled
+  Created           2026-10-23 08:39:36 UTC
+  Tags              prod, web
+  SSH Command       ssh -p 22 deploy@web.example.com
 ```
 
 La sortie affiche l'ensemble des champs enregistrés ainsi que la commande `ssh` exacte construite par `bssh` lors de l'établissement de la session.
@@ -237,8 +237,8 @@ bssh remove -t staging
 bssh remove -t staging -f
 ```
 
-:::caution
-La suppression d'une connexion efface définitivement l'historique des sessions qui lui est associé dans l'environnement actif.
+:::note
+La suppression d'une connexion efface l'entrée d'hôte enregistrée, ses tags et ses alias. Les sessions passées restent conservées dans l'historique sous la cible `user@host:port` enregistrée.
 :::
 
 ## Prochaines étapes

@@ -42,7 +42,7 @@ bssh exec --all -- uptime
 L'exécution multi-hôtes s'exécute simultanément sur un maximum de 16 hôtes à la fois. La sortie de chaque hôte est séparée par un bloc d'en-tête :
 
 ```text
-🚀 Executing 'uptime' across 2 host(s)...
+Executing 'uptime' across 2 host(s)...
 
 ==================================================
 Host: web-prod (deploy@web.example.com)
@@ -59,6 +59,8 @@ Host: db-prod (deploy@10.0.4.12)
 
 Si une commande écrit sur stderr, cette sortie est isolée dans un bloc `[STDERR]`. Si l'un des hôtes échoue, `bssh exec` se termine avec une erreur précisant le nombre d'hôtes en échec.
 
+Pour des commandes réutilisables et paramétrées avec valeurs par défaut et niveaux de risque, consultez [Extraits et runbooks](/fr/guides/snippets/).
+
 ### Prévisualiser l'exécution avec --dry-run
 
 Pour vérifier quels hôtes seront contactés avant d'exécuter la commande :
@@ -68,7 +70,7 @@ bssh exec -t prod --dry-run -- systemctl restart nginx
 ```
 
 ```text
-🔍 [DRY-RUN PREVIEW]
+[DRY-RUN PREVIEW]
 Command to execute: systemctl restart nginx
 Target hosts (2):
   - web01 (deploy@10.0.4.10)
@@ -146,7 +148,7 @@ Utilisez `bssh upload [OPTIONS] [TARGETS] <LOCAL> <REMOTE>` dans votre terminal.
 </TabItem>
 <TabItem label="Application de bureau">
 
-Dans l'application de bureau, cliquez sur **Files** dans la barre latérale pour ouvrir le gestionnaire de fichiers SFTP. Vous pouvez parcourir les répertoires distants, glisser-déposer des fichiers pour les téléverser, ou ouvrir la fenêtre **Upload files** depuis la liste des hôtes pour envoyer des fichiers à plusieurs serveurs simultanément.
+Dans l'application de bureau, cliquez sur **Files** dans la barre latérale pour ouvrir le gestionnaire de fichiers SFTP. Vous pouvez parcourir les répertoires distants, glisser-déposer des fichiers pour les téléverser, ou ouvrir la fenêtre **Upload files** depuis la liste des hôtes pour envoyer des fichiers à plusieurs serveurs simultanément. Consultez [Fichiers, clés et contrôle de sécurité](/fr/desktop/files-and-keys/).
 
 </TabItem>
 </Tabs>

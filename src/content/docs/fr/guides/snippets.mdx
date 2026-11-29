@@ -1,0 +1,140 @@
+---
+title: Extraits et runbooks
+description: Enregistrez des commandes shell paramétrées et des runbooks multi-étapes, classez leur niveau de risque et exécutez-les en sécurité depuis la CLI ou la Console.
+---
+
+import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Les extraits enregistrent des commandes réutilisables et des runbooks multi-étapes dans la base de votre environnement actif. Chaque extrait peut déclarer des paramètres avec valeurs par défaut, porter des tags et un niveau de risque, et s'exécuter sur un seul serveur ou sur un groupe d'hôtes depuis la CLI ou le tiroir **Snippets** du bureau.
+
+## Créer un extrait
+
+Exécutez `bssh snippet add` avec un nom unique et un modèle de commande :
+
+```sh
+bssh snippet add disk-usage "df -h" --description "Vérifier l'espace disque" --tag ops
+```
+
+### Modèles paramétrés
+
+Placez des variables `{{nom_param}}` dans le corps de la commande. Par défaut, chaque valeur substituée est automatiquement entourée de guillemets simples POSIX pour prévenir toute injection shell.
+
+Déclarez des valeurs par défaut ou désactivez l'échappement avec `-p` (`--param`) au format `nom[:defaut][:raw]` :
+
+```sh
+# Paramètre avec valeur par défaut (lines vaut 100 par défaut)
+bssh snippet add tail-logs \
+  "journalctl -u {{service}} -n {{lines}}" \
+  --param lines:100 \
+  --tag logs,systemd
+
+# Marquer un paramètre :raw uniquement lorsque la valeur doit être interprétée par le shell
+bssh snippet add grep-logs \
+  "grep {{flags}} {{pattern}} /var/log/syslog" \
+  --param flags:-i:raw \
+  --tag logs
+```
+
+:::caution
+Ajoutez `:raw` uniquement lorsque vous passez volontairement des options shell, des motifs glob ou des expressions. Les variables sans `:raw` sont automatiquement protégées par des guillemets simples POSIX.
+:::
+
+### Niveaux de risque
+
+Chaque extrait porte un niveau de risque via `--risk` :
+
+| Risque | Défaut | Comportement de sécurité à l'exécution |
+| --- | --- | --- |
+| `readonly` | Oui | Prévisualise la commande rendue et s'exécute immédiatement. |
+| `mutating` | Non | S'exécute directement sur un seul hôte ; demande confirmation sur plusieurs hôtes (`-t` ou `--all`) sauf si `--yes` est passé. |
+| `destructive` | Non | Demande toujours confirmation avant exécution — même sur un seul hôte — sauf si `--yes` est passé. |
+
+```sh
+bssh snippet add restart-svc \
+  "systemctl restart {{service}}" \
+  --risk mutating \
+  --tag systemd \
+  --description "Redémarrer un service systemd"
+```
+
+## Gérer les extraits enregistrés
+
+Consultez, filtrez, modifiez ou supprimez vos extraits :
+
+```sh
+# Lister tous les extraits enregistrés
+bssh snippet list
+
+# Filtrer par tag ou texte, ou afficher en JSON
+bssh snippet list -t systemd
+bssh snippet list -q journalctl --json
+
+# Afficher les paramètres, le risque, les tags et le corps complet
+bssh snippet show tail-logs
+
+# Mettre à jour un extrait existant
+bssh snippet edit tail-logs --description "Suivre les journaux systemd" --param lines:200
+
+# Supprimer un extrait (alias : rm)
+bssh snippet remove tail-logs
+```
+
+## Exécuter des extraits
+
+Exécutez `bssh snippet run` sur un hôte, un groupe de tags (`-t`) ou toutes les connexions enregistrées (`--all`), en passant les valeurs avec `-p cle=valeur` :
+
+```sh
+# Exécuter sur un hôte
+bssh snippet run tail-logs web-prod -p service=nginx -p lines=50
+
+# Prévisualiser la commande exacte et les hôtes cibles sans exécuter
+bssh snippet run restart-svc -t prod -p service=nginx --dry-run
+
+# Exécuter sur tout un groupe de tags sans demande de confirmation
+bssh snippet run restart-svc -t prod -p service=nginx --yes
+```
+
+`bssh snippet run` affiche toujours l'aperçu exact de la commande rendue avant exécution. Vous pouvez aussi limiter l'exécution avec `--timeout <SECS>` (code de sortie `124` en cas d'expiration) et `--max-output <BYTES>` par hôte.
+
+## Exporter et importer des extraits
+
+Partagez vos runbooks avec votre équipe ou versionnez-les au format JSON portable :
+
+```sh
+# Exporter tous les extraits (ou filtrer avec -t) vers un fichier
+bssh snippet export -o runbooks.json
+bssh snippet export -t ops -o ops-runbooks.json
+
+# Importer des extraits depuis un fichier JSON
+bssh snippet import runbooks.json
+
+# Remplacer les extraits existants de même nom
+bssh snippet import runbooks.json --overwrite
+```
+
+## Console de bureau et accès IA
+
+<Tabs syncKey="surface">
+<TabItem label="Application de bureau">
+
+Ouvrez le tiroir **Snippets** dans **Console** pour parcourir vos extraits par tag ou recherche. Cliquer sur un extrait ouvre la fenêtre d'exécution où vous renseignez les paramètres, vérifiez l'aperçu de la commande et choisissez de :
+
+- **Insérer dans le terminal actif** : envoie la commande rendue dans le volet de terminal actif.
+- **Exécuter sur des hôtes** : lance la commande sur un hôte ou un groupe de tags et affiche la sortie par hôte.
+
+Lorsque votre shell distant émet des blocs OSC 133, vous pouvez aussi faire un clic droit dans un terminal et choisir **Save last command as snippet** pour enregistrer directement une commande dans votre bibliothèque.
+
+</TabItem>
+<TabItem label="Agents IA">
+
+Les extraits enregistrés sont également accessibles aux agents de code IA connectés via l'outil MCP `list_snippets`, ce qui leur permet d'inspecter et de réutiliser les runbooks approuvés de votre équipe sous vos politiques IA. Consultez [Outils et passage de relais terminal](/fr/ai/tools-and-handoff/).
+
+</TabItem>
+</Tabs>
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Commandes à distance et transferts" description="Exécutez des commandes ponctuelles et transférez des fichiers en parallèle." href="/fr/guides/remote-commands/" />
+	<LinkCard title="Terminaux et ergonomie opérateur" description="Utilisez les blocs OSC 133 pour enregistrer des commandes en extraits." href="/fr/desktop/terminals/" />
+</CardGrid>

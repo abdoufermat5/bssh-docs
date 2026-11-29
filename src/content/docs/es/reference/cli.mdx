@@ -1,9 +1,16 @@
 ---
 title: Referencia de comandos
-description: Todos los comandos de bssh, con su línea de uso, sus opciones y sus valores por defecto.
+description: Todos los comandos principales de bssh, con su línea de uso, opciones y valores por defecto.
 ---
 
-Esta página enumera todos los comandos de `bssh`, las opciones que aceptan y los valores que toman. Los comandos están agrupados por lo que hacen.
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Esta página enumera todos los comandos principales de `bssh`, agrupados de la misma forma que los muestra `bssh --help`. Los comandos para agentes de IA y bóvedas de Teams tienen sus propias páginas de referencia:
+
+<CardGrid>
+	<LinkCard title="Comandos de bssh AI" description="Servidor MCP, políticas, aprobaciones, registros de auditoría, reproducción y depuración." href="/es/reference/cli-ai/" />
+	<LinkCard title="Comandos de Teams y organizaciones" description="Bóvedas cifradas, miembros, dispositivos, registros de auditoría, organizaciones y facturación." href="/es/reference/cli-teams/" />
+</CardGrid>
 
 ## Opciones globales
 
@@ -13,21 +20,21 @@ Usage: bssh [OPTIONS] [COMMAND]
 
 | Opción | Descripción |
 | --- | --- |
-| `--env <ENV_NAME>` | Usar otro entorno para esta invocación (no cambia el entorno activo). |
+| `--env <ENV_NAME>` | Anular el entorno activo para esta ejecución (no persiste). |
 | `-h, --help` | Mostrar la ayuda. Después de un comando, muestra la ayuda de ese comando. |
 | `-V, --version` | Mostrar la versión. |
 
-Todos los comandos aceptan también `--env` y `-h, --help`. Añade `-h` después de cualquier comando para ver su ayuda, por ejemplo `bssh connect -h`. `bssh help <COMMAND>` muestra el mismo texto.
+Todos los comandos aceptan `--env` y `-h, --help`. Añade `-h` después de cualquier comando para ver su propia ayuda, por ejemplo `bssh connect -h`. `bssh help <COMMAND>` muestra el mismo texto.
 
-Cinco comandos tienen un alias más corto: `bssh gui` para `desktop`, `bssh run` para `exec`, `bssh tunnel` para `forward`, `bssh socks` para `proxy` y `bssh kill` para `close`.
+Cuatro comandos tienen un alias más corto: `bssh run` para `exec`, `bssh socks` para `proxy`, `bssh kill` para `close` y `bssh gui` para `desktop`.
 
 ## Conexiones
 
-Guarda, inspecciona y edita los hosts a los que te conectas, gestiona las claves que usan y salta a uno desde el terminal.
+Guarda, inspecciona y edita los hosts a los que te conectas, organízalos con alias y etiquetas, y abre sesiones SSH desde la terminal.
 
 ### bssh connect
 
-Abre una sesión SSH con una conexión guardada. El destino se busca por nombre, alias o nombre de host con búsqueda aproximada, y la clasificación bayesiana elige la mejor coincidencia. Las opciones siguientes sustituyen los ajustes guardados para esta sesión.
+Abre una sesión SSH hacia una conexión guardada. El destino se busca por nombre, alias o nombre de host mediante búsqueda aproximada, y la clasificación bayesiana ordena la mejor coincidencia. Las opciones anulan los ajustes guardados solo para esta sesión.
 
 ```text
 Usage: bssh connect [OPTIONS] <TARGET>
@@ -36,15 +43,41 @@ Usage: bssh connect [OPTIONS] <TARGET>
 | Opción | Descripción |
 | --- | --- |
 | `<TARGET>` | Nombre de conexión, alias o nombre de host (búsqueda aproximada). |
-| `-u, --user <USER>` | Sustituir el usuario SSH para esta sesión. |
-| `-p, --port <PORT>` | Sustituir el puerto SSH guardado para esta sesión. |
-| `-k, --kerberos <BOOL>` | Forzar Kerberos activado o desactivado para esta sesión. Valores posibles: `true`, `false`. |
-| `-b, --bastion <HOST>` | Pasar por este bastión o host de salto. |
-| `--no-bastion` | Ignorar el bastión configurado y conectar directamente. |
-| `-B, --bastion-user <USER>` | Usuario en el host de salto. |
-| `-i, --key <FILE>` | Ruta de una clave privada SSH que usar. |
-| `--record` | Grabar la salida de esta sesión (sustituye la configuración). |
-| `--no-record` | No grabar la salida de esta sesión (sustituye la configuración). |
+| `-u, --user <USER>` | Anular el usuario SSH para esta sesión. |
+| `-p, --port <PORT>` | Anular el puerto SSH guardado para esta sesión (`1`–`65535`). |
+| `-k, --kerberos <BOOL>` | Activar o desactivar la autenticación Kerberos para esta sesión (`true` o `false`). |
+| `-b, --bastion <HOST>` | Enrutar a través de este bastión/host de salto o URI de transporte en la nube. |
+| `--no-bastion` | Omitir cualquier bastión configurado y conectar directamente. |
+| `-B, --bastion-user <USER>` | Nombre de usuario para el bastión. |
+| `-i, --key <FILE>` | Ruta a una clave privada SSH para usar. |
+| `--record` | Grabar la salida de esta sesión (anula la configuración). |
+| `--no-record` | No grabar la salida de esta sesión (anula la configuración). |
+
+### bssh list
+
+Muestra todas las conexiones guardadas en el entorno activo, ordenadas por puntuación bayesiana (las más usadas primero).
+
+```text
+Usage: bssh list [OPTIONS]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `-t, --tag <TAG>` | Mostrar solo las conexiones con esta etiqueta. |
+| `-r, --recent` | Mostrar solo las conexiones usadas recientemente. |
+| `-d, --detailed` | Mostrar todos los detalles de la conexión (host, puerto, bastión, autenticación). |
+
+### bssh show
+
+Muestra todos los detalles de una conexión guardada, incluidos su ruta, autenticación, etiquetas y el estado del certificado de usuario OpenSSH cuando hay un archivo `<key>-cert.pub`.
+
+```text
+Usage: bssh show [OPTIONS] <TARGET>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TARGET>` | Nombre de conexión, alias o ID. |
 
 ### bssh add
 
@@ -56,46 +89,22 @@ Usage: bssh add [OPTIONS] <NAME> <HOST>
 
 | Opción | Descripción |
 | --- | --- |
-| `<NAME>` | Nombre legible de esta conexión (debe ser único). |
-| `<HOST>` | Nombre de host o dirección IP del servidor. |
-| `-u, --user <USER>` | Usuario SSH (si no, el valor por defecto de la configuración o `$USER`). |
-| `-p, --port <PORT>` | Puerto SSH (por defecto: el puerto por defecto configurado, normalmente 22). |
-| `-k, --kerberos <BOOL>` | Activar la autenticación Kerberos (GSSAPI). Valores posibles: `true`, `false`. |
-| `-b, --bastion <HOST>` | Host de salto por el que pasar. |
+| `<NAME>` | Nombre descriptivo para esta conexión (debe ser único). |
+| `<HOST>` | Nombre de host del servidor, dirección IP, ID de instancia en la nube o ID de recurso. |
+| `-u, --user <USER>` | Usuario SSH (usa el valor por defecto de la configuración o `$USER`). |
+| `-p, --port <PORT>` | Puerto SSH (por defecto: el puerto configurado por defecto, normalmente `22`). |
+| `-k, --kerberos <BOOL>` | Activar la autenticación Kerberos (GSSAPI) (`true` o `false`). |
+| `-b, --bastion <HOST>` | Bastión/host de salto o URI de transporte en la nube (`ssm://`, `iap://`, `cloudflared://`, `az-bastion://`). |
 | `--no-bastion` | Marcar como conexión directa (ignorar el bastión por defecto). |
-| `-B, --bastion-user <USER>` | Usuario en el host de salto. |
-| `-i, --key <FILE>` | Ruta de una clave privada SSH. |
+| `-B, --bastion-user <USER>` | Nombre de usuario para el bastión. |
+| `-i, --key <FILE>` | Ruta a una clave privada SSH. |
+| `--forward-agent` | Reenviar tu `ssh-agent` al servidor (`ssh -A`). Desactivado por defecto. |
+| `--no-forward-agent` | No reenviar explícitamente tu `ssh-agent` (por defecto). |
 | `-t, --tags <TAG>` | Etiquetas para agrupar y filtrar (repetible o separadas por comas). |
-
-### bssh list
-
-Muestra todas las conexiones guardadas del entorno activo, ordenadas por puntuación bayesiana (las más usadas primero).
-
-```text
-Usage: bssh list [OPTIONS]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `-t, --tag <TAG>` | Mostrar solo las conexiones con esta etiqueta. |
-| `-r, --recent` | Mostrar solo las conexiones usadas recientemente. |
-| `-d, --detailed` | Mostrar los detalles completos (host, puerto, bastión, autenticación). |
-
-### bssh show
-
-Muestra todos los detalles de una conexión guardada.
-
-```text
-Usage: bssh show [OPTIONS] <TARGET>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TARGET>` | Nombre de conexión, alias o ID. |
 
 ### bssh edit
 
-Modifica campos de una conexión guardada. Solo se actualizan los campos que pasas; el resto queda igual.
+Modifica campos de una conexión guardada. Solo se actualizan los campos que indicas; todo lo demás permanece sin cambios.
 
 ```text
 Usage: bssh edit [OPTIONS] <TARGET>
@@ -103,22 +112,24 @@ Usage: bssh edit [OPTIONS] <TARGET>
 
 | Opción | Descripción |
 | --- | --- |
-| `<TARGET>` | Nombre de conexión, alias o ID que editar. |
+| `<TARGET>` | Nombre de conexión, alias o ID a editar. |
 | `--name <NAME>` | Renombrar la conexión. |
 | `--host <HOST>` | Cambiar el nombre de host o la IP. |
 | `--user <USER>` | Cambiar el usuario SSH. |
-| `--port <PORT>` | Cambiar el puerto SSH. |
-| `--kerberos <BOOL>` | Activar o desactivar la autenticación Kerberos. Valores posibles: `true`, `false`. |
-| `--bastion <HOST>` | Definir o cambiar el host de salto. |
+| `--port <PORT>` | Cambiar el puerto SSH (`1`–`65535`). |
+| `--kerberos <BOOL>` | Activar o desactivar la autenticación Kerberos (`true` o `false`). |
+| `--bastion <HOST>` | Establecer o cambiar el bastión o URI de transporte en la nube. |
 | `--no-bastion` | Quitar el bastión (pasar a conexión directa). |
-| `--bastion-user <USER>` | Cambiar el usuario en el bastión. |
-| `--key <FILE>` | Definir o cambiar la ruta de la clave privada SSH. |
+| `--bastion-user <USER>` | Cambiar el usuario del bastión. |
+| `--key <FILE>` | Establecer o cambiar la ruta de la clave privada SSH. |
+| `--forward-agent` | Reenviar tu `ssh-agent` al servidor (`ssh -A`). |
+| `--no-forward-agent` | Dejar de reenviar tu `ssh-agent`. |
 | `--add-tags <TAG>` | Añadir etiquetas (repetible o separadas por comas). |
 | `--remove-tags <TAG>` | Quitar etiquetas (repetible o separadas por comas). |
 
 ### bssh remove
 
-Elimina una conexión guardada, o todas las conexiones con una etiqueta.
+Elimina una conexión guardada, o elimina todas las conexiones que tienen una etiqueta determinada.
 
 ```text
 Usage: bssh remove [OPTIONS] [TARGET]
@@ -126,13 +137,13 @@ Usage: bssh remove [OPTIONS] [TARGET]
 
 | Opción | Descripción |
 | --- | --- |
-| `[TARGET]` | Nombre de conexión, alias o ID que borrar. |
-| `-t, --tag <TAG>` | Eliminar las conexiones con esta etiqueta. |
-| `-f, --force` | No pedir confirmación. |
+| `[TARGET]` | Nombre de conexión, alias o ID a eliminar. |
+| `-t, --tag <TAG>` | Eliminar las conexiones que coincidan con esta etiqueta. |
+| `-f, --force` | Omitir la solicitud de confirmación. |
 
 ### bssh duplicate
 
-Crea una copia de una conexión guardada con otro nombre. Se conservan todos los ajustes (host, puerto, bastión, etiquetas, etc.).
+Crea una copia de una conexión guardada con un nombre nuevo, conservando todos sus ajustes y etiquetas.
 
 ```text
 Usage: bssh duplicate [OPTIONS] <SOURCE> <NEW_NAME>
@@ -140,35 +151,8 @@ Usage: bssh duplicate [OPTIONS] <SOURCE> <NEW_NAME>
 
 | Opción | Descripción |
 | --- | --- |
-| `<SOURCE>` | Nombre de la conexión que copiar. |
-| `<NEW_NAME>` | Nombre de la nueva conexión. |
-
-### bssh ping
-
-Intenta una conexión TCP (y, si hace falta, un saludo SSH) para comprobar que los hosts responden. Usa un destino, `--all` o una etiqueta.
-
-```text
-Usage: bssh ping [OPTIONS] [TARGET]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TARGET]` | Nombre de conexión, alias o nombre de host. |
-| `-a, --all` | Probar todas las conexiones guardadas en paralelo. |
-| `-g, --tag <TAG>` | Probar las conexiones con esta etiqueta. |
-| `-t, --timeout <SECS>` | Tiempo de espera de conexión en segundos (por defecto: 5). |
-
-### bssh groups
-
-Lista los grupos de etiquetas, o muestra las conexiones de un grupo.
-
-```text
-Usage: bssh groups [OPTIONS] [GROUP_NAME]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[GROUP_NAME]` | Etiqueta por la que filtrar (omítela para listar todos los grupos). |
+| `<SOURCE>` | Nombre de la conexión que quieres copiar. |
+| `<NEW_NAME>` | Nombre para la nueva conexión. |
 
 ### bssh alias
 
@@ -180,163 +164,41 @@ Usage: bssh alias [OPTIONS] <COMMAND>
 
 | Comando | Descripción |
 | --- | --- |
-| `add` | Asociar un alias corto a una conexión existente. |
-| `remove` | Borrar un alias. |
-| `list` | Listar los alias (opcionalmente, los de una sola conexión). |
+| `add <ALIAS> <TARGET>` | Asociar un alias corto a un nombre de conexión existente. |
+| `remove <ALIAS>` | Eliminar un alias. |
+| `list [TARGET]` | Listar todos los alias, o solo los que apuntan a `<TARGET>`. |
 
-### bssh alias add
+### bssh groups
+
+Lista todos los grupos de etiquetas, o lista las conexiones que llevan una etiqueta específica.
 
 ```text
-Usage: bssh alias add [OPTIONS] <ALIAS> <TARGET>
+Usage: bssh groups [OPTIONS] [GROUP_NAME]
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `<ALIAS>` | El alias que crear (por ejemplo, «wp»). |
-| `<TARGET>` | El nombre de conexión al que apunta este alias. |
+| `[GROUP_NAME]` | Nombre de etiqueta para filtrar (omítelo para listar todos los grupos). |
 
-### bssh alias remove
+### bssh confirm
+
+Acepta los cambios de ruta que una sincronización de equipo realizó en una conexión compartida. Cuando un miembro del equipo cambia el host, puerto, usuario, bastión o ajuste de Kerberos de una conexión, `bssh` rechaza usar la nueva ruta hasta que la confirmes (el reenvío de agente también permanece desactivado).
 
 ```text
-Usage: bssh alias remove [OPTIONS] <ALIAS>
+Usage: bssh confirm [OPTIONS] <TARGET>
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `<ALIAS>` | Nombre del alias que borrar. |
+| `<TARGET>` | Nombre de conexión, alias o ID con un cambio pendiente. |
 
-### bssh alias list
+## Ejecución remota, transferencias, fragmentos y túneles
 
-```text
-Usage: bssh alias list [OPTIONS] [TARGET]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TARGET]` | Mostrar solo los alias de esta conexión (omítelo para todos). |
-
-### bssh key
-
-Gestiona claves SSH: lista las claves locales, genera un par de claves o copia una clave pública a un servidor.
-
-```text
-Usage: bssh key [OPTIONS] <COMMAND>
-```
-
-| Comando | Descripción |
-| --- | --- |
-| `list` | Listar las claves SSH locales en `~/.ssh/` con sus huellas y la comprobación de permisos. |
-| `generate` | Generar un par de claves SSH (Ed25519 o RSA) con permisos seguros. |
-| `copy` | Copiar la clave pública a un servidor remoto (`~/.ssh/authorized_keys`). |
-
-### bssh key list
-
-```text
-Usage: bssh key list [OPTIONS]
-```
-
-No tiene opciones aparte de las globales.
-
-### bssh key generate
-
-```text
-Usage: bssh key generate [OPTIONS] --name <NAME>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `-n, --name <NAME>` | Nombre del archivo de clave (por ejemplo `id_ed25519` o `my_company_key`). |
-| `-t, --key-type <TYPE>` | Tipo de clave: `ed25519` o `rsa` (por defecto: `ed25519`). |
-
-### bssh key copy
-
-```text
-Usage: bssh key copy [OPTIONS] <TARGET>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TARGET>` | Nombre de conexión o alias de destino. |
-| `-k, --key <FILE>` | Ruta del archivo de clave pública (por defecto: detecta `~/.ssh/id_*.pub`). |
-
-## Búsqueda y sesiones
-
-Encuentra el host correcto, entiende su clasificación y revisa lo que has hecho.
-
-### bssh why
-
-Desglosa la puntuación bayesiana de una conexión factor a factor: frecuencia base, recencia, tasa de éxito y cocientes de verosimilitud del contexto (repositorio, hora del día y conexión anterior).
-
-```text
-Usage: bssh why [OPTIONS] <TARGET>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TARGET>` | Nombre de conexión, alias o ID. |
-
-### bssh stats
-
-Muestra estadísticas de uso: total de conexiones, sesiones y hosts más usados.
-
-```text
-Usage: bssh stats [OPTIONS]
-```
-
-No tiene opciones aparte de las globales.
-
-### bssh history
-
-Muestra un registro de las sesiones SSH pasadas con el nombre de la conexión, la hora de inicio, la duración y el estado de salida.
-
-```text
-Usage: bssh history [OPTIONS]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `-c, --connection <NAME>` | Mostrar solo las sesiones de esta conexión. |
-| `-n, --limit <COUNT>` | Número máximo de entradas que mostrar (por defecto: 20). |
-| `-D, --days <DAYS>` | Limitar a las sesiones de los últimos N días. |
-| `-f, --failed` | Mostrar solo las sesiones que terminaron con error. |
-| `-g, --grep <TEXT>` | Buscar una frase en la salida grabada de las sesiones. |
-
-### bssh replay
-
-Reproduce una sesión grabada en formato asciicast v2 en el terminal. Encuentra los identificadores de sesión con `bssh history` o `bssh history --grep <text>`.
-
-```text
-Usage: bssh replay [OPTIONS] <SESSION>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<SESSION>` | Identificador de sesión o prefijo único (al menos 6 caracteres). |
-| `-s, --speed <FACTOR>` | Multiplicador de velocidad de reproducción (por defecto: 1). |
-| `--idle-cap <SECONDS>` | Limitar las pausas de inactividad a este número de segundos (por defecto: 2). |
-
-### bssh close
-
-Termina las sesiones SSH iniciadas por `bssh`. Sin argumentos, lista las sesiones activas.
-
-```text
-Usage: bssh close [OPTIONS] [TARGET]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TARGET]` | Nombre de conexión que cerrar (omítelo para listar las sesiones activas). |
-| `-a, --all` | Cerrar todas las sesiones activas a la vez. |
-| `--cleanup` | Quitar las entradas de sesión obsoletas (PID que ya no existen). |
-| `-f, --force` | No pedir confirmación. |
-
-## Comandos remotos y transferencias
-
-Ejecuta comandos y mueve archivos sin abrir un shell interactivo.
+Ejecuta comandos en un host o en un grupo de hosts, mueve archivos, guarda runbooks reutilizables, gestiona reenvíos de puertos y proxies SOCKS, y cierra sesiones activas.
 
 ### bssh exec
 
-Ejecuta un comando puntual por SSH. Funciona con un solo host, con todos o con una etiqueta. Usa `--` para separar el comando remoto de las opciones de `bssh`.
+Ejecuta un comando puntual por SSH sin abrir un shell interactivo. Pon `--` antes del comando remoto para que `bssh` no interprete sus opciones. Alias: `bssh run`.
 
 ```text
 Usage: bssh exec [OPTIONS] [TARGET] -- <COMMAND>...
@@ -345,14 +207,16 @@ Usage: bssh exec [OPTIONS] [TARGET] -- <COMMAND>...
 | Opción | Descripción |
 | --- | --- |
 | `[TARGET]` | Nombre de conexión, alias o nombre de host. |
-| `<COMMAND>...` | Comando remoto y sus argumentos (pon `--` antes del comando). |
 | `-a, --all` | Ejecutar el comando en todas las conexiones guardadas en paralelo. |
-| `-t, --tag <TAG>` | Ejecutar el comando en las conexiones con esta etiqueta. |
-| `--dry-run` | Previsualizar los hosts de destino y el comando sin ejecutar. |
+| `-t, --tag <TAG>` | Ejecutar el comando en las conexiones que coincidan con esta etiqueta. |
+| `--dry-run` | Previsualizar los hosts de destino y el comando sin ejecutarlo. |
+| `--timeout <SECS>` | Terminar el comando después de este número de segundos (código de salida `124`). |
+| `--max-output <BYTES>` | Conservar como máximo esta cantidad de bytes de stdout y de stderr por host. |
+| `<COMMAND>...` | Comando remoto y argumentos (después de `--`). |
 
 ### bssh upload
 
-Transfiere un archivo o directorio local a uno o varios hosts, en paralelo. Los destinos son nombres, alias o hosts separados por comas, por ejemplo `web1,web2,db1`.
+Sube un archivo o directorio local a uno o más hosts en paralelo. Usa SFTP en conexiones nativas y recurre automáticamente a SCP cuando se conecta a través de un bastión interactivo.
 
 ```text
 Usage: bssh upload [OPTIONS] [TARGETS] <LOCAL> <REMOTE>
@@ -360,22 +224,20 @@ Usage: bssh upload [OPTIONS] [TARGETS] <LOCAL> <REMOTE>
 
 | Opción | Descripción |
 | --- | --- |
-| `[TARGETS]` | Hosts de destino, separados por comas. |
-| `<LOCAL>` | Archivo o directorio local que enviar. |
-| `<REMOTE>` | Ruta de destino en el host remoto. |
+| `[TARGETS]` | Nombres de conexión, alias o nombres de host separados por comas (omítelo al usar `--all` o `--tag`). |
+| `<LOCAL>` | Ruta del archivo o directorio local. |
+| `<REMOTE>` | Ruta de destino remota (`~` y `~/` al inicio se expanden al directorio personal remoto). |
 | `-a, --all` | Subir a todas las conexiones guardadas en paralelo. |
-| `-t, --tag <TAG>` | Subir a las conexiones con esta etiqueta. |
+| `-t, --tag <TAG>` | Subir a las conexiones que coincidan con esta etiqueta. |
 | `--dry-run` | Previsualizar los hosts de destino y las rutas remotas resueltas sin conectar. |
-| `-j, --parallel <N>` | Número máximo de hosts a los que subir a la vez (por defecto: 16). |
-| `--offset <BYTES>` | Reanudar una subida interrumpida desde este byte (un solo host) (por defecto: 0). |
-| `--mode <OCTAL>` | Fijar los permisos del archivo remoto (octal, por ejemplo `0o644`) (por defecto: `0o644`). |
-| `-r, --recursive` | Subir recursivamente todo un árbol de directorios. |
-
-Las transferencias usan SFTP para las conexiones nativas y recurren a SCP automáticamente al pasar por un bastión interactivo.
+| `-j, --parallel <N>` | Número máximo de hosts a los que subir de forma simultánea (por defecto: `16`). |
+| `--offset <BYTES>` | Reanudar una subida interrumpida a partir de este desplazamiento en bytes (solo un host; por defecto: `0`). |
+| `--mode <OCTAL>` | Establecer los permisos del archivo en el lado remoto en octal (por defecto: `0o644`, hasta `0o7777`). |
+| `-r, --recursive` | Subir de forma recursiva todo un árbol de directorios. |
 
 ### bssh download
 
-Transfiere un archivo o directorio remoto a la máquina local.
+Descarga un archivo o directorio remoto a la máquina local. Usa SFTP en conexiones nativas y recurre automáticamente a SCP a través de un bastión interactivo.
 
 ```text
 Usage: bssh download [OPTIONS] <TARGET> <REMOTE> <LOCAL>
@@ -386,28 +248,218 @@ Usage: bssh download [OPTIONS] <TARGET> <REMOTE> <LOCAL>
 | `<TARGET>` | Nombre de conexión, alias o nombre de host. |
 | `<REMOTE>` | Ruta del archivo o directorio en el host remoto. |
 | `<LOCAL>` | Ruta de destino local. |
-| `-r, --recursive` | Descargar recursivamente todo un árbol de directorios. |
+| `-r, --recursive` | Descargar de forma recursiva todo un árbol de directorios. |
 
-## Túneles
+### bssh snippet
 
-Llega a servicios que solo escuchan en el lado remoto.
-
-### bssh forward
-
-Crea un reenvío de puertos local SSH (estilo `-L`). El tráfico hacia la dirección local se tuneliza hasta el destino remoto. El formato es `[bind_addr:]bind_port:remote_host:remote_port`; `bind_addr` vale `127.0.0.1` por defecto.
+Gestiona y ejecuta fragmentos de shell parametrizados reutilizables y runbooks multipaso. Usa marcadores `{{param_name}}` en el cuerpo; los valores sustituidos se entrecomillan automáticamente con comillas simples POSIX salvo que se declaren con `:raw`.
 
 ```text
-Usage: bssh forward [OPTIONS] -L <SPEC> <TARGET>
+Usage: bssh snippet [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `add` | Guardar un nuevo fragmento o runbook reutilizable. |
+| `list` | Listar fragmentos guardados (filtrables por etiqueta o consulta). |
+| `show` | Mostrar todos los detalles, parámetros y cuerpo de un fragmento guardado. |
+| `edit` | Editar el cuerpo, la descripción, el riesgo, las etiquetas o los parámetros de un fragmento existente. |
+| `remove` (`rm`) | Eliminar un fragmento guardado. |
+| `run` | Renderizar y ejecutar un fragmento guardado en un host o en un conjunto etiquetado. |
+| `export` | Exportar los fragmentos guardados como JSON portable. |
+| `import` | Importar fragmentos desde un archivo JSON. |
+
+#### bssh snippet add
+
+```text
+Usage: bssh snippet add [OPTIONS] <NAME> <BODY>...
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `<TARGET>` | Nombre de conexión, alias o nombre de host por el que tunelizar. |
-| `-L <SPEC>` | Especificación: `[bind_addr:]bind_port:remote_host:remote_port`. |
+| `<NAME>` | Nombre único para este fragmento. |
+| `<BODY>...` | Plantilla del comando o runbook (ponlo entre comillas como una cadena o pasa `--` antes de las opciones). |
+| `-d, --description <TEXT>` | Descripción breve legible por personas. |
+| `-t, --tag <TAG>` | Etiquetas para agrupar y filtrar (repetible o separadas por comas). |
+| `--risk <RISK>` | Clasificación de riesgo: `readonly` (por defecto), `mutating` o `destructive`. |
+| `-p, --param <SPEC>` | Declaración de parámetro con la forma `name[:default][:raw]` (repetible). |
+
+#### bssh snippet list
+
+```text
+Usage: bssh snippet list [OPTIONS]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `-t, --tag <TAG>` | Mostrar solo fragmentos con esta etiqueta. |
+| `-q, --query <TEXT>` | Filtrar fragmentos por coincidencia de subcadena en nombre, descripción, cuerpo o etiquetas. |
+| `--json` | Mostrar los fragmentos como JSON con sangría. |
+
+#### bssh snippet show
+
+```text
+Usage: bssh snippet show [OPTIONS] <NAME>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre o ID del fragmento. |
+| `--json` | Mostrar los detalles del fragmento como JSON. |
+
+#### bssh snippet edit
+
+```text
+Usage: bssh snippet edit [OPTIONS] <NAME>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre o ID del fragmento a editar. |
+| `--body <BODY>` | Reemplazar el cuerpo de la plantilla del fragmento. |
+| `-d, --description <TEXT>` | Actualizar la descripción del fragmento (pasa una cadena vacía para limpiarla). |
+| `--risk <RISK>` | Actualizar la clasificación de riesgo (`readonly`, `mutating` o `destructive`). |
+| `-t, --tag <TAG>` | Reemplazar las etiquetas del fragmento (repetible o separadas por comas). |
+| `-p, --param <SPEC>` | Añadir o actualizar declaraciones de parámetros (`name[:default][:raw]`, repetible). |
+
+#### bssh snippet remove
+
+Alias: `bssh snippet rm`.
+
+```text
+Usage: bssh snippet remove [OPTIONS] <NAME>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre o ID del fragmento a eliminar. |
+
+#### bssh snippet run
+
+Renderiza un fragmento guardado con parámetros y lo ejecuta por SSH. Siempre previsualiza primero el comando exacto expandido. Los fragmentos destructivos y los fragmentos mutantes que apuntan a más de un host requieren confirmación salvo que se pase `--yes`.
+
+```text
+Usage: bssh snippet run [OPTIONS] <NAME> [TARGET]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre o ID del fragmento a ejecutar. |
+| `[TARGET]` | Nombre de conexión, alias o nombre de host de destino (mutuamente excluyente con `--tag` y `--all`). |
+| `-t, --tag <TAG>` | Ejecutar en todas las conexiones que coincidan con esta etiqueta. |
+| `-a, --all` | Ejecutar en todas las conexiones guardadas en paralelo. |
+| `-p, --param <KEY=VAL>` | Valores de parámetros como `key=value` (repetible). |
+| `--dry-run` | Previsualizar el comando renderizado y los hosts de destino sin ejecutarlo. |
+| `-y, --yes` | Omitir la solicitud de confirmación para fragmentos mutantes multi-host o destructivos. |
+| `--timeout <SECS>` | Terminar el comando después de este número de segundos (código de salida `124`). |
+| `--max-output <BYTES>` | Conservar como máximo esta cantidad de bytes de stdout y de stderr por host. |
+
+#### bssh snippet export
+
+```text
+Usage: bssh snippet export [OPTIONS]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `-o, --output <FILE>` | Escribir la salida en este archivo en lugar de stdout. |
+| `-t, --tag <TAG>` | Exportar solo los fragmentos que coincidan con esta etiqueta. |
+
+#### bssh snippet import
+
+```text
+Usage: bssh snippet import [OPTIONS] <FILE>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<FILE>` | Ruta al archivo JSON que quieres importar. |
+| `--overwrite` | Sobrescribir los fragmentos existentes con nombres coincidentes. |
+
+### bssh forward
+
+Crea un reenvío de puertos SSH puntual local (`-L`) o remoto (`-R`). La dirección de escucha por defecto es `127.0.0.1` cuando se omite; rodea las direcciones IPv6 entre corchetes.
+
+```text
+Usage: bssh forward [OPTIONS] <-L <SPEC>|-R <SPEC>> <TARGET>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<TARGET>` | Nombre de conexión, alias o nombre de host a través del cual crear el túnel. |
+| `-L <SPEC>` | Especificación de reenvío local: `[bind_addr:]bind_port:remote_host:remote_port`. |
+| `-R <SPEC>` | Especificación de reenvío remoto: `[remote_bind:]remote_port:local_host:local_port`. |
+
+### bssh tunnel
+
+Guarda y lanza perfiles reutilizables de reenvío de puertos SSH (`-L`, `-R` o `-D`). Los túneles guardados viven en la base de datos del entorno activo y se comparten con el cajón **Tunnels** de la Console de escritorio.
+
+```text
+Usage: bssh tunnel [OPTIONS] <COMMAND>
+```
+
+| Comando | Descripción |
+| --- | --- |
+| `add` | Guardar un perfil con nombre de reenvío de puertos SSH (`-L`, `-R` o `-D`). |
+| `list` | Listar los perfiles de túnel guardados. |
+| `up` | Levantar uno o más túneles guardados en primer plano hasta pulsar Ctrl+C. |
+| `remove` | Eliminar un perfil de túnel guardado. |
+
+#### bssh tunnel add
+
+Especifica exactamente uno de `-L`, `-R` o `-D`.
+
+```text
+Usage: bssh tunnel add [OPTIONS] <-L <SPEC>|-R <SPEC>|-D <SPEC>> <NAME> <HOST>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre único para este túnel guardado. |
+| `<HOST>` | Nombre de conexión, alias o nombre de host de destino. |
+| `-L <SPEC>` | Especificación de reenvío local: `[bind_addr:]bind_port:remote_host:remote_port`. |
+| `-R <SPEC>` | Especificación de reenvío remoto: `[remote_bind:]remote_port:local_host:local_port`. |
+| `-D <SPEC>` | Especificación SOCKS5 dinámica: `[bind_addr:]bind_port`. |
+| `--auto-reconnect` | Reconectar automáticamente si el túnel se cae. |
+| `--description <TEXT>` | Descripción opcional legible por personas. |
+
+#### bssh tunnel list
+
+```text
+Usage: bssh tunnel list [OPTIONS]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `--host <HOST>` | Mostrar solo los túneles para esta conexión. |
+| `--json` | Mostrar los perfiles de túnel como JSON. |
+
+#### bssh tunnel up
+
+Inicia uno o más túneles guardados de forma concurrente en primer plano. Pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para cerrar limpiamente todos los túneles activos.
+
+```text
+Usage: bssh tunnel up [OPTIONS] [NAME]...
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `[NAME]...` | Nombre(s) de túneles guardados a iniciar (obligatorio salvo que se indique `--host`). |
+| `--host <HOST>` | Iniciar todos los túneles guardados para este host, o comprobar que los túneles indicados le pertenecen. |
+
+#### bssh tunnel remove
+
+```text
+Usage: bssh tunnel remove [OPTIONS] <NAME>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<NAME>` | Nombre o ID del túnel a eliminar. |
 
 ### bssh proxy
 
-Abre un reenvío de puertos dinámico SSH (estilo `-D`) que actúa como proxy SOCKS5 local. Apunta tu navegador o aplicación al puerto local para enrutar el tráfico por el host remoto.
+Abre un reenvío de puertos dinámico (estilo `-D`) que actúa como proxy SOCKS5 local. Alias: `bssh socks`.
 
 ```text
 Usage: bssh proxy [OPTIONS] -D <PORT> <TARGET>
@@ -415,126 +467,88 @@ Usage: bssh proxy [OPTIONS] -D <PORT> <TARGET>
 
 | Opción | Descripción |
 | --- | --- |
-| `<TARGET>` | Nombre de conexión, alias o nombre de host por el que hacer de proxy. |
-| `-D <PORT>` | Puerto local del proxy SOCKS5. |
-| `--bind <ADDR>` | Dirección de escucha del proxy SOCKS5 (por defecto: `127.0.0.1`). |
+| `<TARGET>` | Nombre de conexión, alias o nombre de host a través del cual usar el proxy. |
+| `-D <PORT>` | Puerto local para el escucha SOCKS5 (`1`–`65535`). |
+| `--bind <ADDR>` | Dirección de escucha para el proxy SOCKS5 (por defecto: `127.0.0.1`). |
 
-## Importación y copia de seguridad
+### bssh close
 
-Trae hosts de otras herramientas y guarda una copia de la base de datos.
-
-### bssh import
-
-Lee un archivo de configuración OpenSSH o una copia de seguridad JSON cifrada e importa cada host como conexión. Usa `~/.ssh/config` por defecto cuando se omite `--file`.
+Termina sesiones SSH activas iniciadas por `bssh`, o limpia entradas de sesión obsoletas. Sin argumentos, lista las sesiones activas en ese momento. Alias: `bssh kill`.
 
 ```text
-Usage: bssh import [OPTIONS]
+Usage: bssh close [OPTIONS] [TARGET]
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `-f, --file <FILE>` | Ruta del archivo de configuración SSH o de la copia de seguridad (por defecto: `~/.ssh/config`). |
-| `--no-bastion` | Importar todos los hosts como conexiones directas: nunca usan el bastión por defecto. |
-| `-p, --passphrase <PASSPHRASE>` | Frase de contraseña para descifrar una copia de seguridad cifrada. |
+| `[TARGET]` | Nombre de la conexión a cerrar (omítelo para listar las sesiones activas). |
+| `-a, --all` | Cerrar todas las sesiones activas a la vez. |
+| `--cleanup` | Eliminar entradas de sesión obsoletas (PIDs que ya no están en ejecución) y depurar grabaciones caducadas. |
+| `-f, --force` | Omitir las solicitudes de confirmación. |
 
-### bssh export
+## Sesiones e información
 
-Serializa las conexiones guardadas a JSON, TOML o configuración OpenSSH. Escribe en la salida estándar por defecto; usa `-o` para escribir en un archivo.
+Inspecciona sesiones pasadas, reproduce grabaciones de terminal, consulta estadísticas de uso y descubre por qué la búsqueda bayesiana clasificó un host en esa posición.
+
+### bssh history
+
+Muestra las sesiones SSH pasadas con hora de inicio, duración y código de salida.
 
 ```text
-Usage: bssh export [OPTIONS]
+Usage: bssh history [OPTIONS]
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `--format <FMT>` | Formato de salida: `json`, `toml` o `ssh-config` (por defecto: `json`). |
-| `-o, --output <FILE>` | Escribir la salida en este archivo en lugar de la salida estándar. |
-| `-t, --tag <TAG>` | Exportar solo las conexiones con esta etiqueta. |
-| `-p, --passphrase <PASSPHRASE>` | Cifrar la exportación con una frase de contraseña. Requiere `--output`. |
+| `-c, --connection <NAME>` | Mostrar solo las sesiones de este nombre de conexión. |
+| `-n, --limit <COUNT>` | Número máximo de entradas a mostrar (por defecto: `20`). |
+| `-D, --days <DAYS>` | Limitar a las sesiones de los últimos `N` días. |
+| `-f, --failed` | Mostrar solo las sesiones que terminaron con un error. |
+| `-g, --grep <TEXT>` | Buscar una frase de texto en la salida grabada de las sesiones. |
 
-### bssh backup
+### bssh replay
 
-Copia la base de datos de conexiones a un archivo.
+Reproduce en la terminal una sesión grabada en formato asciicast v2. Encuentra los ID de sesión con `bssh history` o `bssh history --grep <TEXT>`.
 
 ```text
-Usage: bssh backup [OPTIONS]
+Usage: bssh replay [OPTIONS] <SESSION>
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `-o, --output <FILE>` | Ruta de destino (por defecto: `ENV_DIR/backups/backup-TIMESTAMP.db`); no debe existir ya. |
+| `<SESSION>` | ID de sesión o prefijo único (al menos 6 caracteres). |
+| `-s, --speed <FACTOR>` | Multiplicador de velocidad de reproducción (por defecto: `1.0`). |
+| `--idle-cap <SECONDS>` | Limitar las pausas de inactividad a como máximo este número de segundos (por defecto: `2.0`). |
 
-### bssh restore
+### bssh stats
 
-Restaura la base de datos de conexiones desde una copia de seguridad. Antes se escribe una copia de seguridad de la base actual en el directorio `backups/` del entorno.
+Muestra estadísticas de uso del entorno activo: total de conexiones, conteo de sesiones, hosts principales y etiquetas principales.
 
 ```text
-Usage: bssh restore [OPTIONS] <FILE>
+Usage: bssh stats [OPTIONS]
+```
+
+### bssh why
+
+Desglosa factor por factor la puntuación de clasificación bayesiana de una conexión guardada: frecuencia previa, recencia, tasa de éxito y razones de verosimilitud contextuales (repositorio, rama git, hora del día, contexto de red y conexión anterior).
+
+```text
+Usage: bssh why [OPTIONS] <TARGET>
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `<FILE>` | Ruta de la copia de seguridad que restaurar. |
-| `-f, --force` | No pedir confirmación. |
+| `<TARGET>` | Nombre de conexión, alias o ID. |
 
-## Entornos y fuentes
+## Inventario, importación y copia de seguridad
 
-Mantén conjuntos de conexiones separados y deja que `bssh` descubra hosts en inventarios.
-
-### bssh env
-
-Gestiona perfiles de entorno, cada uno con su propia base de datos de conexiones.
-
-```text
-Usage: bssh env [OPTIONS] <COMMAND>
-```
-
-| Comando | Descripción |
-| --- | --- |
-| `list` | Listar todos los entornos e indicar cuál está activo. |
-| `use` | Cambiar el entorno activo (las conexiones pertenecen a cada entorno). |
-| `create` | Crear un entorno aislado con su propia base de conexiones. |
-| `remove` | Eliminar un entorno y todas sus conexiones guardadas. |
-
-### bssh env list
-
-```text
-Usage: bssh env list [OPTIONS]
-```
-
-### bssh env use
-
-```text
-Usage: bssh env use [OPTIONS] <NAME>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<NAME>` | Nombre del entorno que activar. |
-
-### bssh env create
-
-```text
-Usage: bssh env create [OPTIONS] <NAME>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<NAME>` | Nombre del nuevo entorno (debe ser único). |
-
-### bssh env remove
-
-```text
-Usage: bssh env remove [OPTIONS] <NAME>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<NAME>` | Nombre del entorno que eliminar. |
+Descubre hosts de proveedores externos, importa y exporta listas de conexiones, y haz copias de seguridad o restaura la base de datos del entorno.
 
 ### bssh source
 
-Configura inventarios de los que se pueden descubrir conexiones. Una fuente recuerda cómo encontrar hosts (configuración SSH, Ansible, Tailscale, AWS, GCP). Añadir una fuente no importa nada: ejecuta `bssh source sync <NAME>` para conciliar sus hosts con la base de conexiones.
+Configura fuentes de inventario que `bssh` reconcilia con la base de datos de conexiones. Añadir una fuente no importa nada; ejecuta `bssh source sync` después.
+
+Tipos de fuente compatibles: `ssh-config`, `ansible`, `tailscale`, `aws`, `gcp`, `terraform`, `kubernetes`, `azure`, `hetzner` y `digitalocean`.
 
 ```text
 Usage: bssh source [OPTIONS] <COMMAND>
@@ -542,12 +556,12 @@ Usage: bssh source [OPTIONS] <COMMAND>
 
 | Comando | Descripción |
 | --- | --- |
-| `add` | Registrar una nueva fuente de inventario (sin sincronizarla). |
-| `list` | Listar las fuentes configuradas y su número de hosts. |
-| `sync` | Conciliar los hosts de una fuente con la base de conexiones. |
-| `remove` | Eliminar una fuente, conservando o borrando sus conexiones. |
+| `add` | Registrar una nueva fuente de inventario (no la sincroniza). |
+| `list` | Listar las fuentes configuradas y su conteo de hosts. |
+| `sync` | Reconciliar los hosts de una fuente con la base de datos de conexiones. |
+| `remove` | Eliminar una fuente, conservando o eliminando sus conexiones. |
 
-### bssh source add
+#### bssh source add
 
 ```text
 Usage: bssh source add [OPTIONS] <NAME> <KIND>
@@ -555,26 +569,26 @@ Usage: bssh source add [OPTIONS] <NAME> <KIND>
 
 | Opción | Descripción |
 | --- | --- |
-| `<NAME>` | Nombre único de esta fuente. |
-| `<KIND>` | Tipo de fuente: `ssh-config`, `ansible`, `tailscale`, `aws` o `gcp`. |
-| `--path <FILE>` | Ruta del archivo de configuración SSH (solo `ssh-config`). |
-| `--inventory <FILE>` | Ruta del archivo de inventario de Ansible (solo `ansible`, obligatorio). |
-| `--profile <PROFILE>` | Perfil de AWS que usar (solo `aws`). |
-| `--region <REGION>` | Región de AWS que explorar (solo `aws`, repetible o separada por comas). |
-| `--address <MODE>` | Dirección a la que conectar: `private`/`public`/`dns` para AWS, `internal`/`external` para GCP. |
-| `--project <PROJECT>` | Identificador del proyecto de GCP (solo `gcp`, obligatorio). |
-| `--user <USER>` | Usuario SSH por defecto de los hosts descubiertos. |
-| `--bastion <HOST>` | Host de salto aplicado a las conexiones descubiertas. |
-| `--bastion-user <USER>` | Usuario en el host de salto. |
+| `<NAME>` | Nombre único para esta fuente. |
+| `<KIND>` | Uno de `ssh-config`, `ansible`, `tailscale`, `aws`, `gcp`, `terraform`, `kubernetes`, `azure`, `hetzner`, `digitalocean`. |
+| `--path <FILE>` | Ruta al archivo de configuración SSH (`ssh-config`) o archivo `.tfstate` (`terraform`). |
+| `--inventory <FILE>` | Ruta al archivo de inventario de Ansible (`ansible`, obligatorio). |
+| `--profile <PROFILE>` | Perfil de AWS CLI (`aws`) o contexto de `kubectl` (`kubernetes`). |
+| `--region <REGION>` | Región de AWS a explorar (`aws`, obligatorio; repetible o separadas por comas). |
+| `--address <MODE>` | Dirección a usar: `private`/`public`/`dns` (`aws`), `internal`/`external` (`gcp`, `kubernetes`), o `private`/`public` (`terraform`, `azure`, `hetzner`, `digitalocean`). |
+| `--project <PROJECT>` | ID del proyecto de GCP (`gcp`, obligatorio). |
+| `--user <USER>` | Usuario SSH por defecto para los hosts descubiertos (proveedores cloud y de infraestructura). |
+| `--bastion <HOST>` | Bastión o URI de transporte en la nube aplicado a las conexiones descubiertas. |
+| `--bastion-user <USER>` | Nombre de usuario para el bastión. |
 | `--include-offline` | Incluir pares sin conexión (solo `tailscale`). |
 
-### bssh source list
+#### bssh source list
 
 ```text
 Usage: bssh source list [OPTIONS]
 ```
 
-### bssh source sync
+#### bssh source sync
 
 ```text
 Usage: bssh source sync [OPTIONS] [NAME]
@@ -582,13 +596,13 @@ Usage: bssh source sync [OPTIONS] [NAME]
 
 | Opción | Descripción |
 | --- | --- |
-| `[NAME]` | Fuente que sincronizar (omítelo con `--all`). |
-| `-a, --all` | Sincronizar todas las fuentes configuradas, continuando tras un fallo. |
+| `[NAME]` | Fuente a sincronizar (omítelo con `--all`). |
+| `-a, --all` | Sincronizar todas las fuentes configuradas, continuando tras fallos. |
 | `--dry-run` | Mostrar los cambios previstos sin escribir nada. |
-| `--prune` | Borrar los hosts obsoletos desde hace más de `--prune-after` días. |
-| `--prune-after <DAYS>` | Antigüedad en días antes de borrar un host obsoleto (por defecto: 30). |
+| `--prune` | Eliminar los hosts que llevan obsoletos más de `--prune-after` días. |
+| `--prune-after <DAYS>` | Antigüedad en días antes de depurar un host obsoleto (por defecto: `30`). |
 
-### bssh source remove
+#### bssh source remove
 
 ```text
 Usage: bssh source remove [OPTIONS] <NAME>
@@ -596,52 +610,94 @@ Usage: bssh source remove [OPTIONS] <NAME>
 
 | Opción | Descripción |
 | --- | --- |
-| `<NAME>` | Nombre de la fuente que eliminar. |
-| `--delete-hosts` | Borrar las conexiones de la fuente en lugar de desvincularlas. |
-| `-f, --force` | No pedir confirmación. |
+| `<NAME>` | Nombre de la fuente a eliminar. |
+| `--delete-hosts` | Eliminar las conexiones que pertenecen a la fuente en lugar de desvincularlas. |
+| `-f, --force` | Omitir la solicitud de confirmación. |
 
-## Ajustes y diagnóstico
+### bssh import
 
-Cambia los valores por defecto globales y comprueba que todo funciona.
-
-### bssh config
-
-Lee o modifica los valores por defecto globales de `bssh`. Sin opciones, muestra los ajustes actuales; con una o varias opciones, actualiza los valores.
+Importa hosts desde un archivo de configuración OpenSSH (por defecto `~/.ssh/config`) o desde una copia de seguridad JSON cifrada creada con `bssh export -p`.
 
 ```text
-Usage: bssh config [OPTIONS]
+Usage: bssh import [OPTIONS]
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `--default-user <USER>` | Usuario SSH por defecto de las nuevas conexiones. |
-| `--default-bastion <HOST>` | Host de salto por defecto de las nuevas conexiones. |
-| `--default-bastion-user <USER>` | Usuario por defecto en el host de salto. |
-| `--default-port <PORT>` | Puerto SSH por defecto de las nuevas conexiones. |
-| `--use-kerberos <BOOL>` | Activar Kerberos por defecto en las nuevas conexiones. Valores posibles: `true`, `false`. |
-| `--log-level <LEVEL>` | Nivel de registro. Valores posibles: `trace`, `debug`, `info`, `warn`, `error`, `off`. |
-| `--clear-bastion` | Quitar el bastión por defecto para que las nuevas conexiones sean directas. |
-| `--search-mode <MODE>` | Algoritmo de búsqueda: `bayesian` (ordenado por uso) o `fuzzy` (subcadena). |
-| `--recording <STATE>` | Activar o desactivar la grabación de la salida de las sesiones (`on` u `off`). |
-| `--recording-tags <TAGS>` | Grabar solo las conexiones con estas etiquetas separadas por comas (una cadena vacía borra). |
-| `--prediction <STATE>` | Activar o desactivar la clasificación predictiva según el contexto (`on` u `off`). |
-| `--capture-cwd <STATE>` | Activar o desactivar la captura del directorio actual y la raíz de git (`on` u `off`). |
+| `-f, --file <FILE>` | Ruta al archivo de configuración SSH o a la copia cifrada (por defecto: `~/.ssh/config`). |
+| `--no-bastion` | Importar todos los hosts como conexiones directas (ignorar `ProxyJump`). |
+| `-p, --passphrase <PASSPHRASE>` | Frase de contraseña para descifrar un archivo de copia de seguridad cifrado. |
 
-Los ajustes que no tienen opción aquí se guardan en el `config.json` del entorno; consulta la [referencia de la configuración](/es/reference/configuration/).
+### bssh export
+
+Serializa las conexiones guardadas en formato JSON, TOML o configuración OpenSSH. Escribe en stdout por defecto.
+
+```text
+Usage: bssh export [OPTIONS]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `--format <FMT>` | Formato de salida: `json`, `toml` o `ssh-config`. |
+| `-o, --output <FILE>` | Escribir la salida en este archivo en lugar de stdout (obligatorio con `--passphrase`). |
+| `-t, --tag <TAG>` | Exportar solo las conexiones que coincidan con esta etiqueta. |
+| `-p, --passphrase <PASSPHRASE>` | Cifrar la carga exportada con Argon2id y AES-256-GCM. |
+
+### bssh backup
+
+Escribe una instantánea de la base de datos SQLite del entorno activo. La ruta de destino no debe existir previamente.
+
+```text
+Usage: bssh backup [OPTIONS]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `-o, --output <FILE>` | Ruta de destino (por defecto: `<directorio del entorno>/backups/backup-<TIMESTAMP>.db`). |
+
+### bssh restore
+
+Valida un archivo de copia de seguridad y reemplaza la base de datos del entorno activo con él. Toma una copia de seguridad preventiva (`pre-restore-<timestamp>.db`) antes de sobrescribir.
+
+```text
+Usage: bssh restore [OPTIONS] <FILE>
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<FILE>` | Ruta al archivo de copia de seguridad a restaurar. |
+| `-f, --force` | Omitir la solicitud de confirmación. |
+
+## Seguridad, diagnóstico, espacios de trabajo y configuración
+
+Comprueba la accesibilidad y la configuración local, gestiona claves SSH y entornos, inspecciona espacios de trabajo guardados en el escritorio, inicia la Console de escritorio e instala el autocompletado del shell.
+
+### bssh ping
+
+Comprueba la accesibilidad SSH de una conexión, de todas las conexiones o de un grupo de etiquetas usando `ssh` en `BatchMode`. Devuelve un código distinto de cero si algún host no es accesible.
+
+```text
+Usage: bssh ping [OPTIONS] [TARGET]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `[TARGET]` | Nombre de conexión, alias o nombre de host. |
+| `-a, --all` | Comprobar todas las conexiones guardadas en paralelo. |
+| `-g, --tag <TAG>` | Comprobar las conexiones que coincidan con esta etiqueta. |
+| `-t, --timeout <SECS>` | Tiempo de espera de conexión en segundos (`1`–`600`, por defecto: `5`). |
 
 ### bssh doctor
 
-Ejecuta las comprobaciones locales de `bssh`. Verifica la configuración activa, la inicialización de la base de datos, la disponibilidad del cliente SSH, la ruta opcional de la configuración SSH, el entorno de ssh-agent y los comandos de Kerberos.
+Ejecuta comprobaciones de estado locales para el entorno activo: configuración, inicialización de la base de datos, `ssh` en `PATH`, ruta de configuración SSH, socket de `ssh-agent` y comandos auxiliares de Kerberos (`klist`, `kinit`).
 
 ```text
 Usage: bssh doctor [OPTIONS]
 ```
 
-No tiene opciones aparte de las globales.
-
 ### bssh audit
 
-Audita la configuración de seguridad, las claves de host, los permisos de las claves y la salud de las conexiones.
+Audita la política de claves de host, los permisos de configuración y de la base de datos, los permisos y tipos de claves SSH en `~/.ssh`, las conexiones que solo usan contraseña y los hosts obsoletos.
 
 ```text
 Usage: bssh audit [OPTIONS]
@@ -649,536 +705,77 @@ Usage: bssh audit [OPTIONS]
 
 | Opción | Descripción |
 | --- | --- |
-| `-f, --fix` | Reparar automáticamente los permisos demasiado abiertos de archivos y directorios. |
+| `-f, --fix` | Reparar automáticamente los permisos demasiado abiertos en archivos y directorios. |
 
-## Teams
+### bssh key
 
-Comparte conexiones con tu equipo mediante una bóveda cifrada de extremo a extremo. El servidor de sincronización solo guarda texto cifrado. Las conexiones de equipo aparecen en `bssh list` y `bssh connect` como cualquier otro host. Conectarse a una queda registrado en el registro de auditoría firmado del equipo en la siguiente sincronización. Las claves de tus dispositivos están protegidas por una frase de contraseña, que se pide o se lee de `BSSH_TEAMS_PASSPHRASE`.
-
-### bssh teams
+Gestiona las claves SSH locales en `~/.ssh/`.
 
 ```text
-Usage: bssh teams [OPTIONS] <COMMAND>
+Usage: bssh key [OPTIONS] <COMMAND>
 ```
 
 | Comando | Descripción |
 | --- | --- |
-| `init` | Configurar esta máquina: crear tu cuenta y las claves de este dispositivo. |
-| `whoami` | Mostrar la cuenta, el dispositivo y la huella de esta máquina. |
-| `create` | Crear un equipo; te conviertes en su administrador. `--org` elige su organización. |
-| `list` | Listar los equipos de esta máquina. |
-| `invite` | Invitar a alguien por correo (administrador). |
-| `uninvite` | Revocar una invitación pendiente (administrador): su token deja de funcionar y su puesto queda libre. |
-| `join` | Unirse a un equipo con un token de invitación y la huella del dispositivo del administrador. |
-| `grant` | Entregar la clave del equipo a un dispositivo en espera (administrador); los lista sin `--fingerprint`. |
-| `sync` | Sincronizar un equipo, o todos los equipos. |
-| `share` | Compartir una conexión guardada con un equipo (o subir tus cambios a una conexión de equipo). |
-| `unshare` | Borrar una conexión de equipo para todo el equipo. |
-| `members` | Listar los miembros de un equipo y sus dispositivos. |
-| `billing` | Mostrar el plan y los puestos de la organización de un equipo; suscribirse o gestionar la suscripción (propietario de la organización). |
-| `remove` | Quitar a un miembro y rotar la clave del equipo (administrador). |
-| `audit` | Mostrar y verificar el registro de auditoría del equipo (administrador). Sale con código distinto de cero si algo no se verifica. |
-| `device` | Dispositivos de tu cuenta, o de los miembros de un equipo (administrador): revocar uno. |
+| `list` | Listar las claves SSH locales en `~/.ssh/` con sus huellas, permisos y estado del archivo `-cert.pub` asociado. |
+| `generate -n <NAME> [-t <TYPE>]` | Generar un nuevo par de claves SSH (`ed25519` o `rsa`; por defecto: `ed25519`) con permisos `0600`. |
+| `copy <TARGET> [-k <FILE>]` | Copiar una clave pública al `~/.ssh/authorized_keys` de `<TARGET>` (detecta automáticamente `~/.ssh/id_*.pub` si se omite `-k`). |
 
-### bssh teams init
+### bssh config
 
-Configura esta máquina: crea tu cuenta y las claves de este dispositivo.
+Muestra o actualiza los valores por defecto globales del entorno activo. Ejecútalo sin opciones para mostrar los ajustes actuales. Consulta [Referencia de la configuración](/es/reference/configuration/) para ver cada ajuste en `config.json`.
 
 ```text
-Usage: bssh teams init [OPTIONS] --server <URL> --email <EMAIL>
+Usage: bssh config [OPTIONS]
 ```
 
 | Opción | Descripción |
 | --- | --- |
-| `--server <URL>` | URL del servidor de sincronización (https; http solo para localhost). |
-| `--email <EMAIL>` | Tu dirección de correo (las invitaciones se envían ahí). |
-| `--device-name <NAME>` | Nombre de este dispositivo, visible para los administradores (por defecto: el nombre de host). |
-| `--invite <TOKEN>` | Token de invitación de tu administrador (necesario en servidores que solo aceptan cuentas invitadas). |
+| `--default-user <USER>` | Usuario SSH por defecto para las nuevas conexiones. |
+| `--default-bastion <HOST>` | Bastión por defecto aplicado a las nuevas conexiones. |
+| `--default-bastion-user <USER>` | Usuario por defecto para el bastión. |
+| `--default-port <PORT>` | Puerto SSH por defecto para las nuevas conexiones (`1`–`65535`). |
+| `--use-kerberos <BOOL>` | Activar la autenticación Kerberos por defecto (`true` o `false`). |
+| `--log-level <LEVEL>` | Nivel de registro de la aplicación (`trace`, `debug`, `info`, `warn`, `error`, `off`). |
+| `--clear-bastion` | Quitar el bastión por defecto para que las nuevas conexiones sean directas. |
+| `--search-mode <MODE>` | Algoritmo de búsqueda de conexiones: `bayesian` o `fuzzy`. |
+| `--strict-host-key-checking <POLICY>` | Política de verificación de claves de host: `strict`, `accept-new` u `off` (`yes`/`no` se aceptan como alias de `strict`/`off`). |
+| `--recording <STATE>` | Activar o desactivar la grabación de salida de sesiones (`on` u `off`). |
+| `--recording-tags <TAGS>` | Grabar solo las conexiones que tengan estas etiquetas separadas por comas (una cadena vacía lo limpia). |
+| `--prediction <STATE>` | Activar o desactivar la clasificación predictiva contextual (`on` u `off`). |
+| `--capture-cwd <STATE>` | Activar o desactivar la captura del directorio de trabajo y la raíz git (`on` u `off`). |
 
-### bssh teams whoami
+### bssh env
 
-Muestra la cuenta, el dispositivo y la huella de esta máquina.
-
-```text
-Usage: bssh teams whoami [OPTIONS]
-```
-
-### bssh teams create
-
-Crea un equipo; te conviertes en su administrador.
-
-```text
-Usage: bssh teams create [OPTIONS] <NAME>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<NAME>` | Nombre del equipo, que también se usa como nombre de fuente en `bssh list`. |
-| `--org <ORG>` | Organización en la que crearlo: un prefijo de identificador o el nombre de uno de sus equipos (por defecto: la organización más antigua que poseas, o una nueva). |
-
-### bssh teams list
-
-Lista los equipos de esta máquina.
+Gestiona perfiles de entorno aislados, cada uno con su propio `config.json`, `history.db`, grabaciones y copias de seguridad.
 
 ```text
-Usage: bssh teams list [OPTIONS]
-```
-
-### bssh teams invite
-
-Invita a alguien por correo (administrador).
-
-```text
-Usage: bssh teams invite [OPTIONS] <TEAM> <EMAIL>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-| `<EMAIL>` | Dirección de correo de la persona a invitar. |
-| `--admin` | Hacerla administradora en lugar de miembro. |
-
-### bssh teams uninvite
-
-Revoca una invitación pendiente (administrador): su token deja de funcionar y su puesto queda libre.
-
-```text
-Usage: bssh teams uninvite [OPTIONS] <TEAM> <EMAIL>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-| `<EMAIL>` | Dirección de correo a la que se envió la invitación. |
-
-### bssh teams join
-
-Únete a un equipo con un token de invitación y la huella del dispositivo del administrador.
-
-```text
-Usage: bssh teams join [OPTIONS] --fingerprint <SHA256:...> [TOKEN]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TOKEN]` | Token de invitación (de un solo uso). |
-| `--team <TEAM_ID>` | Terminar una unión cuya comprobación de huella falló, por identificador de equipo. |
-| `--fingerprint <SHA256:...>` | La huella del administrador, recibida con la invitación. |
-
-### bssh teams grant
-
-Entrega la clave del equipo a un dispositivo en espera (administrador). Sin `--fingerprint`, lista los dispositivos que la esperan.
-
-```text
-Usage: bssh teams grant [OPTIONS] <TEAM>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-| `--fingerprint <SHA256:...>` | Huella que el miembro te envía después de unirse. |
-
-### bssh teams sync
-
-Sincroniza un equipo, o todos los equipos.
-
-```text
-Usage: bssh teams sync [OPTIONS] [TEAM]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TEAM]` | Equipo que sincronizar (por defecto: todos). |
-
-### bssh teams share
-
-Comparte una conexión guardada con un equipo, o sube tus cambios a una conexión de equipo.
-
-```text
-Usage: bssh teams share [OPTIONS] --team <TEAM> <CONNECTION>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<CONNECTION>` | Nombre de conexión o alias. |
-| `--team <TEAM>` | Equipo con el que compartir la conexión. |
-
-### bssh teams unshare
-
-Borra una conexión de equipo para todo el equipo.
-
-```text
-Usage: bssh teams unshare [OPTIONS] <CONNECTION>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<CONNECTION>` | Nombre de conexión o alias. |
-
-### bssh teams members
-
-Lista los miembros de un equipo y sus dispositivos. Cada dispositivo aparece con su huella y su id (el argumento de `bssh teams device revoke`); los dispositivos revocados siguen en la lista, marcados `revoked <fecha>`.
-
-```text
-Usage: bssh teams members [OPTIONS] <TEAM>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-
-### bssh teams billing
-
-Muestra el plan y los puestos de la organización de un equipo; suscríbete o gestiona la suscripción (propietario de la organización). Actúa sobre la organización del equipo, y el pago y el portal requieren un propietario de la organización: consulta [`bssh org billing`](#bssh-org-billing).
-
-```text
-Usage: bssh teams billing [OPTIONS] <TEAM>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-| `--checkout` | Abrir una página de pago para suscribir la organización del equipo (propietario). |
-| `--seats <SEATS>` | Puestos que suscribir (por defecto: los puestos en uso, al menos uno por encima del plan gratuito). |
-| `--yearly` | Pagar al año en lugar de al mes. |
-| `--manage` | Abrir el portal de facturación: tarjeta, facturas, puestos, cancelación (propietario). |
-
-### bssh teams remove
-
-Quita a un miembro y rota la clave del equipo (administrador).
-
-```text
-Usage: bssh teams remove [OPTIONS] <TEAM> <EMAIL>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-| `<EMAIL>` | Dirección de correo del miembro que quitar. |
-
-### bssh teams audit
-
-Muestra y verifica el registro de auditoría del equipo (administrador). Sale con código distinto de cero si algo no se verifica.
-
-```text
-Usage: bssh teams audit [OPTIONS] <TEAM>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<TEAM>` | Nombre del equipo. |
-| `--host <CONNECTION>` | Solo los eventos de esta conexión de equipo. |
-| `--member <EMAIL>` | Solo los eventos de este miembro. |
-| `--since <DATE>` | Solo los eventos recibidos desde esta fecha (`YYYY-MM-DD` o RFC 3339). |
-| `--limit <N>` | Cuántos de los eventos más recientes mostrar (por defecto: 100). Todo el registro se verifica en cualquier caso. |
-| `--all` | Mostrar todos los eventos que coinciden en lugar de los más recientes. No se puede combinar con `--limit`. |
-
-Los filtros solo acotan lo que se muestra. La verificación siempre cubre todo el registro. Consulta [Registro de auditoría](/es/teams/audit-log/).
-
-### bssh teams device
-
-Dispositivos de tu cuenta, o de los miembros de un equipo (administrador): revocar uno.
-
-```text
-Usage: bssh teams device [OPTIONS] <COMMAND>
+Usage: bssh env [OPTIONS] <COMMAND>
 ```
 
 | Comando | Descripción |
 | --- | --- |
-| `revoke <DEVICE_ID>` | Revocar un dispositivo para siempre: queda bloqueado al instante y cada equipo de su cuenta necesita una nueva clave del equipo. |
+| `list` | Listar todos los entornos y marcar el activo. |
+| `use <NAME>` | Cambiar el entorno activo. |
+| `create <NAME>` | Crear un nuevo entorno aislado. |
+| `remove <NAME>` | Eliminar un entorno y todas sus conexiones guardadas. |
 
-### bssh teams device revoke
+### bssh workspace
 
-Revocar un dispositivo para siempre: queda bloqueado al instante y cada equipo de su cuenta necesita una nueva clave del equipo. Permitido a la cuenta del propio dispositivo y a un administrador de un equipo en el que esa cuenta es miembro. Consulta [Revocar un dispositivo](/es/teams/members/#revocar-un-dispositivo).
-
-```text
-Usage: bssh teams device revoke [OPTIONS] <DEVICE_ID>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<DEVICE_ID>` | Id del dispositivo (un UUID completo). `bssh teams whoami` muestra el de este dispositivo; `bssh teams members <team>` muestra los dispositivos de un miembro (administrador). |
-
-### bssh teams agent
-
-Identidades de agente para agentes de IA desatendidos (administrador). Consulta [Agentes de equipo](/es/ai/teams-agents/).
+Inspecciona o elimina diseños de espacios de trabajo guardados en la Console de escritorio (geometría de paneles divididos, grupos de pestañas y referencias a hosts fijados) almacenados en la base de datos del entorno activo.
 
 ```text
-Usage: bssh teams agent <COMMAND>
+Usage: bssh workspace [OPTIONS] <COMMAND>
 ```
 
 | Comando | Descripción |
 | --- | --- |
-| `add <TEAM> <NAME> [--policy <NAME>]` | Crear un agente (ocupa un puesto), firmar su política de `ai.policies` (por defecto: `default`) y escribir su archivo de credencial. |
-| `list <TEAM>` | Listar los agentes del equipo. |
-| `policy <TEAM> <NAME> [--policy <NAME>]` | Firmar una política actualizada para el agente. |
-| `pending <TEAM>` | Listar las solicitudes de aprobación que te esperan. |
-| `approve <TEAM> <REQUEST> [--reason <REASON>]` | Aprobar una solicitud. |
-| `deny <TEAM> <REQUEST> [--reason <REASON>]` | Rechazar una solicitud. |
-| `remove <TEAM> <NAME>` | Retirar el agente y liberar su puesto. |
-
-## Organizaciones
-
-Una organización posee equipos y, en los servidores con facturación, su suscripción y sus puestos. Los puestos se cuentan por organización: quien está en varios de sus equipos ocupa un puesto, y una invitación pendiente ocupa uno. Una organización no tiene nombre en el servidor; se muestra por los correos de sus propietarios. Consulta [Organizaciones](/es/teams/organizations/).
-
-### bssh org
-
-```text
-Usage: bssh org [OPTIONS] <COMMAND>
-```
-
-| Comando | Descripción |
-| --- | --- |
-| `list` | Lista las organizaciones que puedes ver. |
-| `show` | Muestra los propietarios, los equipos y los puestos de una organización. |
-| `create` | Crea una organización vacía; una es gratuita por cuenta. |
-| `owners` | Gestiona los propietarios de una organización (propietario). |
-| `billing` | Muestra el plan y los puestos de una organización; suscríbete o gestiona la suscripción (propietario). |
-
-### bssh org list
-
-Lista las organizaciones que puedes ver.
-
-```text
-Usage: bssh org list [OPTIONS]
-```
-
-### bssh org show
-
-Muestra los propietarios, los equipos y los puestos de una organización.
-
-```text
-Usage: bssh org show [OPTIONS] [ORG]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[ORG]` | Prefijo del identificador de la organización o nombre de uno de sus equipos (por defecto: tu única organización). |
-
-### bssh org create
-
-Crea una organización vacía; una es gratuita por cuenta.
-
-```text
-Usage: bssh org create [OPTIONS]
-```
-
-### bssh org owners
-
-Gestiona los propietarios de una organización (propietario).
-
-```text
-Usage: bssh org owners [OPTIONS] <COMMAND>
-```
-
-| Comando | Descripción |
-| --- | --- |
-| `add <ORG> <EMAIL>` | Convierte en propietario a un miembro de uno de sus equipos (propietario). |
-| `remove <ORG> <EMAIL>` | Quita a un propietario (propietario); no se puede quitar al último. |
-
-### bssh org billing
-
-Muestra el plan y los puestos de una organización; suscríbete o gestiona la suscripción (propietario).
-
-```text
-Usage: bssh org billing [OPTIONS] [ORG]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[ORG]` | Prefijo del identificador de la organización o nombre de uno de sus equipos (por defecto: tu única organización). |
-| `--checkout` | Abrir una página de pago para suscribir la organización (propietario). |
-| `--seats <SEATS>` | Puestos que suscribir (por defecto: los puestos en uso, al menos uno por encima del plan gratuito). |
-| `--yearly` | Pagar al año en lugar de al mes. |
-| `--manage` | Abrir el portal de facturación: tarjeta, facturas, puestos, cancelación (propietario). |
-
-## bssh AI
-
-Comandos para agentes de IA. Consulta [bssh AI](/es/ai/overview/).
-
-### bssh ai mcp
-
-Ejecutar el servidor MCP de un agente, por stdio. Los agentes lo inician solos; `bssh ai install` lo configura.
-
-```text
-Usage: bssh ai mcp [OPTIONS]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `--policy <POLICY>` | Nombre de política en `ai.policies` (por defecto: `default`). |
-
-### bssh ai install
-
-Añadir bssh a la configuración MCP de un cliente de agente.
-
-```text
-Usage: bssh ai install [OPTIONS] <CLIENT>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<CLIENT>` | `claude-code`, `codex`, `cursor`, `vscode`, `claude-desktop` o `omp`. |
-| `--policy <POLICY>` | Política que aplica el agente (por defecto: `default`). |
-| `--guard` | Instalar también un hook que desvía `ssh` y `scp` directos hacia las herramientas de bssh (Claude Code). |
-| `--dry-run` | Mostrar el cambio sin escribirlo. |
-| `--uninstall` | Quitar bssh de la configuración del cliente. |
-
-### bssh ai explain
-
-Mostrar cómo se analiza, etiqueta y decide un comando.
-
-```text
-Usage: bssh ai explain [OPTIONS] <COMMAND>...
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<COMMAND>...` | El comando, entre comillas o tras `--`. |
-| `--host <HOST>` | Host para el que decidir: importan sus etiquetas y su protección. |
-| `--policy <POLICY>` | Política con la que decidir (por defecto: `default`). |
-| `--json` | Mostrar el análisis en JSON. |
-
-### bssh ai policy
-
-Listar, mostrar o probar políticas de agente.
-
-```text
-Usage: bssh ai policy <COMMAND>
-```
-
-| Comando | Descripción |
-| --- | --- |
-| `list` | Listar las políticas. |
-| `show [NAME]` | Mostrar una política con los valores integrados aplicados. |
-| `test <FILE> [--policy <POLICY>] [--host <HOST>]` | Decidir cada comando del archivo; una línea puede terminar en `# expect: allow\|ask\|deny`. Termina con error si alguna difiere. |
-
-### bssh ai approve
-
-Aprobar o rechazar una solicitud de agente pendiente.
-
-```text
-Usage: bssh ai approve [OPTIONS] [REQUEST_ID]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[REQUEST_ID]` | Identificador o prefijo de la solicitud. Sin él, elegir de la lista. |
-| `--deny` | Rechazar en lugar de aprobar. |
-| `--reason <REASON>` | Motivo que recibe el agente. |
-| `--list` | Solo listar las solicitudes pendientes. |
-| `--grant <MINUTES>` | Dejar pasar también el mismo tipo de llamada durante estos minutos. |
-
-### bssh ai status
-
-Mostrar los agentes en curso, las aprobaciones pendientes y los permisos activos. `--json` para scripts.
-
-### bssh ai stop
-
-Detener una sesión de agente en curso.
-
-```text
-Usage: bssh ai stop [OPTIONS] [RUN]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[RUN]` | Identificador de sesión. Opcional cuando hay una sola activa. |
-| `--all` | Detener todas las sesiones. |
-
-### bssh ai log
-
-Mostrar qué hicieron los agentes: llamadas, decisiones, aprobaciones, cambios.
-
-```text
-Usage: bssh ai log [OPTIONS] [RUN]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[RUN]` | Identificador de sesión. Sin él, la lista de sesiones recientes. |
-| `--report` | Mostrar el informe de la sesión: hosts, cambios con diffs, aprobaciones, puntos de deshacer. |
-| `--limit <LIMIT>` | Número de sesiones listadas (por defecto: 20). |
-| `--json` | Mostrar en JSON. |
-
-### bssh ai replay
-
-Reproducir la salida grabada de una sesión de agente. `--call <CALL>` para una sola llamada.
-
-### bssh ai setup
-
-Crear el usuario sin privilegios `bssh-agent` en los hosts (root una vez, mediante sudo).
-
-```text
-Usage: bssh ai setup [OPTIONS] [TARGET]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TARGET]` | Nombre de la conexión. |
-| `-t, --tag <TAG>` | Todas las conexiones con esta etiqueta. |
-| `--dry-run` | Mostrar el script sin ejecutarlo. |
-| `-y, --yes` | No pedir confirmación. |
-
-### bssh ai doctor
-
-Comprobar la protección de cada host: entorno aislado, usuario del agente, confianza en la autoridad de certificación, configuración de los clientes de agente y reglas de sudo sugeridas.
-
-```text
-Usage: bssh ai doctor [OPTIONS] [TARGET]
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `[TARGET]` | Nombre de la conexión. |
-| `-t, --tag <TAG>` | Todas las conexiones con esta etiqueta. |
-| `--policy <POLICY>` | Política cuyas rutas de escritura guían las sugerencias de sudo (por defecto: `default`). |
-| `--json` | Mostrar en JSON. |
-
-### bssh ai ca
-
-Autoridad de certificación local para los certificados ligados a la aprobación.
-
-| Comando | Descripción |
-| --- | --- |
-| `init` | Crear la clave de la autoridad en esta máquina. |
-| `show` | Mostrar la clave pública y la huella de la autoridad. |
-| `trust [TARGET] [-t <TAG>] [--dry-run] [-y]` | Hacer que los hosts acepten la autoridad para el usuario `bssh-agent` (root una vez). |
-
-### bssh ai serve
-
-Servir MCP por HTTP para un agente desatendido de Teams.
-
-```text
-Usage: bssh ai serve [OPTIONS] --agent <TEAM/AGENT>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `--agent <TEAM/AGENT>` | Identidad de agente que ejecutar (consulta `bssh teams agent add`). |
-| `--listen <ADDR>` | Dirección de escucha (por defecto: `127.0.0.1:8765`). HTTP sin cifrar: mantenla en localhost o tras un proxy TLS. |
-| `--allow-remote` | Permitir una dirección `--listen` que no sea de loopback. |
-
-### bssh ai token
-
-Emitir un token de pasarela de corta duración para una identidad de agente.
-
-```text
-Usage: bssh ai token [OPTIONS] <AGENT>
-```
-
-| Opción | Descripción |
-| --- | --- |
-| `<AGENT>` | Identidad de agente, `<equipo>/<nombre>`. |
-| `--ttl <TTL>` | Duración (por defecto: `1h`, 24 horas como máximo). |
-
-## Escritorio y shell
-
-Abre la aplicación y activa el autocompletado de `bssh` en tu shell.
+| `list [--json]` | Listar los espacios de trabajo guardados (opcionalmente como JSON). |
+| `remove <NAME>` | Eliminar un espacio de trabajo guardado por nombre o UUID. |
 
 ### bssh desktop
 
-Inicia la aplicación de escritorio en segundo plano, desprendida del terminal.
+Inicia el Operator Console de escritorio en segundo plano, desvinculado de la terminal. Alias: `bssh gui`. Consulta [Operator Console](/es/desktop/console/).
 
 ```text
 Usage: bssh desktop [OPTIONS]
@@ -1186,7 +783,7 @@ Usage: bssh desktop [OPTIONS]
 
 ### bssh completions
 
-Muestra un script de autocompletado en la salida estándar. Cárgalo o instálalo para activar el autocompletado con tabulador en tu shell.
+Imprime en stdout un script de autocompletado de shell para `bash`, `zsh`, `fish` o `powershell` (además de `elvish`). Los scripts generados se conectan con `bssh _complete` para ofrecer candidatos dinámicos de hosts, etiquetas y entornos ordenados por clasificación bayesiana.
 
 ```text
 Usage: bssh completions [OPTIONS] <SHELL>
@@ -1194,4 +791,26 @@ Usage: bssh completions [OPTIONS] <SHELL>
 
 | Opción | Descripción |
 | --- | --- |
-| `<SHELL>` | Shell de destino. Valores posibles: `bash`, `elvish`, `fish`, `powershell`, `zsh`. |
+| `<SHELL>` | Shell de destino: `bash`, `zsh`, `fish`, `powershell` o `elvish`. |
+
+### bssh _complete
+
+Auxiliar oculto al que llaman los scripts de autocompletado del shell para emitir candidatos dinámicos ordenados de forma bayesiana.
+
+```text
+Usage: bssh _complete [OPTIONS] <KIND> [PREFIX]
+```
+
+| Opción | Descripción |
+| --- | --- |
+| `<KIND>` | Tipo de candidato: `hosts`, `tags` o `envs`. |
+| `[PREFIX]` | Prefijo opcional escrito hasta ese momento. |
+| `--describe` | Incluir descripciones separadas por tabuladores (usado por `zsh` y `fish`). |
+
+## Otras páginas de referencia de la CLI
+
+<CardGrid>
+	<LinkCard title="Comandos de bssh AI" description="Cada subcomando, opción y ajuste de perfil de bssh ai." href="/es/reference/cli-ai/" />
+	<LinkCard title="Comandos de Teams y organizaciones" description="Cada subcomando de bssh teams y bssh org." href="/es/reference/cli-teams/" />
+	<LinkCard title="Referencia de la configuración" description="Ajustes, esquema SQLite, URIs de transporte en la nube y preferencias de escritorio." href="/es/reference/configuration/" />
+</CardGrid>

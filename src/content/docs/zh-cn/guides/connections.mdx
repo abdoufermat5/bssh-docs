@@ -55,7 +55,9 @@ bssh add staging-app 10.0.2.10 -t staging,backend
   <TabItem label="桌面应用">
     在工具栏中点击 **New host** 或按下 <kbd>Ctrl</kbd>+<kbd>N</kbd>（macOS 上为 <kbd>Cmd</kbd>+<kbd>N</kbd>）打开新建连接表单。
 
-    ![桌面应用中的主机列表](../../../../assets/screenshots/app-hosts.png)
+    在 **Console** 中，每一行主机都会显示实时会话状态灯、跳板机 / Kerberos / 云传输（`ssm://`、`iap://`、`cloudflared://`、`az-bastion://`）的路由标签以及分组标签。右键点击任意主机行即可调出快捷操作菜单（**Connect**、**Browse files**、**Copy ssh command**、**Edit**、**Duplicate**、**Why this rank?**、**Share with a team…**、**Delete…**）。详情请参阅[跳板机与云传输](/zh-cn/guides/bastions/)与[控制台与工作区](/zh-cn/desktop/console/)。
+
+    ![桌面 Console 显示主机列表、实时状态灯、路由标签和侧边栏导航](../../../../assets/screenshots/app-console-hosts.png)
   </TabItem>
 </Tabs>
 
@@ -68,13 +70,12 @@ bssh list
 ```
 
 ```text
-🔗 Connections
-══════════════════════════════════════════════════════════════════════
-#   NAME                 HOST                      PORT     INFO
-──────────────────────────────────────────────────────────────────────
-1   web-prod             deploy@web.example.com    22       [prod,web]
-2   db01                 postgres@10.0.1.5         2222     [db,prod]
-──────────────────────────────────────────────────────────────────────
+Connections  2
+#  NAME      TARGET                  PORT  INFO
+────────────────────────────────────────────────────
+1  web-prod  deploy@web.example.com    22  [prod,web]
+2  db01      postgres@10.0.1.5       2222  [db,prod]
+
 Total: 2 connection(s)
 ```
 
@@ -100,16 +101,15 @@ bssh show web-prod
 ```
 
 ```text
-🔗 Connection Details: web-prod
+web-prod  id 9a699d0b-7607-4ee2-8ebc-1f00596ed6d1
 
-  ID:       9a699d0b-7607-4ee2-8ebc-1f00596ed6d1
-  Host:     web.example.com:22
-  User:     deploy
-  Kerberos: Disabled
-  Created:  2026-10-23 08:39:36 UTC
-  Tags:     prod, web
-
-  SSH Command: ssh -p 22 deploy@web.example.com
+  Host              web.example.com:22
+  User              deploy
+  Kerberos          Disabled
+  Agent forwarding  Disabled
+  Created           2026-10-23 08:39:36 UTC
+  Tags              prod, web
+  SSH Command       ssh -p 22 deploy@web.example.com
 ```
 
 输出中会展示所有已存储字段，以及 `bssh` 建立会话时所构建的完整 `ssh` 命令。
@@ -237,8 +237,8 @@ bssh remove -t staging
 bssh remove -t staging -f
 ```
 
-:::caution
-删除连接将永久清除该连接在当前活跃环境中的所有历史会话记录。
+:::note
+删除连接仅会永久删除已保存的主机条目、标签和别名。历史会话记录仍会保留在会话历史中，并按记录的 `user@host:port` 目标展示。
 :::
 
 ## 后续步骤

@@ -1,0 +1,78 @@
+---
+title: Terminales y ergonomía operativa
+description: Difunde entrada de forma segura, aprovecha la integración de shell OSC 7 y OSC 133, vigila disparadores de salida y protege el pegado multilínea.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+El emulador de terminal de escritorio está pensado para la operación diaria sobre múltiples hosts. Las combinaciones simples con <kbd>Ctrl</kbd> van directas al shell remoto, mientras que los atajos de la aplicación usan <kbd>Ctrl</kbd>+<kbd>Shift</kbd> en Linux y Windows (<kbd>⌘</kbd> en macOS).
+
+## Difusión de entrada (broadcast)
+
+Cuando tienes dos o más paneles divididos visibles —o varias pestañas conectadas dentro de un mismo grupo— puedes difundir tus pulsaciones de teclado a todos a la vez.
+
+- Haz clic en el botón de difusión en la barra de herramientas de **Console** para enviar la entrada a cada panel conectado de la división actual (o a cada pestaña conectada del grupo activo si no hay división).
+- Si algún destino lleva una etiqueta de producción, **Console** muestra una barra de confirmación antes de enviar nada. Haz clic en **Start broadcast** para continuar.
+- **Seguridad con bastiones e indicaciones**: la difusión se pausa automáticamente cuando un destino entra en un aviso de bastión o Kerberos, una solicitud de autenticación o se desconecta, evitando que credenciales o comandos se filtren en sesiones no deseadas.
+- Haz clic en el aviso de difusión activa o en el botón para detener la difusión en cualquier momento.
+
+## Reconexión y cancelación
+
+- Si un servidor remoto se reinicia o cae la red, el terminal ofrece una reconexión en el sitio que restablece la sesión SSH manteniendo intactos tu pestaña, grupo y posición dividida.
+- Pulsa <kbd>Esc</kbd> mientras una sesión se está conectando para cancelar el intercambio inmediatamente.
+
+## Integración de shell (OSC 7 y OSC 133)
+
+Cuando tu shell remoto emite secuencias de escape estándar, el terminal de escritorio habilita acciones de directorio y de bloques de comandos.
+
+### Seguimiento del directorio actual (OSC 7)
+
+Cuando el shell remoto informa de su directorio actual mediante OSC 7, haz clic derecho dentro del terminal y elige **Browse files here**. La aplicación cambia a **Files** en ese host y abre directamente esa ruta remota en lugar de `~`.
+
+### Bloques de comandos (OSC 133)
+
+Cuando el shell remoto emite marcadores de aviso y comando OSC 133, el terminal registra cada ejecución y añade tres acciones al menú contextual:
+
+- **Copy last command**: copia la última cadena de comando al portapapeles.
+- **Copy last output**: copia la salida generada por el último comando.
+- **Save last command as snippet**: abre el editor de fragmentos precargado con el comando para convertir soluciones puntuales en [fragmentos reutilizables](/es/guides/snippets/).
+
+## Disparadores de salida e indicadores de pestaña
+
+El terminal supervisa pasivamente la salida entrante y las secuencias de escape para que detectes incidentes incluso trabajando en otro panel:
+
+- **Disparadores de salida**: examina la salida limpia del terminal en busca de patrones críticos —incluidos `FATAL`, `PANIC`, `SEGFAULT`, `Out of memory`, `OOM-killer` y `Permission denied`— y muestra una alerta con el fragmento detectado.
+- **Títulos dinámicos de pestaña**: respeta las secuencias de título OSC 0 y OSC 2 enviadas por shells remotos y multiplexores.
+- **Campana y atención**: marca las pestañas en segundo plano con un punto indicador y solicita la atención de la ventana al recibir BEL.
+- **Barras de progreso**: dibuja indicadores en línea cuando herramientas remotas emiten secuencias de progreso OSC 9;4.
+
+## Menú contextual, seguridad al pegar y selección
+
+Haz clic derecho en cualquier panel de terminal para abrir el menú contextual:
+
+- **Copy**, **Paste** y **Select all**
+- **Copy last command**, **Copy last output** y **Save last command as snippet** (cuando existen bloques OSC 133)
+- **Find** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>⌘</kbd><kbd>F</kbd>) y **Browse files here**
+- **Clear** y **Export scrollback** (descarga el historial del búfer como archivo de texto)
+
+Al usar aplicaciones de terminal con modo ratón como `vim`, `htop` o `tmux`, mantén pulsado <kbd>Shift</kbd> al hacer clic derecho para omitir la aplicación y abrir el menú contextual del escritorio.
+
+### Protección de pegado multilínea
+
+Pegar texto con varias líneas abre un diálogo de alerta (**Paste N lines?**) con vista previa de las primeras 20 líneas y un aviso de que cada línea se ejecutará como un comando. Pulsa <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd><kbd>Enter</kbd> en macOS) o haz clic en **Paste** para confirmar, o en **Cancel** para abortar.
+
+### Selección primaria en Linux
+
+En Linux, el clic central dentro de un terminal pega desde la selección primaria de X11 o Wayland.
+
+## Renderizado y transiciones de ventana
+
+- **Renderizado GPU WebGL**: el terminal utiliza aceleración WebGL y gestiona los contextos GPU por pestaña visible para que muchas sesiones en segundo plano sigan respondiendo con fluidez.
+- **Ventana separada, acoplamiento y segundo plano**: haz clic derecho en una pestaña para **Open in new window** o **Run in background**. Los programas a pantalla completa como `vim`, `tmux` y `htop` se conservan correctamente al separar la pestaña, volver a acoplarla o recuperarla desde sesiones **Background**.
+
+## Siguientes pasos
+
+<CardGrid>
+	<LinkCard title="Consola y espacios de trabajo" description="Grupos de pestañas, paneles divididos, arrastre y espacios guardados." href="/es/desktop/console/" />
+	<LinkCard title="Fragmentos y runbooks" description="Guarda y ejecuta comandos parametrizados desde la CLI o Console." href="/es/guides/snippets/" />
+</CardGrid>

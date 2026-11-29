@@ -17,14 +17,16 @@ import { Tabs, TabItem, CardGrid, LinkCard } from '@astrojs/starlight/components
   - 简短别名
   - 历史会话记录与时长
   - 已配置的清单源
+  - 托管隧道、命令片段以及已保存的桌面工作区
 - **`config.json`**：该环境专用的配置文件，包含：
   - 默认 SSH 用户名与端口
   - 默认跳板机与跳板机用户名
   - 搜索模式（`bayesian` 或 `fuzzy`）
   - 会话录制偏好
   - 上下文预测设置
+  - AI 代理默认设置与策略，以及 Kerberos 过期监控范围
 
-系统内置的初始环境名为 `default`。当前活跃的环境由 `~/.config/bayesian-ssh/active_env` 文件进行记录。
+系统内置的初始环境名为 `default`。当前活跃的环境由 `~/.config/bayesian-ssh/active_env` 文件进行记录。通过 `bssh ai install --env <名称>` 生成的 MCP 客户端注册配置同样按环境隔离。
 
 ## 管理环境
 
@@ -51,8 +53,8 @@ bssh env create client-a
 ```
 
 ```text
-✅ Created new environment 'client-a'
-To start using it, run: bayesian-ssh env use client-a
+Created new environment 'client-a'
+To start using it, run: bssh env use client-a
 ```
 
 创建环境时，系统会自动生成干净的 `history.db` 数据库，以及填有默认设置的全新 `config.json` 配置文件。
@@ -66,7 +68,7 @@ bssh env use client-a
 ```
 
 ```text
-✅ Now using environment 'client-a'
+Now using environment 'client-a'
 ```
 
 切换之后，后续的所有 `bssh` 命令都将在所选环境的数据库上运行，直至再次切换。
@@ -80,7 +82,7 @@ bssh env remove client-a
 ```
 
 ```text
-🗑️ Removed environment 'client-a'
+Removed environment 'client-a'
 ```
 
 `bssh` 在删除环境时遵循以下安全约束：
@@ -101,7 +103,7 @@ bssh env remove client-a
     ```
   </TabItem>
   <TabItem label="桌面应用">
-    在桌面应用中，点击侧边栏顶部的配置文件选择器即可在不同配置文件之间切换，或选择 **Manage profiles…** 添加或删除配置文件。
+    在桌面应用中，点击侧边栏顶部的配置文件选择器即可在不同配置文件之间切换，或选择 **Manage profiles…** 打开 **Settings** → **Workspace** 添加或删除配置文件。已保存的工作区、托管隧道、命令片段与 Kerberos 过期监控均随当前活跃配置环境隔离。请参阅[控制台与工作区](/zh-cn/desktop/console/)和[设置、外观与 AI 代理](/zh-cn/desktop/settings-and-ai/)。
   </TabItem>
 </Tabs>
 

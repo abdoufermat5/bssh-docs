@@ -1,0 +1,97 @@
+---
+title: Paramètres, apparence et agents IA
+description: Personnalisez le thème et la densité, configurez les politiques d'agents IA et les clients MCP, changez d'environnement et gérez les mises à jour.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Ouvrez **Settings** depuis le pied de la barre latérale ou appuyez sur <kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd><kbd>,</kbd> sur macOS). Les paramètres sont organisés en huit sections : **Workspace**, **Connection**, **Terminal & files**, **Privacy & history**, **Appearance**, **Sources**, **AI agents** et **Updates**.
+
+## Apparence et densité
+
+Ouvrez **Settings** → **Appearance** pour choisir le thème de couleurs, la densité de l'interface et le fuseau horaire d'affichage.
+
+![Paramètres d'apparence affichant les thèmes Dark, Light et Match system ainsi que les choix de densité](../../../../assets/screenshots/app-settings-appearance.png)
+
+### Thèmes
+
+Bayesian SSH utilise une palette neutre froide avec des accents indigo :
+
+- **Dark** : palette sombre à fort contraste conçue pour les longues sessions terminal.
+- **Light** : palette claire nette pour les environnements lumineux.
+- **Match system** : suit automatiquement la préférence claire ou sombre de votre système d'exploitation.
+
+![La Console de bureau dans le thème Light](../../../../assets/screenshots/app-console-hosts-light.png)
+
+### Densité
+
+La densité ajuste l'espacement de manière cohérente dans les tableaux d'hôtes, la navigation latérale, les menus contextuels et les lignes de paramètres :
+
+- **Compact** (`32 px`) : rythme vertical serré pour les grands inventaires.
+- **Comfortable** (`40 px`) : espacement équilibré par défaut.
+- **Spacious** (`48 px`) : espacement aéré pour les écrans haute densité ou tactiles.
+
+### Paramètres régionaux
+
+Définissez **Timezone** dans **Locale** pour choisir le fuseau horaire des dates affichées dans **History**, les journaux et les vues d'audit (par défaut le fuseau du système).
+
+## Paramètres des agents IA
+
+Ouvrez **Settings** → **AI agents** pour configurer bssh AI sans éditer de fichier TOML à la main. Chaque réglage correspond directement à la configuration IA de votre environnement.
+
+![Paramètres AI agents affichant les réglages globaux, les politiques et les installateurs de clients MCP](../../../../assets/screenshots/app-settings-ai.png)
+
+### Réglages IA globaux
+
+Configurez les garde-fous de l'environnement :
+
+- **Canal d'approbation et délai d'expiration** : choisissez comment les propositions de modification sont approuvées (boîte de bureau, invite terminal ou refus sans interface) et combien de temps une demande reste ouverte.
+- **Enregistrement des sorties et masquage des secrets** : enregistrez la sortie des commandes des agents dans le journal d'audit et masquez les secrets détectés avant de renvoyer la sortie au modèle.
+- **Sources de tags de confiance** : indiquez quelles sources d'inventaire sont autorisées à fournir des tags utilisés dans les sélecteurs de politique.
+
+### Gestion des politiques
+
+Créez, modifiez, réordonnez et supprimez des politiques IA depuis la fenêtre d'édition :
+
+- **Portée** : ciblez tous les hôtes, des noms d'hôtes précis ou des tags.
+- **Chemins et règles de refus strictes** : restreignez les lectures/écritures de fichiers aux chemins autorisés et bloquez les motifs de commandes dangereux.
+- **Budgets d'exécution** : plafonnez le nombre de commandes par session, la taille de sortie et les délais d'exécution.
+- **Règles d'approbation** : configurez les comportements T1 (lecture seule) et T3 (modification/risque élevé), activez les tunnels éphémères (`allow_tunnels`) ou le mode autonome (`yolo` — sans demande d'approbation, tout en maintenant les règles de refus strictes).
+
+### Installateur de clients MCP
+
+Installez ou retirez le serveur MCP de bssh AI pour les agents de code pris en charge directement depuis **Settings** → **AI agents** :
+
+- **Claude Code** (avec un crochet de garde `PreToolUse` optionnel qui redirige les appels `ssh` bruts vers bssh AI)
+- **Codex**
+- **Cursor**
+- **VS Code**
+- **Claude Desktop**
+- **omp**
+- **Antigravity**
+
+Consultez [Présentation de bssh AI](/fr/ai/overview/) et [Connecter un agent](/fr/ai/quick-start/) pour le détail des politiques et approbations.
+
+## Profils, sources et accessibilité
+
+- **Profils d'environnement** : changez de profil depuis le menu **Profile** en haut de la barre latérale ou gérez-les dans **Settings** → **Workspace**. Chaque profil isole ses hôtes, son historique, ses tunnels, ses extraits, ses espaces de travail et la surveillance Kerberos.
+- **Sources d'inventaire** : enregistrez et synchronisez vos fournisseurs SSH config, Ansible, Tailscale, cloud et infrastructure dans **Settings** → **Sources**. Consultez [Sources d'inventaire](/fr/guides/inventory-sources/).
+- **Accessibilité clavier** : les menus, groupes de boutons radio et tableaux utilisent une navigation clavier glissante (<kbd>↑</kbd>/<kbd>↓</kbd>/<kbd>←</kbd>/<kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd>) avec des repères ARIA et la prise en charge du mouvement réduit.
+
+## Mises à jour logicielles
+
+Ouvrez **Settings** → **Updates** pour vérifier votre version actuelle et votre canal de mise à jour. Le comportement dépend de votre méthode d'installation :
+
+- **Paquet Snap** : mis à jour automatiquement par le Snap Store, ou manuellement via :
+  ```sh
+  sudo snap refresh bayesian-ssh
+  ```
+- **Dépôt de paquets ou `install.sh`** : mettez à jour via le gestionnaire de paquets de votre système ou en relançant le script d'installation.
+- **Version GitHub signée** : cliquez sur **Check for updates** pour rechercher de nouvelles versions signées sur GitHub, puis sur **Install update** pour télécharger et appliquer la mise à jour. Si des sessions de terminal sont ouvertes, l'application demande confirmation avant de redémarrer.
+
+## Étapes suivantes
+
+<CardGrid>
+	<LinkCard title="Console et espaces de travail" description="Maîtrisez la Console unifiée, les volets, groupes d'onglets et raccourcis." href="/fr/desktop/console/" />
+	<LinkCard title="Présentation de bssh AI" description="Découvrez comment les agents IA travaillent sous politiques et approbations." href="/fr/ai/overview/" />
+</CardGrid>

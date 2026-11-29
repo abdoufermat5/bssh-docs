@@ -1,0 +1,78 @@
+---
+title: Terminals and operator ergonomics
+description: Broadcast input safely, use OSC 7 and OSC 133 shell integration, watch output triggers, and protect multi-line pastes in the desktop terminal.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+The desktop terminal emulator is designed for daily multi-host operations. Plain <kbd>Ctrl</kbd> chords go straight to your remote shell, while app chords use <kbd>Ctrl</kbd>+<kbd>Shift</kbd> on Linux and Windows (<kbd>⌘</kbd> on macOS).
+
+## Broadcast input
+
+When you have two or more visible split panes—or multiple connected tabs inside the same tab group—you can broadcast keystrokes to all of them at once.
+
+- Click the broadcast button in the Console toolbar to send keystrokes to every connected pane in the current split layout (or every connected tab in the active group when not split).
+- If any target carries a production tag, the Console shows a confirmation bar before sending input. Click **Start broadcast** to proceed.
+- **Bastion and prompt safety**: Broadcast automatically pauses whenever a target enters a bastion/Kerberos prompt, an authentication prompt, or disconnects, preventing credentials or commands from leaking into unintended sessions.
+- Click the active broadcast banner or toggle button at any time to stop broadcasting.
+
+## Reconnect and cancel
+
+- If a remote server restarts or a network drops, the terminal offers an in-place reconnect action that re-establishes the SSH session while keeping your tab, group membership, and split position intact.
+- Press <kbd>Esc</kbd> while a session is connecting to cancel the handshake immediately.
+
+## Shell integration (OSC 7 and OSC 133)
+
+When your remote shell emits standard terminal escape sequences, the desktop terminal unlocks directory and command-block actions.
+
+### Working directory tracking (OSC 7)
+
+When the remote shell reports its current working directory via OSC 7, right-click inside the terminal and choose **Browse files here**. The app switches to **Files** on that host and opens directly at your remote working directory instead of `~`.
+
+### Command blocks (OSC 133)
+
+When the remote shell emits OSC 133 prompt and command markers, the terminal tracks individual command executions and adds three actions to the right-click menu:
+
+- **Copy last command**: Copies the most recent command string to your clipboard.
+- **Copy last output**: Copies the output produced by the last command.
+- **Save last command as snippet**: Opens the snippet editor pre-filled with the command so you can turn ad-hoc fixes into reusable [snippets](/guides/snippets/).
+
+## Output triggers and tab indicators
+
+The terminal passively monitors incoming output and escape sequences so you notice issues even while working in another pane:
+
+- **Output triggers**: Scans stripped terminal output for critical patterns—including `FATAL`, `PANIC`, `SEGFAULT`, `Out of memory`, `OOM-killer`, and `Permission denied`—and alerts you with the matching snippet.
+- **Dynamic tab titles**: Honors OSC 0 and OSC 2 title sequences from remote shells and multiplexers.
+- **Bell and attention**: Marks background tabs with a bell indicator dot and requests window attention when a terminal emits BEL.
+- **Progress bars**: Renders inline progress indicators when remote tools emit OSC 9;4 progress sequences.
+
+## Context menu, paste safety, and selection
+
+Right-click inside any terminal pane to open the terminal context menu:
+
+- **Copy**, **Paste**, and **Select all**
+- **Copy last command**, **Copy last output**, and **Save last command as snippet** (when OSC 133 command blocks are present)
+- **Find** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>⌘</kbd><kbd>F</kbd>) and **Browse files here**
+- **Clear** and **Export scrollback** (downloads the terminal buffer as a text file)
+
+When running a mouse-aware terminal application such as `vim`, `htop`, or `tmux`, hold <kbd>Shift</kbd> while right-clicking to bypass the application and open the desktop context menu.
+
+### Multi-line paste protection
+
+Pasting text that contains multiple lines opens an alert dialog (**Paste N lines?**) with a preview of the first 20 lines and a warning that each line will execute as a command. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd><kbd>Enter</kbd> on macOS) or click **Paste** to confirm, or **Cancel** to abort.
+
+### Primary selection on Linux
+
+On Linux, middle-clicking inside a terminal pastes from the X11 or Wayland primary selection.
+
+## Rendering and window transitions
+
+- **GPU WebGL rendering**: The terminal uses WebGL acceleration and manages GPU contexts per visible tab so large numbers of background sessions stay responsive.
+- **Pop-out, dock, and background detach**: Right-click a tab to **Open in new window** or **Run in background**. Full-screen terminal programs such as `vim`, `tmux`, and `htop` are preserved cleanly across pop-out, docking back into the main window, and reattaching from **Background** sessions.
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="Console and workspaces" description="Tab groups, splits, drag-and-drop, and saved workspaces." href="/desktop/console/" />
+	<LinkCard title="Snippets and runbooks" description="Save and run parameterized commands from the CLI or Console." href="/guides/snippets/" />
+</CardGrid>

@@ -42,7 +42,7 @@ bssh exec --all -- uptime
 多主机并发执行最多可同时在 16 台主机上运行。每台主机的输出通过独立的分隔块区分：
 
 ```text
-🚀 Executing 'uptime' across 2 host(s)...
+Executing 'uptime' across 2 host(s)...
 
 ==================================================
 Host: web-prod (deploy@web.example.com)
@@ -59,6 +59,8 @@ Host: db-prod (deploy@10.0.4.12)
 
 如果命令产生了 stderr 输出，该内容会被整理在单独的 `[STDERR]` 块中。如果存在执行失败的主机，`bssh exec` 最终会返回错误并报告失败主机的数量。
 
+如需保存带类型默认值和风险等级的可复用参数化集群命令，请参阅[命令片段与运维手册](/zh-cn/guides/snippets/)。
+
 ### 使用 --dry-run 预览目标主机
 
 在实际执行前确认将要操作的主机列表：
@@ -68,7 +70,7 @@ bssh exec -t prod --dry-run -- systemctl restart nginx
 ```
 
 ```text
-🔍 [DRY-RUN PREVIEW]
+[DRY-RUN PREVIEW]
 Command to execute: systemctl restart nginx
 Target hosts (2):
   - web01 (deploy@10.0.4.10)
@@ -146,7 +148,7 @@ bssh upload web-prod ./app.tar.gz /opt/app/
 </TabItem>
 <TabItem label="桌面应用">
 
-在桌面应用中，点击侧边栏的 **Files** 打开 SFTP 文件管理器。你可以浏览远程目录，通过拖拽上传文件，或在主机列表中打开 **Upload files** 弹窗同时向多台主机分发文件。
+在桌面应用中，点击侧边栏的 **Files** 打开 SFTP 文件管理器。你可以浏览远程目录，通过拖拽上传文件，或在主机列表中打开 **Upload files** 弹窗同时向多台主机分发文件。请参阅[文件、密钥与安全检查](/zh-cn/desktop/files-and-keys/)。
 
 </TabItem>
 </Tabs>

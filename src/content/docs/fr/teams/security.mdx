@@ -49,6 +49,7 @@ bssh Teams s'appuie sur des primitives cryptographiques éprouvées et standards
 - **Signatures numériques** : Des paires de clés Ed25519 signent les modifications de composition d'équipe, les approbations d'appareils et les événements du journal d'audit.
 - **Enregistrements de session** : La sortie du terminal et les enregistrements de session restent entièrement sur votre machine locale. Ils ne sont jamais téléversés sur le serveur de synchronisation ni partagés avec l'équipe.
 - **Protection en mémoire** : Les clés cryptographiques sensibles en mémoire sont automatiquement effacées lorsqu'elles sont libérées (zeroization).
+- **Durcissement du protocole réseau** : Les champs binaires de taille fixe dans `teams-proto` (clés, nonces, signatures et empreintes) valident la longueur base64 exacte avant tout décodage, afin de rejeter d'emblée les charges utiles mal formées ou surdimensionnées. Les champs secrets (jetons d'invitation, codes de vérification par e-mail, jetons de session) masquent leurs valeurs dans la sortie `Debug` pour ne jamais fuiter dans les journaux ou traces d'erreur.
 
 ## Vérification des appareils et empreintes hors bande
 

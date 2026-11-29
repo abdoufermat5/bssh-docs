@@ -1,83 +1,95 @@
 ---
 title: Approbations
-description: Comment bssh AI demande l'accord d'une personne avant qu'un agent ne modifie un hôte, les plans de modification, les niveaux d'approbation, les autorisations temporaires, et comment suivre et arrêter une session.
+description: Comment bssh AI demande confirmation avant qu'un agent modifie un hôte ou ouvre un tunnel, les plans de modification, les niveaux d'approbation, les autorisations et comment suivre, reprendre ou arrêter une exécution.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import DemoVideo from '../../../../components/DemoVideo.astro';
 
-Quand la politique dit **demander**, l'appel de l'agent attend qu'une personne décide. Rien ne s'exécute avant, et rien d'autre ne s'exécute après : bssh exécute exactement ce qui a été approuvé.
+Lorsque la politique répond **ask**, l'appel d'outil de l'agent revient aussitôt avec `status: "pending"`, un `request_id`, `expires_in_secs` et l'endroit où approuver. L'agent appelle `wait_approval` avec cet identifiant : l'appel bloque jusqu'à 50 secondes (ou jusqu'à la fin de la fenêtre d'approbation) et renvoie soit `status: "done"` avec le résultat de l'outil d'origine, soit de nouveau `status: "pending"` si personne n'a encore tranché, soit le refus ou l'expiration d'origine en erreur. Rien ne s'exécute avant qu'une personne décide, l'action approuvée ne s'exécute qu'une seule fois, et l'agent ne doit jamais renvoyer l'appel initial.
 
 ## Qui est sollicité
 
-| Niveau | Où se prend la décision | Utilisé pour |
+| Niveau | Où la décision est prise | Utilisé pour |
 | --- | --- | --- |
-| Automatique | Nulle part : la politique autorise | Les lectures, et les appels couverts par une autorisation temporaire |
-| Dans le client de l'agent | La fenêtre de confirmation de l'agent | Les modifications à faible risque sur les hôtes listés dans `approval.in_client` |
-| Hors bande | L'application de bureau, ou `bssh ai approve` dans un terminal | Toutes les autres modifications |
-| Deux personnes | Deux administrateurs différents de l'équipe | Les hôtes listés dans `approval.two_person` ([Teams](/fr/ai/teams-agents/)) |
+| Automatique | Nulle part : la politique l'autorise | Lectures, appels couverts par une autorisation, et actions autorisées sous `yolo` |
+| Dans le client de l'agent | La boîte de confirmation propre à l'agent | Changements à faible risque sur les hôtes ayant un tag fiable dans `approval.in_client` |
+| Hors bande | L'application de bureau, `bssh ai watch`, ou `bssh ai approve` dans un terminal | Tout autre changement et toute ouverture de tunnel |
+| Deux personnes | Deux administrateurs d'équipe différents | Hôtes correspondant à `approval.two_person` ou `approval.two_person_hosts` ([Teams](/fr/ai/teams-agents/)) |
 
-Le canal hors bande est celui auquel se fier : le processus de l'agent ne peut pas l'atteindre. La confirmation dans le client est plus rapide quand vous suivez l'agent, mais un client réglé pour tout accepter automatiquement l'accepterait aussi. Elle est donc désactivée tant que vous ne listez pas de tags, ne s'applique jamais aux modifications destructives, privilégiées ou réseau, et est enregistrée comme confirmée dans le client. Si le client ne sait pas afficher de confirmation, la requête passe hors bande.
+Le canal hors bande est celui auquel faire confiance : le processus de l'agent ne peut pas l'atteindre. La confirmation dans le client va plus vite lorsque vous observez l'agent, mais un client réglé pour tout approuver automatiquement l'approuverait aussi ; elle est donc désactivée sauf pour les tags fiables que vous listez, ne s'applique jamais aux changements destructeurs, privilégiés ou réseau, et est consignée comme confirmée dans le client. Si le client ne peut pas afficher de confirmation, la requête passe hors bande.
 
 ## Plans de modification
 
-Une correction tient rarement en une commande. L'agent envoie un **plan de modification** avec `propose_change` :
+Une correction tient rarement en une seule commande. L'agent soumet un **plan de modification** via `propose_change` :
 
-- **les étapes** : commandes à exécuter, modifications de fichiers sous forme de diffs unifiés, actions sur des services ;
-- **la vérification** : comment s'assurer que la correction fonctionne, par exemple `curl -fsS localhost/health` ;
-- **le retour arrière** : comment l'annuler.
+- **steps** : commandes à lancer, modifications de fichiers sous forme de diffs unifiés, actions sur des services ;
+- **verify** : comment vérifier que la correction fonctionne, par exemple `curl -fsS localhost/health` ;
+- **rollback** : comment revenir en arrière.
 
-Chaque étape est jugée par la politique avant que quiconque soit sollicité ; si l'une est refusée, tout le plan l'est. Vous approuvez le plan une fois. L'approbation couvre ce plan précis : `apply_change` refuse un plan modifié entre-temps, exécute les étapes dans l'ordre, s'arrête au premier échec et lance la vérification. Un plan sur plusieurs hôtes s'exécute d'abord sur le premier et le vérifie avant de toucher aux autres.
+Chaque étape est évaluée par la politique avant que qui que ce soit soit sollicité ; si une seule est refusée, tout le plan est rejeté. Vous approuvez le plan une fois. L'approbation porte sur ce plan précis : `apply_change` refuse un plan modifié entre-temps, exécute les étapes dans l'ordre, s'arrête au premier échec et lance les étapes de vérification. Un plan visant plusieurs hôtes s'exécute et se vérifie sur le premier avant de toucher les autres.
 
-Les fichiers modifiés sont sauvegardés avant d'être écrits, sur l'hôte et sur votre machine. `undo` les restaure et exécute les étapes de retour arrière ; il demande une approbation comme toute modification.
+Les modifications (`edit_file`) et téléversements (`push_file`) sauvegardent toute cible existante avant d'écrire, sur l'hôte et sur votre machine. `undo` les restaure et lance les étapes de retour en arrière ; cela demande approbation comme toute modification.
 
-La justification de l'agent est affichée et présentée comme la sienne. Lisez les commandes et le diff : c'est ce qui s'exécutera.
+L'explication de l'agent sur les raisons du changement s'affiche en étant clairement attribuée à l'agent. Lisez les commandes et le diff : c'est eux qui seront exécutés.
 
 ## Approuver depuis le terminal
 
 ```sh
-bssh ai approve            # choisir une requête en attente, la voir en entier, décider
-bssh ai approve --list     # seulement lister ce qui attend
+bssh ai watch              # suivre chaque exécution en direct ; a approuve, d refuse
+bssh ai approve            # choisir une requête en attente, la lire en entier, décider
+bssh ai approve --follow   # répondre aux requêtes les unes après les autres
+bssh ai approve --list     # lister seulement ce qui attend
 bssh ai approve <id> --deny --reason "pas pendant le gel des mises en production"
 ```
 
-Un préfixe de l'identifiant suffit. L'agent reçoit la décision, et un refus arrive avec votre motif, pour qu'il puisse essayer autre chose.
+`bssh ai watch` est la commande à garder ouverte à côté de l'agent : elle montre chaque appel et chaque décision en temps réel et affiche la requête la plus récente devant vous. `bssh ai approve` tranche une seule requête, et un préfixe d'identifiant suffit. L'agent reçoit la décision, et un refus est accompagné de votre motif afin qu'il puisse essayer autre chose.
+
+Les deux lisent les sockets de contrôle de l'environnement actif ; chacune affiche l'environnement qu'elle surveille afin qu'une exécution lancée sous un autre ne soit pas prise pour un agent absent.
 
 ## Approuver depuis l'application de bureau
 
-L'application de bureau a une section IA avec chaque agent en cours, la chronologie de ses appels et de leurs décisions, et un bouton **Arrêter**. Une nouvelle requête ouvre la fenêtre d'approbation avec une notification : les commandes et les hôtes, ce que l'analyse a trouvé, pour un plan chaque étape avec son diff, la vérification et le retour arrière, et la justification de l'agent séparée des faits.
+Ouvrez **AI agents** (<kbd>3</kbd>) dans l'application de bureau pour voir chaque exécution connectée, la chronologie en direct de ses appels et décisions, les **Operator handoffs** en attente, un bouton **Stop** par exécution, ainsi que **Stop all MCP** pour arrêter toutes les exécutions connectées et retirer les approbations en attente d'un seul geste.
+
+Une nouvelle requête ouvre la boîte de dialogue d'approbation avec une notification : les commandes et les hôtes, ce que l'analyseur a relevé, pour un plan chaque étape avec son diff, les étapes de vérification et de retour en arrière, et le motif de l'agent séparé des faits.
 
 <DemoVideo
-	label="Démo : la section agents IA de l'application de bureau. Les appels en lecture seule d'un agent passent les uns après les autres, puis un plan de modification ouvre la fenêtre d'approbation, qu'on fait défiler avant d'approuver."
-	src="/demo/ai-desktop-approval.mp4"
-	poster="/demo/ai-desktop-approval.jpg"
-	caption="Les appels d'une vraie session opencode sur web-1, dans l'application de bureau : les lectures passent seules, le plan de nettoyage attend la fenêtre d'approbation."
+	label="Démo : la vue AI agents de l'application de bureau montrant les appels d'agent en direct, une boîte d'approbation avec diffs et un passage de relais opérateur vers la Console."
+	src="/demo/hero-ai-handoff.mp4"
+	poster="/demo/hero-ai-handoff.jpg"
+	frame="desktop"
+	title="bayesian-ssh-desktop — AI agents"
+	caption="Appels en direct, revue d'approbation et passage de relais dans la vue AI agents de l'application de bureau."
 />
 
 ## Autorisations temporaires
 
-Approuver sans cesse le même type d'appel apprend à approuver sans lire. Une autorisation temporaire laisse passer un type d'appel pendant une durée limitée :
+Approuver sans cesse le même type d'appel finit par habituer à valider sans lire. Une autorisation permet un type d'appel pour une durée limitée :
 
 ```sh
 bssh ai approve <id> --grant 30
 ```
 
-Cela approuve la requête et laisse passer le même outil sur le même hôte et la même cible pendant 30 minutes, sans demander. `bssh ai status` liste les autorisations actives. Elles sont enregistrées comme les approbations.
+Cela approuve la requête et laisse passer le même outil sur le même hôte et la même cible pendant 30 minutes sans redemander. `bssh ai status` liste les autorisations actives, et vous pouvez en révoquer une immédiatement depuis **AI agents** dans l'application de bureau. Les autorisations sont enregistrées dans le journal d'audit comme les approbations.
 
 ## Requêtes sans réponse
 
-Une requête sans réponse est refusée au bout de `approval_timeout_secs`, 300 secondes par défaut. L'agent est informé qu'elle a expiré.
+L'invite dans le client et l'approbation hors bande partagent la même échéance : une requête sans réponse est refusée après `approval_timeout_secs`, soit 300 secondes par défaut. L'agent est informé qu'elle a expiré.
 
-## Suivre et arrêter une session
+## Suivre, mettre en pause et arrêter une exécution
 
 ```sh
 bssh ai status                # agents en cours, approbations en attente, autorisations
-bssh ai stop                  # arrêter la seule session en cours, ou en nommer une, ou --all
-bssh ai log                   # sessions récentes
-bssh ai log <run> --report    # ce qui a changé, avec diffs, approbations et points de retour
+bssh ai stop                  # arrêter l'unique exécution active, ou en nommer une
+bssh ai stop --all            # arrêter toutes les exécutions actives et fermer les tunnels ouverts
+bssh ai resume <run>          # reprendre une exécution mise en pause par le coupe-circuit
+bssh ai log                   # exécutions récentes
+bssh ai log <run> --report    # ce qui a changé, avec diffs, approbations et points d'annulation
 bssh ai replay <run>          # rejouer la sortie enregistrée de ses commandes
 ```
 
+Une exécution qui déclenche le coupe-circuit est **mise en pause**, pas arrêtée : les tunnels éphémères actifs sont fermés, les appels suivants sont refusés avec un message mentionnant `bssh ai resume <run-id-prefix>`, `bssh ai status` affiche `paused: true`, et la commande `bssh ai resume <run>` comme le bouton **Resume** de l'application de bureau lèvent la pause. Seuls les refus de politique sur les propres actions de l'agent comptent pour le coupe-circuit : vos refus, les expirations, les erreurs d'hôte inconnu ou d'arguments, un appel refusé par le profil `observe` et un échec par hôte dans `run_many` ne comptent pas. `bssh ai stop` est définitif, et `resume` refuse une exécution arrêtée.
+
 <Aside type="note">
-Le rapport de session est construit à partir du journal signé, pas rédigé par un modèle. Il liste chaque hôte touché, chaque décision, qui a approuvé quoi et comment, chaque modification avec son diff et son point de retour, et le nombre de secrets masqués.
+Chaque rapport d'exécution est construit strictement à partir du journal d'audit signé et des enregistrements de changements, jamais par un modèle. Voir [Rapports et rétention](/fr/ai/reports-and-retention/) pour exporter un rapport en cinq formats, consulter **AI reports** dans l'application de bureau, et archiver ou purger d'anciennes exécutions.
 </Aside>

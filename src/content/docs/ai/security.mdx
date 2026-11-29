@@ -2,7 +2,7 @@
 title: Security model
 sidebar:
   label: bssh AI
-description: What bssh AI enforces, where it is enforced, how it handles prompt injection and secrets, and the limits you should know before you rely on it.
+description: What bssh AI enforces, where it is enforced, how it hardens parsing, jails and tunnels, how it handles prompt injection and secrets, and the limits you should know before you rely on it.
 ---
 
 import DemoVideo from '../../../components/DemoVideo.astro';
@@ -14,19 +14,25 @@ bssh AI starts from one assumption: **an agent can be steered by anything it rea
 - **The agent holds no credential.** Keys, passwords and certificates stay in bssh. The agent sends tool calls and receives results.
 - **Decisions are deterministic.** A shell parser and your policy decide allow, ask or deny. No model is consulted, so a persuasive request gets the same answer as a plain one.
 - **Out-of-scope hosts don't exist.** The agent can't list them, and naming one fails like a typo.
-- **Changes wait for a person,** who sees the exact command or diff. The agent's own explanation is shown, labelled as the agent's.
-- **Everything is recorded.** Every call, decision, approval and output digest goes to a signed, hash-chained log that can be verified offline.
+- **Changes wait for a person** (unless you explicitly assign `yolo`), who sees the exact command or diff. The agent's own explanation is shown, labelled as the agent's.
+- **Everything is recorded.** Every call, decision, approval, handoff and output digest goes to a signed, hash-chained log that can be verified offline—even after old runs are pruned via `audit/anchor.json`.
 
 ## Where each limit is enforced
 
 | Limit | Enforced by | Holds even if bssh on your machine is bypassed |
 | --- | --- | --- |
-| Scope, policy, approvals, budgets | bssh, on the machine that runs the agent's connection | No |
-| Reads can't write or reach the network | The kernel, on the host (Landlock or bubblewrap) | Yes, on hosts with a jail |
-| An approved command runs only that command | sshd, on the host, through the certificate's forced command | Yes, on hosts that trust your CA (file edits use your connection's credentials) |
+| Scope, policy, approvals, budgets, tunnel cap | bssh, on the machine that runs the agent's connection | No |
+| Reads can't write, open TCP sockets or signal outside the sandbox | The kernel, on the host (Landlock V6 via `setpriv`/`bssh-jail`, or bubblewrap) | Yes, on hosts with a jail |
+| An approved command runs only that command | `sshd`, on the host, through the certificate's forced command | Yes, on hosts that trust your CA (file edits and uploads use your connection's credentials) |
 | Agent writes have no root | The `bssh-agent` user and your sudo rules | Yes, on hosts with the agent user |
 
 `bssh ai doctor` shows which rows apply to each host. A host with none of them is protected by bssh alone, which is still far more than an agent holding your key.
+
+## Parser, jail and tunnel hardening
+
+- **Command analyzer hardening.** Shell commands are parsed into an AST before matching `deny` and `deny_paths`, peeling off wrappers (`sudo`, `env`, `sh -c`, `xargs`, `find -exec`). Brace-expansion overflow and integer-boundary brace bombs are rejected as `unknown`, command length and nesting depth are capped, and glob matching uses `O(pattern × text)` dynamic programming to prevent exponential backtracking DoS.
+- **Landlock V6 jail (`bssh-jail` / `bssh-ai-jail`).** On Linux kernels supporting Landlock ABI V6, the jail restricts filesystem writes, TCP bind/connect (ABI 4+), and abstract Unix socket and signal scopes (ABI 6). It closes inherited file descriptors (`>= 3`), clears the environment to minimal `PATH`, `HOME=/nonexistent` and `LC_ALL=C`, validates every `--read` path strictly (absolute, no `..`, never `/`), and fails closed with exit 126 on partial enforcement. Bubblewrap (`bwrap`) mounts root read-only with a private `/tmp`, no network, and masks literal `deny_paths`.
+- **Ephemeral tunnels.** `open_tunnel` is disabled across all profiles until a policy sets `allow_tunnels: true`, binds only to `127.0.0.1:0`, caps active tunnels at 4 per run, and tears every tunnel down automatically on run stop, `run_ttl` expiry, or circuit-breaker pause.
 
 ## Prompt injection
 
@@ -34,30 +40,35 @@ What bssh does about text that tries to steer the agent:
 
 - Output from servers is returned in fields marked as untrusted data, never mixed into bssh's own instructions to the agent.
 - Reads run in the jail, so injected "read" commands can't change anything or send data out.
-- Commands that fetch and run code, such as `curl … | sh`, are tagged unknown and always ask.
-- A burst of denials or attempts at hosts outside the scope ends the run.
+- Commands that fetch and run code, such as `curl … | sh`, are tagged `unknown` and always ask.
+- A burst of policy denials or repeated probes at hosts outside the scope trips the circuit breaker and **pauses** the run (and tears down active tunnels) until a person inspects it and runs `bssh ai resume <run>` or clicks **Resume** in the desktop app.
 
 <DemoVideo
-	label="Demo: Claude Code works on a prod database host under an observe-only policy. Queries are refused, a password in a log is redacted before the model sees it, and its proposed change is refused."
-	src="/demo/ai-claude-prod.mp4"
-	poster="/demo/ai-claude-prod.jpg"
-	caption="A real run on prod with the observe profile: what the agent reads, what bssh redacts, and the change it is not allowed to make."
+	label="Demo: bssh AI guardrails in action. Secret paths and destructive commands are denied, leaked credentials are redacted before the model sees them, and repeated denials trip the circuit breaker."
+	src="/demo/ai-claude-guardrails.mp4"
+	poster="/demo/ai-claude-guardrails.jpg"
+	frame="terminal"
+	title="Claude Code + bssh AI"
+	caption="Guardrails in a live run: denied secret paths, redacted credentials, blocked destructive commands and a circuit-breaker pause."
 />
 
 ## Secrets
 
-Before output reaches the agent, bssh removes what looks like a secret: private key blocks, cloud and service tokens, JWTs, bearer headers, passwords in `key=value` lines and URLs. Each is replaced by a marker such as `«redacted:aws-key»` and counted in the log. Paths in `deny_paths` (private keys, `.env` files, `/etc/shadow` and others) can't be read at all.
+Before output reaches the agent, bssh removes what looks like a secret: private key blocks, cloud and service tokens, JWTs, bearer headers, passwords in `key=value` lines and URLs. Each is replaced by a marker such as `«redacted:aws-key»` and counted in the log. Saved operator snippets returned by `list_snippets` pass through the same redactor.
 
-This keeps secrets out of the agent's context and out of the model provider's logs. It is pattern-based: it catches the common formats, not every secret your systems may print.
+Paths in `deny_paths` (private keys, `.env` files, `/etc/shadow` and others) cannot be read by `read_file` or downloaded by `fetch_artifact`, which resolves remote symlinks before checking `read_paths`/`deny_paths` and enforces a hard 25 MiB streaming cap. `push_file` also rejects sensitive local paths on your workstation so an agent cannot exfiltrate local keys or `.env` files onto a remote host.
+
+Output redaction is pattern-based: it catches common formats, not every custom secret your systems may print.
 
 ## With bssh Teams
 
-The sync server relays approval requests and stores AI audit events, end-to-end encrypted. It sees which agent acted, when, and who approved. It never sees commands, hosts, output or policies. Policies are signed by an admin, and the gateway refuses one that isn't, or one older than it has already seen.
+The sync server relays approval requests and stores AI audit events, end-to-end encrypted. It sees which agent acted, when, and who approved. It never sees commands, hosts, output or policies. Policies are signed by an admin, and the gateway refuses one that isn't, or one older than it has already seen. See [Teams agents](/ai/teams-agents/) and [Security architecture](/reference/security/).
 
 ## Limits to know
 
-- **In-client confirmation trusts the agent's client.** A client set to approve everything would also approve these requests. That's why the tier is opt-in, limited to low-risk changes and hosts you choose, and recorded as such.
+- **In-client confirmation trusts the agent's client.** A client set to approve everything would also approve these requests. That's why the tier is opt-in, limited to low-risk changes on trusted tags, and recorded as confirmed in the client.
+- **`yolo` removes human approval prompts.** Although `yolo` keeps `scope`, `deny`, `deny_paths`, `write_paths`, `allow_tunnels: false`, redaction and audit active, it lets the agent execute allowed writes without asking. Restrict `yolo` to disposable labs and use **Stop all MCP** or `bssh ai stop --all` if a run misbehaves.
 - **The client name is self-reported.** The log shows which agent an MCP client claims to be, marked as self-reported.
-- **Without a jail, "read-only" is the parser's judgement.** It is conservative, and it can only be as good as its rules. Install bubblewrap or use a recent util-linux to make reads safe by construction.
+- **Without a jail, "read-only" is the parser's judgement.** It is conservative, and it can only be as good as its rules. Install `bssh-jail`, util-linux 2.40+ or `bubblewrap` to make reads safe by construction.
 - **bssh can't stop an agent from using another path.** An agent that has its own shell and your SSH key can still run `ssh`. Don't give agents keys, and install the [Claude Code guard](/ai/quick-start/#keep-agents-on-the-bssh-path) where it applies.
 - **A person still has to read the request.** Plans, diffs and grants keep requests few and clear, but an approval given without reading protects nothing.

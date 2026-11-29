@@ -1,9 +1,9 @@
 ---
 title: Configuration reference
-description: Every bssh setting, its default, and where bssh keeps its configuration, database, recordings and desktop preferences.
+description: Every bssh setting, SQLite v14 database layout, cloud transport URI format, AI policy keys and desktop preferences.
 ---
 
-`bssh` keeps everything on your machine. Settings are JSON files, the connections live in a SQLite database, and each environment has its own copy of both. This page lists every file, every setting and every environment variable the CLI reads.
+`bssh` keeps everything on your machine. Settings are JSON files, connections and operator primitives live in a SQLite database, and each environment has its own copy of both. This page lists every file, setting, cloud transport URI and environment variable the CLI and desktop app read.
 
 ## Where bssh stores its data
 
@@ -21,21 +21,24 @@ Inside it:
       history.db
       backups/
       recordings/
+      ai/
     staging/
       config.json
       history.db
       backups/
       recordings/
+      ai/
 ```
 
 | Path | Contents |
 | --- | --- |
 | `active_env` | Name of the active environment, as plain text. Absent or invalid means `default`. |
-| `desktop_settings.json` | Preferences of the desktop app (theme, terminal, SFTP). The CLI does not read it. |
-| `environments/<name>/config.json` | Settings for that environment. |
-| `environments/<name>/history.db` | SQLite database: connections, tags, aliases, session history, inventory sources, the recording index and Teams state. |
+| `desktop_settings.json` | Preferences of the desktop app (theme, density, terminal, SFTP). The CLI does not read it. |
+| `environments/<name>/config.json` | Settings and AI policies for that environment. |
+| `environments/<name>/history.db` | SQLite v14 database for this environment (see [Database schema](#database-schema-sqlite-v14)). |
 | `environments/<name>/recordings/` | Session recordings, one `.cast` file per session. |
 | `environments/<name>/backups/` | Snapshots written by `bssh backup`, plus the safety copy `bssh restore` takes before overwriting the database. |
+| `environments/<name>/ai/` | AI audit log (`audit/events.jsonl`, `audit/anchor.json`), recordings, change backups, runs database and archives. |
 
 Directories are created with mode `0700` and files with `0600`. `bssh audit --fix` repairs permissions that have become too open.
 
@@ -43,9 +46,27 @@ Directories are created with mode `0700` and files with `0600`. `bssh audit --fi
 Older versions kept `config.json` and `history.db` directly in the configuration root. When `environments/default/` does not exist yet, `bssh` moves them into it.
 :::
 
+## Database schema (SQLite v14)
+
+`history.db` is migrated automatically on open up to schema version 14 (`PRAGMA user_version = 14`). Opening a database created by a newer release fails closed with an upgrade message rather than running against an unknown schema.
+
+Core tables stored per environment:
+
+| Table | Contents |
+| --- | --- |
+| `connections` and `connection_tags` | Saved hosts, routes, bastions, cloud transport URIs, auth settings, agent forwarding flags and normalized tags. |
+| `aliases` | Short names mapped to saved connections. |
+| `sessions` | Session history: timestamps, duration, exit code, transport, working directory, git root, git branch, network context and recording path. |
+| `sources` | Configured inventory sources (`ssh-config`, `ansible`, `tailscale`, `aws`, `gcp`, `terraform`, `kubernetes`, `azure`, `hetzner`, `digitalocean` and synced team vaults). |
+| `tunnels` | Managed SSH tunnel profiles (`-L`, `-R`, `-D`), bind/remote endpoints, descriptions and `auto_reconnect` flags. |
+| `snippets` | Reusable parameterized shell snippets and runbooks, parameter definitions, tags, risk levels and usage counts. |
+| `workspaces` | Saved Desktop Console workspace layouts (split-pane geometry, tab groups and pinned host references). |
+
+Teams state (account, sealed device keys, team keys, pending route confirmations and queued audit events) also lives inside `history.db`.
+
 ## Environments
 
-An environment is a complete, separate set of connections, history and settings. `bssh env` manages them:
+An environment is a complete, separate set of connections, tunnels, snippets, workspaces, history and settings. `bssh env` manages them:
 
 | Command | Effect |
 | --- | --- |
@@ -65,7 +86,7 @@ Environment names are limited to 64 characters. They cannot contain `/`, `\`, `:
 
 ## Settings
 
-Each environment's `config.json` holds its settings. The file is JSON, pretty-printed, rewritten atomically, and created with defaults the first time the environment is used. `bssh config` updates the settings that have a flag; the others are edited in the file.
+Each environment's `config.json` holds its settings. The file is JSON, pretty-printed, rewritten atomically, and created with defaults the first time the environment is used. `bssh config` updates the settings that have a flag; `bssh ai policy set` updates `ai.policies`; the rest can be edited directly in `config.json` or through the desktop app's **Settings** page.
 
 ```json
 {
@@ -76,7 +97,7 @@ Each environment's `config.json` holds its settings. The file is JSON, pretty-pr
   "default_port": 22,
   "use_kerberos_by_default": false,
   "ssh_config_path": "/home/ana/.ssh/config",
-  "log_level": "info",
+  "log_level": "warn",
   "auto_save_history": true,
   "max_history_size": 1000,
   "search_mode": "bayesian",
@@ -99,37 +120,80 @@ Each environment's `config.json` holds its settings. The file is JSON, pretty-pr
     "enabled": true,
     "capture_cwd": true,
     "window_days": 180
+  },
+  "ai": {
+    "policies": {},
+    "record_output": true,
+    "approval_timeout_secs": 300,
+    "trusted_tag_sources": []
   }
 }
 ```
 
 | Setting | Type | Default | Set with | Meaning |
 | --- | --- | --- | --- | --- |
-| `database_path` | path | `<environment dir>/history.db` | — | Database for this environment. A relative path, or one outside the environment directory, is replaced by `<environment dir>/history.db` when the file is loaded. |
+| `database_path` | path | `<environment dir>/history.db` | — | Database for this environment. A relative path, or one outside the environment directory (or containing `..`), is replaced by `<environment dir>/history.db` when loaded. |
 | `default_user` | string | your OS username | `--default-user` | SSH username for new connections. |
-| `default_bastion` | string or `null` | `null` | `--default-bastion`, `--clear-bastion` | Bastion applied to new connections. |
+| `default_bastion` | string or `null` | `null` | `--default-bastion`, `--clear-bastion` | Bastion or cloud transport URI applied to new connections. |
 | `default_bastion_user` | string or `null` | `null` | `--default-bastion-user` | Username on the default bastion. |
 | `default_port` | number | `22` | `--default-port` | SSH port for new connections. |
 | `use_kerberos_by_default` | boolean | `false` | `--use-kerberos` | Enable Kerberos (GSSAPI) for new connections. |
-| `ssh_config_path` | path or `null` | `~/.ssh/config` | — | File `bssh import` reads when `--file` is omitted. The desktop app can change it. |
-| `log_level` | string | `"info"` | `--log-level` | One of `trace`, `debug`, `info`, `warn`, `error`, `off`. |
+| `ssh_config_path` | path or `null` | `~/.ssh/config` | — | File `bssh import` reads when `--file` is omitted. |
+| `log_level` | string | `"warn"` | `--log-level` | One of `trace`, `debug`, `info`, `warn`, `error`, `off`. |
 | `auto_save_history` | boolean | `true` | — | Whether the desktop app writes a session to history. |
 | `max_history_size` | number | `1000` | — | Default number of history entries the desktop app lists. |
-| `search_mode` | string | `"bayesian"` | `--search-mode` | `bayesian` ranks by usage; `fuzzy` matches substrings only. |
-| `transport.force_subprocess` | boolean | `false` | — | Always use the system `ssh` binary. Kerberos and bastion connections use it anyway. |
-| `transport.strict_host_key_checking` | string | `"accept-new"` | — | `strict`, `accept-new` (trust on first use), or `off`. `bssh audit` reports `off` as a finding. |
-| `auth.identity_files` | list of paths | `[]` | — | Extra private keys to offer, on top of the discovered ones. |
-| `auth.use_agent` | boolean | `true` | — | Use ssh-agent when one is available. |
-| `auth.agent_socket` | path or `null` | `null` | — | Explicit agent socket. `null` means read `SSH_AUTH_SOCK`. |
+| `search_mode` | string | `"bayesian"` | `--search-mode` | `bayesian` ranks by usage and context; `fuzzy` matches substrings only. |
+| `transport.force_subprocess` | boolean | `false` | — | Always use the system `ssh` binary. Kerberos, bastion and cloud transport connections use it anyway. |
+| `transport.strict_host_key_checking` | string | `"accept-new"` | `--strict-host-key-checking` | `strict`, `accept-new` (trust on first use) or `off`. OpenSSH aliases `yes`/`no` map to `strict`/`off`. Unknown values fail closed to `strict`. Applies uniformly to the built-in client, subprocess `ssh`, tunnels and bastion hops. `bssh audit` flags `off`. |
+| `auth.identity_files` | list of paths | `[]` | — | Extra private keys to offer, on top of discovered keys. |
+| `auth.use_agent` | boolean | `true` | — | Use `ssh-agent` when one is available. |
+| `auth.agent_socket` | path or `null` | `null` | — | Explicit agent socket passed as `SSH_AUTH_SOCK` to every `ssh`-family command `bssh` runs (built-in client, system `ssh`, `scp`, Files panel, terminal sessions, `bssh ping`, `bssh key copy`). `null` inherits the process environment. |
 | `recording.enabled` | boolean | `false` | `--recording` | Record session output. |
 | `recording.tags` | list of strings | `[]` | `--recording-tags` | Record only connections with one of these tags. Empty records all connections. |
 | `recording.max_bytes_per_session` | number | `52428800` (50 MiB) | — | Stop writing events once a recording reaches this size. |
-| `recording.retention_days` | number | `90` | — | Delete recordings older than this many days. `0` keeps them forever. Pruning runs when a session ends and with `bssh close --cleanup`. |
-| `prediction.enabled` | boolean | `true` | `--prediction` | Use context (repository, hour, previous connection) in ranking. |
-| `prediction.capture_cwd` | boolean | `true` | `--capture-cwd` | Capture the working directory and git root with each session. |
+| `recording.retention_days` | number | `90` | — | Delete recordings older than this many days (`0` keeps them forever). |
+| `prediction.enabled` | boolean | `true` | `--prediction` | Use context (repository, git branch, hour, network context, previous connection) in ranking. |
+| `prediction.capture_cwd` | boolean | `true` | `--capture-cwd` | Capture the working directory, git root and branch with each session. |
 | `prediction.window_days` | number | `180` | — | Days of history used for the context part of the score. |
 
-`bssh config` with no flags prints the current values and rewrites the file with the same settings.
+### AI settings (`ai`)
+
+| Setting | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `ai.record_output` | boolean | `true` | Record `run` output of agent calls as asciicast. |
+| `ai.approval_timeout_secs` | number | `300` | Seconds before an unanswered approval request expires as denied. |
+| `ai.trusted_tag_sources` | list of strings | `[]` | Inventory source names (from `bssh source list`) whose host tags may relax policy scope or `approval.in_client`. Tags on hand-added connections are always trusted; tags from untrusted sources can only tighten (`approval.two_person`). |
+| `ai.policies.<name>` | object | built-in `observe` over `*` for `default` | Named agent policy. See [bssh AI policies](/ai/policies/). |
+
+Each policy under `ai.policies.<name>` accepts:
+
+| Policy field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `profile` | string | `"observe"` | `observe` (read-only), `operate`, `oncall` or `yolo` (autonomous without approval prompts; built-in hard denies and `deny_paths` remain enforced). |
+| `scope.tags` / `scope.hosts` | lists of strings | `[]` | Tags (use `["*"]` for all hosts) and connection-name globs in scope. An explicit policy with empty scope reaches no host. |
+| `allow_tunnels` | boolean | `false` | Opt-in flag permitting loopback-only (`127.0.0.1:0`) ephemeral tunnels via `open_tunnel` / `close_tunnel` (max 4 active per run, torn down on stop, timeout or pause). Defaults to `false` across all profiles, including `yolo`. |
+| `approval` | object | `default: "out-of-band"` | `default` (`in-client`, `out-of-band`, `two-person`), `in_client` tags, `two_person` tags and `two_person_hosts` globs. |
+| `read_paths`, `write_paths`, `deny_paths` | lists of globs | built-in defaults | Readable paths, writable paths and paths never accessible (user `deny_paths` add to built-in denies and cannot drop them). |
+| `deny` | list of patterns | built-in defaults | AST-matched command patterns that are always denied (additive only). |
+| `budgets` | object | profile defaults | `calls_per_min`, `changes_per_run`, `run_ttl` (e.g. `"2h"`) and `max_denials_per_min`. |
+| `redact` | object | `vault_secrets: true`, `patterns: "default"` | Output secret redaction settings (`patterns`: `"default"` or `"off"`). |
+
+## Cloud transport URIs
+
+A connection's `bastion` field (set via `bssh add -b`, `bssh edit --bastion`, `bssh source add --bastion` or the desktop host editor) accepts either a regular jump hostname or one of four cloud transport URIs for zero-open-port SSH:
+
+| Provider | URI format | Target `host` field | Generated transport |
+| --- | --- | --- | --- |
+| AWS Systems Manager (SSM) | `ssm://[region][?profile=<aws-profile>]` | EC2 instance ID (`i-0123456789abcdef0`) | `aws ssm start-session --document-name AWS-StartSSHSession` |
+| Google Cloud IAP | `iap://<project>/<zone>` | GCE instance name | `gcloud compute start-iap-tunnel ... --listen-on-stdin` |
+| Cloudflare Access | `cloudflared://` or `cf://` | Hostname behind Access | `cloudflared access ssh --hostname %h` |
+| Azure Bastion | `az-bastion://<resource-group>/<bastion-name>` | Azure VM resource ID | `az network bastion tunnel` |
+
+```sh
+bssh add app-eu i-0123456789abcdef0 -u ec2-user -b "ssm://eu-west-1?profile=prod"
+bssh add web-gcp web-1 -u deploy -b "iap://my-project/europe-west1-b"
+bssh add internal ssh.example.com -u ops -b "cloudflared://"
+```
 
 ## Environment variables
 
@@ -140,25 +204,25 @@ Each environment's `config.json` holds its settings. The file is JSON, pretty-pr
 | `KRB5_CONFIG` | Kerberos checks | Path to `krb5.conf`, before `/etc/krb5.conf` and `/etc/krb5/krb5.conf`. |
 | `KRB5CCNAME` | Kerberos checks | Ticket cache to inspect, before the default cache from `krb5.conf`. |
 | `USER`, `LOGNAME`, `USERNAME` | Kerberos | Login name when no principal is configured. |
-| `UID` | agent discovery | Owner of the agent sockets to accept; falls back to `id -u`. |
+| `UID` | agent discovery | Owner of agent sockets to accept; falls back to `id -u`. |
 | `HOSTNAME` | `bssh teams init` | Default device name; falls back to `/etc/hostname`, then `device`. |
-| `TERM` | sessions | Terminal type requested for the remote PTY (default `xterm-256color`). |
-| `PATH` | `bssh doctor`, `bssh desktop` | Locating `ssh`, `kinit`, `klist`, and the desktop binary. |
+| `TERM` | sessions | Terminal type requested for the remote PTY (default `xterm-256color`; missing or `dumb` is upgraded for bastion compatibility). |
+| `PATH` | `bssh doctor`, `bssh desktop`, cloud transports | Locating `ssh`, `kinit`, `klist`, cloud CLIs (`aws`, `gcloud`, `cloudflared`, `az`) and the desktop binary. |
 | `HOME` | config and key discovery | Resolving `~` for `ssh_config_path` and `~/.ssh`. |
 | `XDG_CONFIG_HOME` | configuration root | Replaces `~/.config` on Linux. |
 
 ## Desktop app settings
 
-The desktop app stores its own preferences in `desktop_settings.json`, at the configuration root, shared by all environments. It writes the file itself; edit it only when the app is closed.
+The desktop app stores its preferences in `desktop_settings.json`, at the configuration root, shared by all environments. It writes the file itself; edit it only when the app is closed.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `theme` | `"dark"` | `dark`, `light` or `system`. |
-| `density` | `"comfortable"` | `compact`, `comfortable` or `spacious`. |
-| `auto_start_agent` | `false` | Start an ssh-agent with the app. |
-| `custom_agent_socket` | `SSH_AUTH_SOCK` at first run | Agent socket the app uses. |
-| `kerberos_warn_minutes` | `15` | Warn this many minutes before a ticket expires. |
-| `monitor_kerberos` | `true` | Show Kerberos status and expiry warnings. |
+| `density` | `"comfortable"` | `compact` (32 px rows), `comfortable` (40 px rows) or `spacious` (48 px rows). Applied via `data-density` and CSS density tokens (`--row-height`, spacing) across host tables, history, sidebar navigation, menus and settings rows. |
+| `auto_start_agent` | `false` | Start an `ssh-agent` with the app. |
+| `custom_agent_socket` | `SSH_AUTH_SOCK` at first run | Agent socket the app passes explicitly to each connection and `ssh-add`. |
+| `kerberos_warn_minutes` | `15` | Warn this many minutes before a ticket expires (scoped to environments using Kerberos). |
+| `monitor_kerberos` | `true` | Show Kerberos status and expiry warnings when the active environment uses Kerberos. |
 | `default_user` | your OS username | Username prefilled for new connections. |
 | `default_port` | `22` | Port prefilled for new connections. |
 | `fuzzy_search` | `false` | Start the host search in fuzzy mode. |
@@ -191,5 +255,6 @@ That means the snap has its own environments, database and desktop settings, sep
 
 ## Next steps
 
-- [Command reference](/reference/cli/) for every command and option.
+- [Command reference](/reference/cli/) for every core command and option.
+- [bssh AI commands](/reference/cli-ai/) for AI policies, approvals and audit logs.
 - [Troubleshooting](/reference/troubleshooting/) when `bssh doctor` reports a problem.

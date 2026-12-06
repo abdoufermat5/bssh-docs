@@ -5,7 +5,8 @@
 
 const REPO = 'abdoufermat5/bayesian-ssh';
 /** Used only when GitHub can't be reached. */
-const LAST_KNOWN_VERSION = '2.18.0';
+const LAST_KNOWN_VERSION = '2.18.2';
+const SEMVER_TAG_RE = /^v[0-9]+\.[0-9]+\.[0-9]+(?:[0-9A-Za-z.+-]*)?$/;
 
 async function get(path) {
 	const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'bssh-docs' };
@@ -24,11 +25,13 @@ const [repo, release] = await Promise.allSettled([
 ]);
 
 export const repoUrl = `https://github.com/${REPO}`;
-/** Latest release without the leading `v`, e.g. `2.13.2`. */
+/** Latest release without the leading `v`, e.g. `2.18.2`. */
+const rawTag = release.status === 'fulfilled' ? release.value?.tag_name : null;
 export const latestVersion =
-	release.status === 'fulfilled' ? release.value.tag_name.replace(/^v/, '') : LAST_KNOWN_VERSION;
+	typeof rawTag === 'string' && SEMVER_TAG_RE.test(rawTag) ? rawTag.slice(1) : LAST_KNOWN_VERSION;
 /** Stars on GitHub, or `null` when unknown. */
-export const stars = repo.status === 'fulfilled' ? repo.value.stargazers_count : null;
+const rawStars = repo.status === 'fulfilled' ? repo.value?.stargazers_count : null;
+export const stars = Number.isInteger(rawStars) && rawStars >= 0 ? rawStars : null;
 
 if (release.status === 'rejected' || repo.status === 'rejected') {
 	console.warn(`[github] using fallbacks: ${[release, repo].find((r) => r.status === 'rejected').reason}`);

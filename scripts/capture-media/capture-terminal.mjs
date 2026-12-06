@@ -8,9 +8,8 @@ import { DESKTOP_DIR, DEMO_DIR } from "./demo-state.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(path.join(DESKTOP_DIR, "node_modules/playwright"));
 
-const FFMPEG = fs.existsSync("/home/asadiakhou/.local/bin/ffmpeg")
-  ? "/home/asadiakhou/.local/bin/ffmpeg"
-  : "ffmpeg";
+const localFfmpeg = path.join(os.homedir(), ".local/bin/ffmpeg");
+const FFMPEG = process.env.FFMPEG || (fs.existsSync(localFfmpeg) ? localFfmpeg : "ffmpeg");
 
 const FONT_PATH = path.join(
   DESKTOP_DIR,

@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { SCREENSHOTS_DIR, DEMO_DIR } from "./demo-state.mjs";
 
-const FFPROBE = fs.existsSync("/home/asadiakhou/.local/bin/ffprobe")
-  ? "/home/asadiakhou/.local/bin/ffprobe"
-  : "ffprobe";
+const localFfprobe = path.join(os.homedir(), ".local/bin/ffprobe");
+const FFPROBE = process.env.FFPROBE || (fs.existsSync(localFfprobe) ? localFfprobe : "ffprobe");
 
 export const EXPECTED_SCREENSHOTS = [
   "app-console-hosts.png",

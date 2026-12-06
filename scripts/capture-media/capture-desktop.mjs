@@ -18,9 +18,8 @@ const { chromium } = require(path.join(DESKTOP_DIR, "node_modules/playwright"));
 
 const PORT = Number(process.env.CAPTURE_PORT || 1429);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const FFMPEG = fs.existsSync("/home/asadiakhou/.local/bin/ffmpeg")
-  ? "/home/asadiakhou/.local/bin/ffmpeg"
-  : "ffmpeg";
+const localFfmpeg = path.join(process.env.HOME || "", ".local/bin/ffmpeg");
+const FFMPEG = process.env.FFMPEG || (localFfmpeg && fs.existsSync(localFfmpeg) ? localFfmpeg : "ffmpeg");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

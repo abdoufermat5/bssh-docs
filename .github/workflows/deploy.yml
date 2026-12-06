@@ -81,17 +81,13 @@ jobs:
         run: |
           tag=$(gh release view -R "$REPO" --json tagName -q .tagName)
           tmp=$(mktemp -d)
-          if gh release download "$tag" -R "$REPO" -D "$tmp" -p install.sh -p SHA256SUMS -p SHA256SUMS.sigstore.json 2>/dev/null \
-             && [ -f "$tmp/install.sh" ]; then
-            cosign verify-blob --bundle "$tmp/SHA256SUMS.sigstore.json" \
-              --certificate-identity-regexp '^https://github\.com/abdoufermat5/bayesian-ssh/\.github/workflows/release\.yml@refs/(tags/v.+|heads/main)$' \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$tmp/SHA256SUMS"
-            (cd "$tmp" && grep '  install.sh$' SHA256SUMS | sha256sum -c -)
-            echo "install.sh from the $tag release assets, signature and checksum verified"
-          else
-            curl -fsSL "https://raw.githubusercontent.com/$REPO/$tag/install.sh" -o "$tmp/install.sh"
-            echo "::notice::$tag has no install.sh asset; published the script at the $tag tag"
-          fi
+          gh release download "$tag" -R "$REPO" -D "$tmp" -p install.sh -p SHA256SUMS -p SHA256SUMS.sigstore.json
+          test -f "$tmp/install.sh"
+          cosign verify-blob --bundle "$tmp/SHA256SUMS.sigstore.json" \
+            --certificate-identity-regexp '^https://github\.com/abdoufermat5/bayesian-ssh/\.github/workflows/release\.yml@refs/(tags/v.+|heads/main)$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$tmp/SHA256SUMS"
+          (cd "$tmp" && grep '  install.sh$' SHA256SUMS | sha256sum -c -)
+          echo "install.sh from the $tag release assets, signature and checksum verified"
           bash -n "$tmp/install.sh"
           cp "$tmp/install.sh" dist/install.sh
           # Read back by the hourly freshness job.

@@ -5,7 +5,7 @@
 
 const REPO = 'abdoufermat5/bayesian-ssh';
 /** Used only when GitHub can't be reached. */
-const LAST_KNOWN_VERSION = '2.18.2';
+const LAST_KNOWN_VERSION = '2.18.3';
 const SEMVER_TAG_RE = /^v[0-9]+\.[0-9]+\.[0-9]+(?:[0-9A-Za-z.+-]*)?$/;
 
 async function get(path) {

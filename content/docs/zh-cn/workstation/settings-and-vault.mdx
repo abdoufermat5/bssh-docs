@@ -1,0 +1,38 @@
+---
+title: 模块化设置与密码库
+description: 自定义启用组件、配置终端安全防护、管理加密密码库以及导出备份。
+---
+
+设置界面（`Ctrl+7`）划分为 **6 个专注的标签页**，所有配置均会以原子方式持久化保存（`0600` 权限 JSON），跨会话生效。
+
+## 1. Workspace & Deck（工作区与面板）
+- **一键预设**：在 `Minimal SSH`、`Operator`（默认）与 `Full Enterprise` 之间快速切换。
+- **Dock 布局**：切换**始终展开（Always Expanded）**或悬停展开，固定/取消固定各个条目，并使用 `←` / `→` 调整槽位顺序。
+- **11 个组件开关**：独立启用或禁用 `Files`、`Tunnels`、`Snippets`、`Pair Ops`、`AI Jail`、`Trust`、`Teams`、`Replay`、`Credentials Vault`、`Kerberos` 与 `Cloud Sources`。被禁用的组件不会出现在 Dock、顶部栏以及 Focus 工具栏中。
+
+## 2. Appearance（外观）
+- 选择 5 款 WCAG 2.2 AA 主题之一（`Aether Night`、`Tactile Carbon`、`Atelier Porcelain`、`Obsidian Mono`、`Nordic Brass`）。
+- 调整终端字号、行高、合成器窗口模糊度、环境光洗（Ambient Wash）透明度以及**减弱动画（Reduced Motion）**。
+
+## 3. Terminal & Logs（终端与日志）
+- 配置回滚缓冲区行数（`scrollback_lines`）。
+- 开关**选中即复制（Copy on select）**、**多行粘贴确认（Confirm multiline paste）**（防止误粘贴执行多条命令）、**自动录制会话（Auto-record sessions）**以及**危险操作确认（Confirm destructive actions）**（覆盖主机、SFTP、片段与隧道删除）。
+
+## 4. Credentials & Security（凭据与安全）
+管理当前激活环境的加密 SSH 密码库（与 `bssh credentials` 及 MCP 代理共用）：
+
+- **解锁 / 锁定密码库**：每次会话仅需输入一次密码库口令；处于锁定状态时，顶部栏与 Fleet 卡片会显示低干扰的锁定图标。
+- **主机与跳板机独立密码**：为仅支持密码认证的主机设置或清除已存储凭据，密码绝不会以明文形式写入 SQLite、`argv`、导出文件或团队同步数据。
+- **PQC 策略**：设置集群密钥交换协商偏好（`PreferHybrid`、`RequireHybrid` 或 `ClassicalAllowed`）。
+
+<Callout type="warn" title="按环境作用域隔离">
+  存储的密码保存在当前激活环境的 `credentials/` 目录中，切换环境配置时绝不会发生跨环境泄漏或串用。
+</Callout>
+
+## 5. Connections & Backup（连接与备份）
+- 切换、创建或删除相互隔离的环境配置（`default`、`work`、`prod` 等）。
+- 从 `~/.ssh/config` 导入主机、同步外部资产源，以及创建或恢复加密/JSON 备份。
+
+## 6. AI & LLM
+- 配置用于 OSC 133 一键错误诊断和 Markdown 运维手册生成的大模型合成后端（本地 Ollama 模型、OpenAI 兼容接口或 Anthropic）。
+- 查看 MCP 客户端注册状态与脱敏规则。

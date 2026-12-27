@@ -1,0 +1,49 @@
+---
+title: AI 配置与策略档位
+description: 注册 MCP 客户端，配置 observe/operate/yolo 策略档位，处理密码库认证，以及管理无人值守团队代理。
+---
+
+<Callout type="warn" title="代理无法输入交互式提示">
+  代理运行 `bssh ai mcp` 时没有交互式 TTY。请使用 SSH 密钥、`ssh-agent` 或有效的 Kerberos 票据（`kinit`）。如果环境密码库已解锁（通过 `bssh credentials unlock`、GPUI **Settings → Credentials & Security** 或 `BSSH_CREDENTIAL_PASSPHRASE`），同样可以使用已保存的主机密码。密码库处于锁定状态或缺少口令时，程序会立即明确报错而不会挂起等待。
+</Callout>
+
+## 1. 接入您的 MCP 客户端
+
+为您常用的编辑器或代理 CLI 自动注册 `bssh ai mcp`：
+
+```bash
+bssh ai install claude-code
+bssh ai install codex
+bssh ai install cursor
+bssh ai install vscode
+bssh ai install antigravity
+bssh ai install omp
+
+# Verify client registration, sockets, and Landlock support
+bssh ai doctor
+```
+
+传入 `--env <name>` 可将代理的权限严格限定在单一环境内（例如 `bssh ai install claude-code --env staging`）。
+
+## 2. 策略档位（Policy Profiles）
+
+| 策略档位 | 只读工具 | 变更命令 / 文件编辑 | 推荐场景 |
+| --- | --- | --- | --- |
+| `observe` *(默认)* | 允许 | 拒绝 | 生产环境排障与日志分析 |
+| `operate` | 允许 | 需显式审批 | 受引导的部署与配置修复 |
+| `yolo` | 允许 | 在主机白名单内允许 | 临时沙箱与开发虚拟机 |
+
+按主机或按标签配置策略：
+
+```bash
+bssh ai policy show
+bssh ai policy set --tag prod --profile observe
+bssh ai policy set --tag staging --profile operate
+```
+
+## 3. 审批、跳板机与审计报告
+
+- **桌面端审批**：保持 `bayesian-ssh-gpui` 开启后，待审批请求会在 Floating Dock 的 **AI Jail** 徽章中弹出提醒并伴随桌面通知，支持一键 **Approve**、**Deny** 或 **Take Over Terminal**。
+- **跳板机与云路由**：代理会自动继承主机上配置的跳板机、AWS SSM、GCP IAP 或 Kerberos 路由——无需额外编写跳板机配置。
+- **报告与保留策略**：使用 `bssh ai report list` 查看历史运行记录，并在 `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml` 中配置数据保留窗口。
+- **无人值守团队代理**：与 **bssh Teams** 配合使用时，服务账号代理可在 CI 或定时任务中执行只读检查，并将带签名的审计条目上传至团队日志。

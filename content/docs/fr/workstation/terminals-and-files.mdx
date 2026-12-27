@@ -1,0 +1,40 @@
+---
+title: Terminal Focus, Fichiers & Relecture
+description: Terminaux GPU multi-volets, Smart Broadcast avec verrouillage de production, diagnostic d'erreur en 1 clic OSC 133, navigateur SFTP et enregistrement de sessions asciicast.
+---
+
+## Terminal Focus multi-volets
+
+Passez en mode **Focus** (`Ctrl+Shift+F`) pour disposer de **1, 2 ou 3** volets de terminal GPU côte à côte sans distraction, propulsés par `alacritty_terminal`. Le Floating Dock se replie alors en une **Focus Pill** compacte affichant la session active, le badge `PQ`/`CL` et le nombre de volets.
+
+### Outils intégrés au terminal
+- **Recherche en ligne (`Ctrl+Shift+F`)** : Recherche incrémentale dans le scrollback directement à l'intérieur du volet actif.
+- **Blocs de commandes OSC 133** : Détecte automatiquement les invites, commandes et codes de sortie — en exposant **Copy Cmd**, **Copy Out** et **1-Click Diagnose** sur les commandes en échec (anonymisées avant synthèse).
+- **OSC 7 & OSC 9;4** : Suit le répertoire de travail distant et affiche les barres de progression natives directement dans l'en-tête du volet.
+- **Pastilles d'accès rapide** : Les pastilles `Tunnels`, `Snippets` et `Pair` (conditionnées aux modules activés) dans la barre d'outils Focus ouvrent des panneaux utilitaires sans quitter votre terminal.
+
+## Smart Broadcast (avec verrouillage de sécurité production)
+
+Envoyez des frappes clavier vers plusieurs volets simultanément tout en protégeant les hôtes de production :
+
+- **Verrouillé par défaut** : Toute cible portant le tag `prod` démarre verrouillée et reste exclue de la diffusion.
+- **Déverrouillage explicite** : Déverrouiller les cibles de production exige de saisir la phrase exacte `UNLOCK PROD`. Le reverrouillage sécurise immédiatement tous les volets `prod`.
+- **Comparaison de divergence en direct** : Met en mémoire tampon jusqu'à 32 Kio par volet et calcule les différences ligne par ligne par rapport au volet de référence, affichant une bannière de divergence dès qu'un hôte répond différemment.
+
+## Vue Flotte & Exécution par lots
+
+- Filtrez les hôtes enregistrés à l'aide de puces de tags dynamiques ou de la recherche floue.
+- Chaque carte d'hôte propose **Connect**, **Files** (SFTP direct), **Edit** (modale complète à 8 champs + route cloud), **Duplicate**, **Copy SSH** et l'explication bayésienne **Why this rank?**.
+- Exécutez des commandes sur des flottes taguées depuis **Batch Exec** avec des panneaux stdout/stderr défilables par hôte.
+
+## Navigateur de fichiers SFTP distant
+
+- Fil d'Ariane cliquable, barre de chemin distant éditable et filtrage instantané par nom de fichier.
+- Envoi, téléchargement, **Renommage** en ligne et **Suppression** protégée par confirmation, avec suivi de progression des transferts en direct.
+- Utilise automatiquement les identifiants du coffre-fort de mots de passe déverrouillé de l'environnement (avec repli sur SCP lorsque le SFTP natif rejette l'authentification par mot de passe).
+
+## Enregistrement en direct, Relecture & Historique des connexions
+
+- Cliquez sur **Record** (`REC`) dans la barre d'outils Terminal Focus — ou activez **Auto-record sessions** dans les paramètres — pour capturer des enregistrements **asciicast v2** standard dans `~/.local/share/bayesian-ssh/recordings/`.
+- Ouvrez **Replay** pour parcourir les enregistrements grâce aux marqueurs de commandes OSC 133 cliquables, vérifier les signatures PQC hybrides des enregistrements et cliquer sur **Export Runbook (MD)** pour synthétiser un runbook Markdown propre.
+- Basculez sur l'onglet **Connection History** aux côtés de Replay pour consulter les sessions passées, leurs durées et leurs codes de sortie.

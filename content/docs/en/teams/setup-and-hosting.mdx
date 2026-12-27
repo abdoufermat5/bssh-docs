@@ -1,0 +1,45 @@
+---
+title: Teams Setup, Sync & Self-Hosting
+description: Initialize device identity, create teams, approve devices, sync vaults, inspect audit logs, and self-host your own Teams server.
+---
+
+## 1. Initialize your device & create a team
+
+```bash
+# Sign in or register your device against your Teams server
+bssh teams init --server https://teams.example.com --email you@example.com
+
+# Create a team and share tagged hosts
+bssh teams create platform-ops
+bssh teams share platform-ops --tag prod
+bssh teams sync
+```
+
+## 2. Invite teammates & approve devices
+
+```bash
+# Admin invites a teammate (prints one-time token + admin fingerprint)
+bssh teams invite platform-ops sara@example.com --role member
+
+# Teammate joins by pinning the admin's fingerprint out of band
+bssh teams join <INVITE_TOKEN> --fingerprint <ADMIN_FP>
+
+# Admin approves the new device (also available in GPUI Trust → Teams Vault)
+bssh teams members platform-ops
+bssh teams approve platform-ops <DEVICE_ID>
+```
+
+In the native GPUI workstation, open **Trust → Teams Vault** to unlock/lock the team vault, trigger live network sync, and approve pending teammate devices directly from the UI.
+
+## 3. Signed Audit Log
+
+Every vault mutation, device approval, Pair Ops session, and AI agent run can be verified against Ed25519 device signatures:
+
+```bash
+bssh teams audit platform-ops --limit 50
+bssh teams audit platform-ops --verify
+```
+
+## 4. Self-Hosting
+
+The open-source `bssh-teams-proto` wire protocol defines the exact zero-knowledge API contract. You can point any client (`--server https://teams.yourcorp.internal`) at your own self-hosted Teams server—whether deployed on bare metal, Docker, or Kubernetes—with zero plaintext exposure to the host or database.

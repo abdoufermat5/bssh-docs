@@ -1,0 +1,59 @@
+---
+title: Túneles, Snippets, Exec y bssh-mux
+description: Supervisa reenvíos de puertos SSH, ejecuta snippets parametrizados sobre la flota, lanza comandos o cargas en paralelo y mantén sesiones remotas persistentes con bssh-mux.
+---
+
+## Túneles gestionados (`-L`, `-R`, `-D`)
+
+Guarda perfiles de túnel reutilizables una sola vez y supervísalos desde la CLI o el panel **Tunnels** de GPUI:
+
+```bash
+# Reenvío local (Postgres en localhost:5432)
+bssh tunnel add pg-prod db-prod -L 5432:127.0.0.1:5432
+
+# Proxy dinámico SOCKS5
+bssh tunnel add corp-proxy jump-eu -D 1080
+
+# Iniciar, inspeccionar y detener
+bssh tunnel start pg-prod
+bssh tunnel status
+bssh tunnel stop pg-prod
+```
+
+## Snippets parametrizados
+
+Almacena comandos operativos repetibles con marcadores de posición `{{variable}}`:
+
+```bash
+bssh snippet add tail-service "journalctl -u {{service}} -n {{lines}} --no-pager" --tag ops
+bssh snippet run tail-service web-prod --var service=nginx --var lines=50
+```
+
+En el panel **Snippets** de GPUI, haz clic en **Edit** o **Run** para rellenar las variables de forma interactiva antes de enviarlas a la terminal activa o a una flota etiquetada.
+
+## `exec` y `upload` en paralelo sobre la flota
+
+Ejecuta comandos puntuales o transfiere archivos de forma concurrente en hosts individuales, etiquetas o todos los hosts:
+
+```bash
+# Previsualiza objetivos primero con --dry-run
+bssh exec -t prod --dry-run -- systemctl is-active nginx
+
+# Ejecuta en todos los hosts prod con timeout y límite de salida
+bssh exec -t prod --timeout 30 --max-output 65536 -- df -h /
+
+# Subida paralela de archivos / directorios en hosts etiquetados
+bssh upload ./nginx.conf -t prod:/etc/nginx/conf.d/app.conf
+```
+
+## Sesiones remotas persistentes (`bssh-mux`)
+
+`bssh-mux` es un demonio multiplexor ligero en Rust distribuido junto a `bssh`. Cuando se instala en un servidor remoto, mantiene los PTY vivos ante cortes de red, suspensiones del portátil y cambios de VPN:
+
+```bash
+# Lista o conéctate a sesiones mux persistentes
+bssh sessions list web-prod
+bssh connect web-prod --mux
+```
+
+Combinado con el workstation GPUI, al reconectar se restauran de inmediato el historial de desplazamiento y los procesos en ejecución sin perder trabajo.

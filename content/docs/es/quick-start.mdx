@@ -1,0 +1,67 @@
+---
+title: Inicio rápido
+description: Importa tus hosts SSH, conéctate con búsqueda bayesiana, lanza el workstation nativo GPUI y conecta un agente de IA en tres minutos.
+---
+
+<Steps>
+  <Step>
+    ### Importa tus hosts existentes
+
+    Lleva cada bloque `Host` de `~/.ssh/config` al inventario SQLite local de Bayesian SSH (tu archivo original nunca se modifica):
+
+    ```bash
+    bssh import
+    bssh list
+    ```
+
+    O añade un host directamente con etiquetas y un bastión:
+
+    ```bash
+    bssh add web-prod web.example.com -u deploy --bastion jump-eu --tag prod --tag web
+    ```
+  </Step>
+
+  <Step>
+    ### Conéctate con búsqueda difusa bayesiana
+
+    Pasa cualquier nombre parcial o etiqueta; no hace falta recordar nombres de host exactos:
+
+    ```bash
+    bssh connect webprod
+    bssh why webprod     # inspecciona el desglose exacto de la puntuación bayesiana
+    ```
+  </Step>
+
+  <Step>
+    ### Lanza el Workstation nativo GPUI
+
+    Inicia `bayesian-ssh-gpui` desacoplado de tu shell:
+
+    ```bash
+    bssh desktop
+    ```
+
+    Pulsa `Ctrl+K` (o `⌘K`) para abrir la Paleta de comandos Spotlight, conectarte a cualquier host, cambiar de vista o ejecutar acciones. Abre **Settings → Workspace & Deck** para elegir un preajuste (`Minimal SSH`, `Operator` o `Full Enterprise`) y personalizar qué componentes aparecen en tu Floating Dock.
+  </Step>
+
+  <Step>
+    ### Activa el autocompletado de shell y la gobernanza de IA opcional
+
+    ```bash
+    # Autocompletado de shell (bash, zsh, fish, nushell, powershell)
+    bssh completions zsh > ~/.zfunc/_bssh
+
+    # Opcional: registra el servidor MCP gobernado por políticas para tu agente de IA
+    bssh ai install claude-code
+    bssh ai doctor
+    ```
+  </Step>
+</Steps>
+
+## Próximos pasos
+
+<Cards>
+  <Card title="Spatial Canvas y Floating Dock" description="Personaliza módulos, fija el dock y domina la Paleta de comandos ^K." href="/es/docs/workstation/spatial-canvas/" />
+  <Card title="Bastiones y transportes cloud" description="Enruta mediante AWS SSM, GCP IAP, Cloudflare, Azure y K8s." href="/es/docs/cli/bastions-and-cloud/" />
+  <Card title="Configuración de bssh AI" description="Configura políticas, aprobaciones y traspaso de terminal en vivo." href="/es/docs/ai/setup-and-policies/" />
+</Cards>

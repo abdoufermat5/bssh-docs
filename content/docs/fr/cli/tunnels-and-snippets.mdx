@@ -1,0 +1,59 @@
+---
+title: Tunnels, Snippets, Exec & bssh-mux
+description: Supervisez des redirections de ports SSH, exécutez des snippets paramétrés sur la flotte, lancez des commandes/envois en parallèle et conservez vos sessions distantes avec bssh-mux.
+---
+
+## Tunnels gérés (`-L`, `-R`, `-D`)
+
+Enregistrez vos profils de tunnels réutilisables une seule fois et supervisez-les depuis la CLI ou le tiroir Tunnels de GPUI :
+
+```bash
+# Redirection locale (Postgres sur localhost:5432)
+bssh tunnel add pg-prod db-prod -L 5432:127.0.0.1:5432
+
+# Proxy dynamique SOCKS5
+bssh tunnel add corp-proxy jump-eu -D 1080
+
+# Démarrer, inspecter et arrêter
+bssh tunnel start pg-prod
+bssh tunnel status
+bssh tunnel stop pg-prod
+```
+
+## Snippets paramétrés
+
+Stockez des commandes opérationnelles répétables avec des variables `{{variable}}` :
+
+```bash
+bssh snippet add tail-service "journalctl -u {{service}} -n {{lines}} --no-pager" --tag ops
+bssh snippet run tail-service web-prod --var service=nginx --var lines=50
+```
+
+Dans le tiroir Snippets de GPUI, cliquez sur **Edit** ou **Run** pour renseigner les variables de manière interactive avant d'envoyer la commande vers le terminal actif ou une flotte taguée.
+
+## `exec` & `upload` en parallèle sur la flotte
+
+Exécutez des commandes ponctuelles ou transférez des fichiers simultanément sur un hôte, un tag ou toute la flotte :
+
+```bash
+# Prévisualiser d'abord les cibles avec --dry-run
+bssh exec -t prod --dry-run -- systemctl is-active nginx
+
+# Exécuter sur tous les hôtes prod avec délai d'expiration et limite de sortie
+bssh exec -t prod --timeout 30 --max-output 65536 -- df -h /
+
+# Envoi parallèle de fichier ou répertoire sur des hôtes tagués
+bssh upload ./nginx.conf -t prod:/etc/nginx/conf.d/app.conf
+```
+
+## Sessions distantes persistantes (`bssh-mux`)
+
+`bssh-mux` est un démon multiplexeur léger en Rust fourni avec `bssh`. Une fois installé sur un serveur distant, il maintient les PTY actifs en cas de coupure réseau, de mise en veille du poste ou de changement de VPN :
+
+```bash
+# Lister ou s'attacher aux sessions mux persistantes
+bssh sessions list web-prod
+bssh connect web-prod --mux
+```
+
+Combiné à la station de travail GPUI, la reconnexion restaure immédiatement le scrollback et les processus en cours sans perdre votre travail.

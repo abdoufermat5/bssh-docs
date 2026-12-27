@@ -1,0 +1,73 @@
+---
+title: 连接、搜索与资产清单
+description: 管理主机与别名、贝叶斯模糊排序、隔离环境以及 10 种动态资产源提供方。
+---
+
+## 添加与管理主机
+
+```bash
+bssh add web-prod web.example.com -u deploy -p 22 \
+  -i ~/.ssh/id_ed25519 --bastion jump-eu --tag prod --tag web
+
+bssh list                       # list hosts ranked by Bayesian score
+bssh list --tag prod            # filter by tag
+bssh show web-prod              # inspect full route & metadata
+bssh edit web-prod --port 2222  # modify fields
+bssh remove web-prod            # remove host
+```
+
+### 别名（Aliases）
+
+为冗长的主机名创建简短好记的别名：
+
+```bash
+bssh alias add wp web-prod
+bssh connect wp
+```
+
+## 贝叶斯搜索与 `bssh why`
+
+每次建立连接时，Bayesian SSH 都会更新本地统计模型，综合考量以下维度：
+- **访问频率与近期度**（指数时间衰减）
+- **连接成功率**（对频繁失败的端点进行降权）
+- **本地上下文**（当前 Git 仓库、Git 分支、UTC 时段分桶、星期几、所在网络以及上一次跳转目标）
+
+查看任意查询词的详细评分拆解：
+
+```bash
+bssh connect prod               # connects to top-ranked match
+bssh why prod                   # prints factor-by-factor score breakdown
+```
+
+## 隔离环境（Isolated Environments）
+
+将个人、客户与生产环境的资产清单清晰隔离开来——每个环境都在 `~/.config/bayesian-ssh/environments/<name>/` 下拥有独立的 SQLite 数据库、隧道、片段、AI 策略以及加密密码库：
+
+```bash
+bssh env list
+bssh env create staging
+bssh env use staging
+bssh --env prod connect web-prod   # one-off override
+```
+
+## 10 种资产源与导入导出
+
+直接从现有工具拉取主机清单，无需再维护重复配置文件：
+
+| 提供方 | 示例 |
+| --- | --- |
+| OpenSSH (`~/.ssh/config`) | `bssh import` |
+| Ansible 清单 | `bssh source add ansible ./hosts.ini` |
+| AWS EC2 / SSM | `bssh source add aws --region eu-west-1` |
+| GCP Compute / IAP | `bssh source add gcp --project my-prod` |
+| Azure VMs | `bssh source add azure --subscription <id>` |
+| DigitalOcean / Hetzner | `bssh source add digitalocean` / `hetzner` |
+| Terraform 状态文件 | `bssh source add terraform ./terraform.tfstate` |
+| Kubernetes / Tailscale | `bssh source add k8s` / `tailscale` |
+
+```bash
+bssh source sync                # refresh all configured sources
+bssh export -o hosts.json       # export inventory (never includes passwords)
+bssh backup create backup.bssh  # create full encrypted backup
+bssh restore backup.bssh        # restore into active environment
+```

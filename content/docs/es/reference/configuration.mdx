@@ -1,0 +1,40 @@
+---
+title: Configuración y Solución de Problemas
+description: Ubicaciones de archivos, variables de entorno, flags de ejecución de GPUI y pasos comunes de solución de problemas.
+---
+
+## Disposición de archivos y directorios
+
+| Ruta | Propósito |
+| --- | --- |
+| `~/.config/bayesian-ssh/active_env` | Nombre del perfil de entorno activo (`default` inicialmente). |
+| `~/.config/bayesian-ssh/environments/<env>/bssh.db` | Base de datos SQLite que almacena conexiones, alias, túneles, snippets e historial bayesiano. |
+| `~/.config/bayesian-ssh/environments/<env>/credentials/` | Bóveda de contraseñas SSH cifrada con alcance por entorno (nunca sincronizada ni exportada). |
+| `~/.config/bayesian-ssh/gui-settings.json` | Ajustes atómicos `0600` de GPUI (módulos habilitados, orden del dock, tema y preferencias de terminal). |
+| `~/.local/share/bayesian-ssh/recordings/` | Grabaciones asciicast v2 `.cast` y archivos adjuntos de firma PQC híbrida. |
+
+## Variables de entorno
+
+| Variable | Efecto |
+| --- | --- |
+| `BSSH_ENV` | Anula el perfil de entorno activo para la shell actual. |
+| `BSSH_CREDENTIAL_PASSPHRASE` | Frase de paso de desbloqueo no interactivo de la bóveda para scripts y `bssh ai mcp`. |
+| `BSSH_ASKPASS_BIN` | Ruta explícita al binario CLI `bayesian-ssh` utilizado por el asistente askpass de contraseñas almacenadas. |
+| `RUST_LOG` | Filtro de registros de diagnóstico (p. ej., `RUST_LOG=info,bayesian_ssh_gpui=debug`). |
+| `RUST_FONTCONFIG_DLOPEN` | Establécelo en `1` en sistemas Linux que cargan `libfontconfig` dinámicamente en tiempo de ejecución. |
+| `NO_COLOR` | Desactiva los colores ANSI en la salida de la CLI y en `install.sh`. |
+
+## Solución de problemas
+
+### La ventana de GPUI no se abre en Linux
+Asegúrate de tener instalados un controlador Vulkan (`mesa-vulkan-drivers` o controlador de GPU del fabricante) y `libxkbcommon` / `libfontconfig`. Lanza la aplicación con diagnósticos para ver la selección del adaptador:
+
+```bash
+RUST_LOG=info,bayesian_ssh_gpui=debug bayesian-ssh-gpui
+```
+
+### Un host con autenticación solo por contraseña falla en el agente de IA o SFTP
+Los agentes y SFTP nunca solicitan contraseñas de forma interactiva. Desbloquea primero la bóveda en GPUI (**Settings → Credentials & Security**) o ejecuta `bssh credentials unlock` (o exporta `BSSH_CREDENTIAL_PASSPHRASE`) en el mismo perfil de entorno.
+
+### No se detecta el ticket Kerberos dentro de Snap
+Los snaps estrictos aíslan `/tmp` y no pueden leer las cachés KCM/KEYRING del host. Adquiere los tickets dentro del snap (`Trust → Keys, Agent & Kerberos`) o cambia a una instalación nativa `.deb`, `.rpm` o `install.sh`.

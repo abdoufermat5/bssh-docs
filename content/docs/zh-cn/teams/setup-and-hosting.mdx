@@ -1,0 +1,45 @@
+---
+title: Teams 配置、同步与自托管
+description: 初始化设备身份、创建团队、审批设备、同步加密库、检查审计日志以及自托管 Teams 服务器。
+---
+
+## 1. 初始化设备并创建团队
+
+```bash
+# Sign in or register your device against your Teams server
+bssh teams init --server https://teams.example.com --email you@example.com
+
+# Create a team and share tagged hosts
+bssh teams create platform-ops
+bssh teams share platform-ops --tag prod
+bssh teams sync
+```
+
+## 2. 邀请队友并审批设备
+
+```bash
+# Admin invites a teammate (prints one-time token + admin fingerprint)
+bssh teams invite platform-ops sara@example.com --role member
+
+# Teammate joins by pinning the admin's fingerprint out of band
+bssh teams join <INVITE_TOKEN> --fingerprint <ADMIN_FP>
+
+# Admin approves the new device (also available in GPUI Trust → Teams Vault)
+bssh teams members platform-ops
+bssh teams approve platform-ops <DEVICE_ID>
+```
+
+在原生 GPUI 工作站中，打开 **Trust → Teams Vault** 即可直接在界面上解锁/锁定团队加密库、触发实时网络同步以及审批待加入的队友设备。
+
+## 3. 签名审计日志
+
+每一项加密库变更、设备审批、Pair Ops 会话以及 AI 代理运行记录，均可通过 Ed25519 设备签名进行密码学验证：
+
+```bash
+bssh teams audit platform-ops --limit 50
+bssh teams audit platform-ops --verify
+```
+
+## 4. 自托管（Self-Hosting）
+
+开源的 `bssh-teams-proto` 传输协议定义了完整的零知识 API 契约。您可以将任意客户端（`--server https://teams.yourcorp.internal`）指向自己部署的自托管 Teams 服务器——无论是部署在裸金属、Docker 还是 Kubernetes 上——全程不对宿主机或数据库暴露任何明文信息。

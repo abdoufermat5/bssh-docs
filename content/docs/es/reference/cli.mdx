@@ -1,0 +1,55 @@
+---
+title: Referencia de CLI
+description: Referencia completa de comandos para bssh, bssh credentials, bssh ai, bssh teams y bssh-mux.
+---
+
+`bssh` es un enlace simbólico alias de `bayesian-ssh`. Pasa `--env <name>` antes de cualquier subcomando para apuntar a un perfil de entorno específico.
+
+## Conexiones principales y búsqueda
+
+| Comando | Descripción |
+| --- | --- |
+| `bssh connect <QUERY>` | Conecta con la coincidencia mejor clasificada por el motor bayesiano (selector interactivo si es ambigua). |
+| `bssh why <QUERY>` | Explica la puntuación exacta de clasificación bayesiana para los hosts coincidentes. |
+| `bssh add <NAME> <HOST> [OPTIONS]` | Guarda un host (`-u`, `-p`, `-i`, `--bastion`, `--kerberos`, `--forward-agent`, `--tag`). |
+| `bssh list [--tag <TAG>]` | Lista las conexiones guardadas ordenadas por puntuación bayesiana. |
+| `bssh show <TARGET>` / `bssh edit <TARGET>` / `bssh remove <TARGET>` | Inspecciona, actualiza o elimina una conexión guardada. |
+| `bssh alias add\|list\|remove` | Gestiona alias cortos de host. |
+| `bssh import` / `bssh export` | Importa `~/.ssh/config` o exporta el inventario en JSON. |
+| `bssh source add\|list\|sync\|remove` | Sincroniza hosts desde Ansible, AWS, GCP, Azure, Terraform, K8s, Tailscale, etc. |
+| `bssh desktop` | Lanza el workstation nativo GPUI (`bayesian-ssh-gpui`) en segundo plano. |
+
+## Operaciones, túneles y sesiones
+
+| Comando | Descripción |
+| --- | --- |
+| `bssh exec [TARGET\|-t TAG\|--all] -- <CMD>` | Ejecuta un comando en uno o varios hosts en paralelo (`--dry-run`, `--timeout`, `--max-output`). |
+| `bssh upload <LOCAL> <TARGET:REMOTE>` | Sube archivos o directorios en paralelo entre hosts. |
+| `bssh tunnel add\|start\|stop\|status\|remove` | Gestiona túneles SSH persistentes `-L`, `-R` y `-D`. |
+| `bssh snippet add\|list\|run\|remove` | Guarda y ejecuta snippets de comandos parametrizados con `{{var}}`. |
+| `bssh history [-c HOST] [--days N] [--failed]` | Inspecciona el historial de conexiones y los códigos de salida. |
+| `bssh replay <ID> [--speed N] [--runbook -o FILE]` | Reproduce una grabación asciicast v2 o sintetiza un runbook en Markdown. |
+| `bssh sessions list` | Inspecciona sesiones remotas activas de `bssh-mux`. |
+
+## Credenciales, claves, auditoría y entornos
+
+| Comando | Descripción |
+| --- | --- |
+| `bssh credentials set <TARGET> [--bastion] [--password-stdin]` | Almacena una contraseña cifrada de host o bastión. |
+| `bssh credentials list\|unlock\|lock\|forget` | Gestiona la bóveda de contraseñas del entorno activo. |
+| `bssh key list\|generate\|copy-id\|agent` | Gestiona claves SSH locales, entradas del agente y certificados de usuario. |
+| `bssh audit` / `bssh ping <TARGET>` | Ejecuta comprobaciones de postura de seguridad o prueba la conectividad. |
+| `bssh env list\|create\|use\|remove` | Gestiona perfiles de entorno aislados. |
+| `bssh backup create\|restore` | Crea o restaura copias de seguridad completas del entorno. |
+| `bssh completions <SHELL>` | Genera autocompletado (`bash`, `zsh`, `fish`, `elvish`, `powershell`). |
+
+## bssh AI y bssh Teams
+
+| Comando | Descripción |
+| --- | --- |
+| `bssh ai install <CLIENT>` | Registra el servidor MCP para Claude Code, Codex, Cursor, VS Code, Antigravity u omp. |
+| `bssh ai mcp` | Inicia el servidor MCP local por stdio (invocado por clientes de agentes). |
+| `bssh ai explain --host <H> "<CMD>"` | Ejecuta en seco el analizador AST y el motor de políticas sobre un comando. |
+| `bssh ai policy show\|set` | Inspecciona o modifica perfiles de IA por host o etiqueta (`observe`, `operate`, `yolo`). |
+| `bssh ai doctor` / `bssh ai report` | Verifica la configuración o inspecciona transcripciones firmadas de sesiones de IA. |
+| `bssh teams init\|create\|invite\|join\|approve\|share\|sync\|audit` | Gestiona bóvedas de equipo cifradas de extremo a extremo, dispositivos y registros de auditoría firmados. |

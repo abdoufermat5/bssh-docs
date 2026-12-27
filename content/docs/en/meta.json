@@ -1,0 +1,20 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "---Start---",
+    "index",
+    "installation",
+    "quick-start",
+    "---Workstation (GPUI)---",
+    "workstation",
+    "---CLI & Fleet---",
+    "cli",
+    "---bssh AI---",
+    "ai",
+    "---Teams & Pair Ops---",
+    "teams",
+    "---Security & Reference---",
+    "security",
+    "reference"
+  ]
+}

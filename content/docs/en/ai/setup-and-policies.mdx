@@ -1,0 +1,49 @@
+---
+title: AI Setup & Policy Profiles
+description: Register MCP clients, configure observe/operate/yolo policy profiles, handle password vaults, and manage unattended team agents.
+---
+
+<Callout type="warn" title="Agents cannot type interactive prompts">
+  An agent runs `bssh ai mcp` with no interactive TTY. Use SSH keys, `ssh-agent`, or a valid Kerberos ticket (`kinit`). Stored host passwords also work once the environment vault is unlocked (`bssh credentials unlock`, GPUI **Settings → Credentials & Security**, or `BSSH_CREDENTIAL_PASSPHRASE`). A locked vault or missing passphrase fails fast with a clear error instead of hanging.
+</Callout>
+
+## 1. Connect your MCP client
+
+Register `bssh ai mcp` automatically for your preferred editor or agent CLI:
+
+```bash
+bssh ai install claude-code
+bssh ai install codex
+bssh ai install cursor
+bssh ai install vscode
+bssh ai install antigravity
+bssh ai install omp
+
+# Verify client registration, sockets, and Landlock support
+bssh ai doctor
+```
+
+Pass `--env <name>` to scope an agent strictly to one environment (for example `bssh ai install claude-code --env staging`).
+
+## 2. Policy profiles
+
+| Profile | Read-Only Tools | Mutating Commands / Edits | Recommended Use |
+| --- | --- | --- | --- |
+| `observe` *(default)* | Allowed | Denied | Production triage & log analysis |
+| `operate` | Allowed | Requires explicit approval | Guided deployments & config fixes |
+| `yolo` | Allowed | Allowed within host allowlist | Ephemeral sandboxes & dev VMs |
+
+Configure per-host or per-tag policies:
+
+```bash
+bssh ai policy show
+bssh ai policy set --tag prod --profile observe
+bssh ai policy set --tag staging --profile operate
+```
+
+## 3. Approvals, Bastions & Reports
+
+- **Desktop approvals**: Keep `bayesian-ssh-gpui` open; pending requests appear in the **AI Jail** badge on the Floating Dock with desktop notifications and 1-click **Approve**, **Deny**, or **Take Over Terminal**.
+- **Bastion & cloud routes**: Agents inherit the exact jump host, AWS SSM, GCP IAP, or Kerberos route configured on the host—no separate bastion config required.
+- **Reports & retention**: Inspect past runs with `bssh ai report list` and configure retention windows in `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml`.
+- **Unattended Team Agents**: When paired with **bssh Teams**, service-account agents can run read-only checks on CI/schedules with signed audit entries uploaded to your team log.

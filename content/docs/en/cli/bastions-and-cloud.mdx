@@ -1,0 +1,47 @@
+---
+title: Bastions & Cloud Transports
+description: Route connections transparently through jump hosts, Kerberos bastions, AWS SSM, GCP IAP, Cloudflare Access, Azure Bastion, and container endpoints.
+---
+
+Bayesian SSH treats jump hosts, zero-IP cloud tunnels, and hypervisor/container consoles as first-class connection routes—identical across CLI, SFTP, tunnels, `bssh exec`, and the GPUI Spatial Canvas.
+
+## Bastions & Jump Chains
+
+```bash
+# Single jump host
+bssh add app-01 10.0.12.4 -u deploy --bastion jump-eu
+
+# Kerberos-authenticated bastion with ticket forwarding (-K)
+bssh add corp-db db.internal -u ops --bastion krb-jump --kerberos
+```
+
+In the GPUI **Add / Edit Host** modal, pick **Bastion** from the route selector and optionally configure a dedicated **Bastion User**, **Forward Agent (`-A`)**, and **Use Kerberos (`-K`)**.
+
+## Cloud Transports (Zero Public IP)
+
+Encode the transport directly in the host URI (or pick its preset in the GPUI Host Modal):
+
+| Transport | URI Format | Underlying CLI |
+| --- | --- | --- |
+| **AWS SSM** | `ssm://i-0a1b2c3d4e5f67890?region=eu-west-1` | `aws ssm start-session` |
+| **GCP IAP** | `iap://web-vm-1?project=my-proj&zone=europe-west1-b` | `gcloud compute start-iap-tunnel` |
+| **Cloudflare Access** | `cloudflared://ssh.internal.example.com` | `cloudflared access ssh` |
+| **Azure Bastion** | `az-bastion://rg-prod/bastion-eu/vm-api-01` | `az network bastion ssh` |
+
+```bash
+bssh add db-aws "ssm://i-0a1b2c3d4e5f67890?region=eu-west-1" -u ec2-user --tag prod
+bssh connect db-aws
+```
+
+## Hypervisors & Containers
+
+Connect interactively from both the CLI and GPUI Spatial Canvas:
+
+- **Proxmox VE**: `pve://pve-node-1/lxc/104` or `pve://pve-node-1/qemu/201`
+- **VMware vSphere / ESXi**: `vsphere://vcenter.local/vm-prod-01`
+- **Kubernetes pods**: `k8s://prod-cluster/default/api-pod-7f9c`
+- **Docker containers**: `docker://prod-host/nginx-proxy`
+
+## Kerberos Authentication
+
+When Kerberos is enabled in **Settings → Workspace & Deck**, both the CLI and GPUI Trust Workbench monitor ticket expiry (`klist`), allow interactive `kinit` acquisition and `krenew` renewal, and pass `KRB5CCNAME` cleanly into SSH sessions.

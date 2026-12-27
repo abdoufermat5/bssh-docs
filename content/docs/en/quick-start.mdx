@@ -1,0 +1,67 @@
+---
+title: Quick Start
+description: Import your SSH hosts, connect with Bayesian search, launch the native GPUI workstation, and wire up an AI agent in three minutes.
+---
+
+<Steps>
+  <Step>
+    ### Import your existing hosts
+
+    Bring every `Host` block from `~/.ssh/config` into Bayesian SSH's local SQLite inventory (your original file is never modified):
+
+    ```bash
+    bssh import
+    bssh list
+    ```
+
+    Or add a host directly with tags and a bastion:
+
+    ```bash
+    bssh add web-prod web.example.com -u deploy --bastion jump-eu --tag prod --tag web
+    ```
+  </Step>
+
+  <Step>
+    ### Connect with Bayesian fuzzy search
+
+    Pass any partial name or tag—no need to remember exact hostnames:
+
+    ```bash
+    bssh connect webprod
+    bssh why webprod     # inspect the exact Bayesian score breakdown
+    ```
+  </Step>
+
+  <Step>
+    ### Launch the native GPUI Workstation
+
+    Start `bayesian-ssh-gpui` detached from your shell:
+
+    ```bash
+    bssh desktop
+    ```
+
+    Press `Ctrl+K` (or `⌘K`) to open the Spotlight Command Palette, connect to any host, switch views, or run actions. Open **Settings → Workspace & Deck** to choose a preset (`Minimal SSH`, `Operator`, or `Full Enterprise`) and customize which components appear in your Floating Dock.
+  </Step>
+
+  <Step>
+    ### Enable shell completions & optional AI governance
+
+    ```bash
+    # Shell completions (bash, zsh, fish, nushell, powershell)
+    bssh completions zsh > ~/.zfunc/_bssh
+
+    # Optional: register the policy-governed MCP server for your AI agent
+    bssh ai install claude-code
+    bssh ai doctor
+    ```
+  </Step>
+</Steps>
+
+## Next steps
+
+<Cards>
+  <Card title="Spatial Canvas & Floating Dock" description="Customize modules, pin the dock, and master ^K Command Palette." href="/en/docs/workstation/spatial-canvas/" />
+  <Card title="Bastions & Cloud Transports" description="Route through AWS SSM, GCP IAP, Cloudflare, Azure, and K8s." href="/en/docs/cli/bastions-and-cloud/" />
+  <Card title="bssh AI Setup" description="Configure policies, approvals, and live terminal handoff." href="/en/docs/ai/setup-and-policies/" />
+</Cards>

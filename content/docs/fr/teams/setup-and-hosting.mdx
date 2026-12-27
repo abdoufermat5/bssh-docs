@@ -1,0 +1,45 @@
+---
+title: Configuration Teams, Synchronisation & Auto-hébergement
+description: Initialisez l'identité de votre appareil, créez des équipes, approuvez des appareils, synchronisez des coffres-forts, inspectez les journaux d'audit et auto-hébergez votre propre serveur Teams.
+---
+
+## 1. Initialiser votre appareil & créer une équipe
+
+```bash
+# Connectez-vous ou enregistrez votre appareil auprès de votre serveur Teams
+bssh teams init --server https://teams.example.com --email you@example.com
+
+# Créer une équipe et partager des hôtes tagués
+bssh teams create platform-ops
+bssh teams share platform-ops --tag prod
+bssh teams sync
+```
+
+## 2. Inviter des coéquipiers & approuver des appareils
+
+```bash
+# L'administrateur invite un coéquipier (affiche un jeton à usage unique + l'empreinte admin)
+bssh teams invite platform-ops sara@example.com --role member
+
+# Le coéquipier rejoint en épinglant l'empreinte de l'administrateur hors bande
+bssh teams join <INVITE_TOKEN> --fingerprint <ADMIN_FP>
+
+# L'administrateur approuve le nouvel appareil (également disponible dans GPUI Trust → Teams Vault)
+bssh teams members platform-ops
+bssh teams approve platform-ops <DEVICE_ID>
+```
+
+Dans la station de travail GPUI native, ouvrez **Trust → Teams Vault** pour déverrouiller/verrouiller le coffre-fort d'équipe, déclencher une synchronisation réseau en direct et approuver les appareils en attente directement depuis l'interface.
+
+## 3. Journal d'audit signé
+
+Chaque mutation du coffre-fort, approbation d'appareil, session Pair Ops et exécution d'agent IA peut être vérifiée à l'aide des signatures Ed25519 des appareils :
+
+```bash
+bssh teams audit platform-ops --limit 50
+bssh teams audit platform-ops --verify
+```
+
+## 4. Auto-hébergement
+
+Le protocole réseau open-source `bssh-teams-proto` définit le contrat d'API zero-knowledge exact. Vous pouvez pointer n'importe quel client (`--server https://teams.yourcorp.internal`) vers votre propre serveur Teams auto-hébergé — déployé sur bare metal, Docker ou Kubernetes — sans aucune exposition de données en clair sur l'hôte ou en base de données.

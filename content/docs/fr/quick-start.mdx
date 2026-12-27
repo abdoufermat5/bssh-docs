@@ -1,0 +1,67 @@
+---
+title: Démarrage rapide
+description: Importez vos hôtes SSH, connectez-vous via la recherche bayésienne, lancez la station de travail GPUI native et branchez un agent IA en trois minutes.
+---
+
+<Steps>
+  <Step>
+    ### Importer vos hôtes existants
+
+    Importez chaque bloc `Host` de `~/.ssh/config` dans l'inventaire SQLite local de Bayesian SSH (votre fichier d'origine n'est jamais modifié) :
+
+    ```bash
+    bssh import
+    bssh list
+    ```
+
+    Ou ajoutez un hôte directement avec des tags et un bastion :
+
+    ```bash
+    bssh add web-prod web.example.com -u deploy --bastion jump-eu --tag prod --tag web
+    ```
+  </Step>
+
+  <Step>
+    ### Se connecter avec la recherche floue bayésienne
+
+    Passez n'importe quel fragment de nom ou tag — inutile de retenir les noms d'hôtes exacts :
+
+    ```bash
+    bssh connect webprod
+    bssh why webprod     # inspecter le détail exact du score bayésien
+    ```
+  </Step>
+
+  <Step>
+    ### Lancer la station de travail GPUI native
+
+    Démarrez `bayesian-ssh-gpui` détaché de votre shell :
+
+    ```bash
+    bssh desktop
+    ```
+
+    Appuyez sur `Ctrl+K` (ou `⌘K`) pour ouvrir la palette de commandes Spotlight, vous connecter à n'importe quel hôte, changer de vue ou lancer des actions. Ouvrez **Settings → Workspace & Deck** pour choisir un préréglage (`Minimal SSH`, `Operator` ou `Full Enterprise`) et personnaliser les composants affichés dans votre Floating Dock.
+  </Step>
+
+  <Step>
+    ### Activer la complétion shell et la gouvernance IA optionnelle
+
+    ```bash
+    # Complétions shell (bash, zsh, fish, nushell, powershell)
+    bssh completions zsh > ~/.zfunc/_bssh
+
+    # Optionnel : enregistrer le serveur MCP gouverné par politiques pour votre agent IA
+    bssh ai install claude-code
+    bssh ai doctor
+    ```
+  </Step>
+</Steps>
+
+## Étapes suivantes
+
+<Cards>
+  <Card title="Spatial Canvas & Floating Dock" description="Personnalisez les modules, épinglez le dock et maîtrisez la palette de commandes ^K." href="/fr/docs/workstation/spatial-canvas/" />
+  <Card title="Bastions & Transports Cloud" description="Passez par AWS SSM, GCP IAP, Cloudflare, Azure et K8s." href="/fr/docs/cli/bastions-and-cloud/" />
+  <Card title="Configuration de bssh AI" description="Configurez les politiques, approbations et la reprise de terminal en direct." href="/fr/docs/ai/setup-and-policies/" />
+</Cards>

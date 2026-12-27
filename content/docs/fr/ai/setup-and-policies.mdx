@@ -1,0 +1,49 @@
+---
+title: Configuration IA & Profils de politique
+description: Enregistrez vos clients MCP, configurez les profils observe/operate/yolo, gérez les coffres-forts de mots de passe et administrez les agents d'équipe autonomes.
+---
+
+<Callout type="warn" title="Les agents ne peuvent pas répondre aux invites interactives">
+  Un agent exécute `bssh ai mcp` sans TTY interactif. Utilisez des clés SSH, `ssh-agent` ou un ticket Kerberos valide (`kinit`). Les mots de passe d'hôtes enregistrés fonctionnent également dès que le coffre-fort de l'environnement est déverrouillé (`bssh credentials unlock`, GPUI **Settings → Credentials & Security** ou `BSSH_CREDENTIAL_PASSPHRASE`). Un coffre-fort verrouillé ou une phrase secrète manquante échoue immédiatement avec une erreur claire au lieu de bloquer.
+</Callout>
+
+## 1. Connecter votre client MCP
+
+Enregistrez automatiquement `bssh ai mcp` pour votre éditeur ou agent CLI favori :
+
+```bash
+bssh ai install claude-code
+bssh ai install codex
+bssh ai install cursor
+bssh ai install vscode
+bssh ai install antigravity
+bssh ai install omp
+
+# Vérifier l'enregistrement client, les sockets et le support Landlock
+bssh ai doctor
+```
+
+Passez `--env <name>` pour restreindre strictement un agent à un seul environnement (par exemple `bssh ai install claude-code --env staging`).
+
+## 2. Profils de politique
+
+| Profil | Outils en lecture seule | Commandes / Éditions mutatrices | Usage recommandé |
+| --- | --- | --- | --- |
+| `observe` *(par défaut)* | Autorisés | Refusées | Diagnostic en production et analyse de journaux |
+| `operate` | Autorisés | Approbation explicite requise | Déploiements accompagnés et correctifs de configuration |
+| `yolo` | Autorisés | Autorisées dans la liste blanche d'hôtes | Bacs à sable éphémères et VM de développement |
+
+Configurez les politiques par hôte ou par tag :
+
+```bash
+bssh ai policy show
+bssh ai policy set --tag prod --profile observe
+bssh ai policy set --tag staging --profile operate
+```
+
+## 3. Approbations, Bastions & Rapports
+
+- **Approbations desktop** : Gardez `bayesian-ssh-gpui` ouvert ; les demandes en attente apparaissent dans le badge **AI Jail** du Floating Dock avec notifications système et boutons en 1 clic **Approve**, **Deny** ou **Take Over Terminal**.
+- **Bastions & routes cloud** : Les agents héritent exactement de l'hôte de rebond, de la route AWS SSM, GCP IAP ou Kerberos configurée sur l'hôte — aucune configuration de bastion séparée n'est requise.
+- **Rapports & rétention** : Consultez les exécutions passées avec `bssh ai report list` et configurez les durées de rétention dans `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml`.
+- **Agents d'équipe autonomes** : En association avec **bssh Teams**, des agents de compte de service peuvent effectuer des vérifications en lecture seule en CI ou selon un calendrier avec des entrées d'audit signées envoyées dans le journal de votre équipe.

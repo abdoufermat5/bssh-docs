@@ -1,0 +1,85 @@
+---
+title: 安装指南
+description: 安装 Bayesian SSH CLI、原生 GPUI 工作站和 bssh-mux，并支持 Sigstore 签名验证。
+---
+
+Bayesian SSH 提供包含 `bayesian-ssh`（别名为 `bssh`）、`bayesian-ssh-gpui` 和 `bssh-mux` 的统一安装包，同时也为无头服务器提供纯 CLI 安装包。
+
+<InstallBar compact />
+
+## 快速安装脚本（`install.sh`）
+
+```bash
+# Full install: CLI + native GPUI workstation + bssh-mux
+curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
+
+# Headless servers: CLI only
+curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash -s -- --no-gui
+```
+
+安装脚本会自动校验 `SHA256SUMS`，并在 `PATH` 中存在 `cosign` 时自动执行 `cosign verify-blob`。
+
+## Linux 软件源安装
+
+### Debian 与 Ubuntu（APT）
+
+```bash
+curl -fsSL https://bssh.abdoufermat.dev/bssh.gpg \
+  | sudo tee /usr/share/keyrings/bssh.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/bssh.gpg] https://bssh.abdoufermat.dev/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/bssh.list
+sudo apt update && sudo apt install bayesian-ssh
+```
+
+对于没有图形库依赖的无头服务器，请改用 `bayesian-ssh-cli` 包。
+
+### Fedora、RHEL 9+、Rocky 与 AlmaLinux（DNF）
+
+```bash
+sudo dnf config-manager addrepo \
+  --from-repofile=https://bssh.abdoufermat.dev/rpm/bssh.repo
+sudo dnf install bayesian-ssh
+```
+
+### Snap Store
+
+```bash
+sudo snap install bayesian-ssh
+sudo snap connect bayesian-ssh:ssh-keys
+sudo snap alias bayesian-ssh bssh
+```
+
+<Callout type="info" title="Snap 沙箱限制说明">
+  Snap 会以只读方式挂载 `~/.ssh`，并将配置文件隔离在 `~/snap/bayesian-ssh/current/.config/bayesian-ssh` 下。如果您需要使用宿主机的 KCM/KEYRING Kerberos 凭据缓存或向 `~/.ssh` 写入新生成的密钥，建议优先使用原生的 `.deb`、`.rpm` 包或 `install.sh` 安装。
+</Callout>
+
+## 验证发布签名
+
+每个 GitHub Release 均附带 `SHA256SUMS`、无密钥 Sigstore 签名包（`SHA256SUMS.sigstore.json`）以及构建溯源证明（Build Provenance Attestation）：
+
+```bash
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/abdoufermat5/bayesian-ssh/\.github/workflows/release\.yml@refs/(tags/v.+|heads/main)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+
+sha256sum --ignore-missing -c SHA256SUMS
+gh attestation verify bayesian-ssh-linux-x86_64.tar.gz --repo abdoufermat5/bayesian-ssh
+```
+
+## 从源码构建
+
+需要 **Rust 1.85+**（2024 edition）。在 Linux 上，请先安装 Wayland/X11/Vulkan 开发头文件：
+
+```bash
+sudo apt-get install -y \
+  libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev \
+  libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev \
+  libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+  libvulkan-dev pkg-config build-essential libssl-dev
+
+git clone https://github.com/abdoufermat5/bayesian-ssh.git && cd bayesian-ssh
+make release && make install
+```
+
+在 macOS（Metal）与 Windows（DirectX 12）平台上，请分别在安装 Xcode Command Line Tools 或 MSVC Build Tools 后运行 `cargo build --release -p bayesian-ssh-gpui`。

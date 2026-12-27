@@ -1,0 +1,38 @@
+---
+title: Modular Settings & Password Vault
+description: Customize enabled components, configure terminal safety guards, manage the encrypted password vault, and export backups.
+---
+
+Settings (`Ctrl+7`) is organized into **6 focused tabs** persisted atomically (`0600` JSON) across sessions.
+
+## 1. Workspace & Deck
+- **1-Click Presets**: Switch between `Minimal SSH`, `Operator` (default), and `Full Enterprise`.
+- **Dock Layout**: Toggle **Always Expanded** vs hover-to-expand, pin/unpin individual items, and reorder slots with `←` / `→`.
+- **11 Component Switches**: Enable or disable `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Teams`, `Replay`, `Credentials Vault`, `Kerberos`, and `Cloud Sources`. Disabled components stay hidden from the Dock, Top Bar, and Focus toolbar.
+
+## 2. Appearance
+- Choose any of the 5 WCAG 2.2 AA themes (`Aether Night`, `Tactile Carbon`, `Atelier Porcelain`, `Obsidian Mono`, `Nordic Brass`).
+- Adjust terminal font size, line height, compositor window blur, ambient wash opacity, and **Reduced Motion**.
+
+## 3. Terminal & Logs
+- Configure scrollback buffer size (`scrollback_lines`).
+- Toggle **Copy on select**, **Confirm multiline paste** (guards accidental multi-command pastes), **Auto-record sessions**, and **Confirm destructive actions** (host, SFTP, snippet, and tunnel deletions).
+
+## 4. Credentials & Security
+Manage the active environment's encrypted SSH password vault (shared with `bssh credentials` and MCP agents):
+
+- **Unlock / Lock Vault**: Enter your vault passphrase once per session; when locked, the Top Bar and Fleet cards display a subtle lock indicator.
+- **Per-Host & Bastion Passwords**: Set or forget stored credentials for password-only hosts without ever writing plaintext to SQLite, `argv`, exports, or team sync.
+- **PQC Policy**: Set fleet negotiation preference (`PreferHybrid`, `RequireHybrid`, or `ClassicalAllowed`).
+
+<Callout type="warn" title="Environment-scoped isolation">
+  Stored passwords live inside the active environment's `credentials/` directory and never cross over when you switch profiles.
+</Callout>
+
+## 5. Connections & Backup
+- Switch, create, or delete isolated environment profiles (`default`, `work`, `prod`, etc.).
+- Import from `~/.ssh/config`, sync external inventory sources, and create or restore encrypted/JSON backups.
+
+## 6. AI & LLM
+- Configure the synthesis backend (Ollama local model, OpenAI-compatible endpoint, or Anthropic) used for 1-click OSC 133 error diagnosis and Markdown runbook synthesis.
+- Inspect MCP client registrations and redaction rules.

@@ -1,0 +1,73 @@
+---
+title: Connections, Search & Inventory
+description: Manage hosts, aliases, Bayesian fuzzy ranking, isolated environments, and 10 dynamic inventory providers.
+---
+
+## Adding and managing hosts
+
+```bash
+bssh add web-prod web.example.com -u deploy -p 22 \
+  -i ~/.ssh/id_ed25519 --bastion jump-eu --tag prod --tag web
+
+bssh list                       # list hosts ranked by Bayesian score
+bssh list --tag prod            # filter by tag
+bssh show web-prod              # inspect full route & metadata
+bssh edit web-prod --port 2222  # modify fields
+bssh remove web-prod            # remove host
+```
+
+### Aliases
+
+Create short memorable handles for long hostnames:
+
+```bash
+bssh alias add wp web-prod
+bssh connect wp
+```
+
+## Bayesian search & `bssh why`
+
+Every time you connect, Bayesian SSH updates a local statistical model combining:
+- **Frequency & recency** (exponential time decay)
+- **Success rate** (penalizes broken endpoints)
+- **Local context** (current Git repository, Git branch, UTC time-of-day bucket, weekday, network, and previous jump target)
+
+Inspect the exact score breakdown for any query:
+
+```bash
+bssh connect prod               # connects to top-ranked match
+bssh why prod                   # prints factor-by-factor score breakdown
+```
+
+## Isolated environments
+
+Separate personal, client, and production inventories cleanly—each environment keeps its own SQLite DB, tunnels, snippets, AI policies, and encrypted password vault under `~/.config/bayesian-ssh/environments/<name>/`:
+
+```bash
+bssh env list
+bssh env create staging
+bssh env use staging
+bssh --env prod connect web-prod   # one-off override
+```
+
+## 10 Inventory sources & Import/Export
+
+Pull hosts from existing tools without maintaining duplicate files:
+
+| Provider | Example |
+| --- | --- |
+| OpenSSH (`~/.ssh/config`) | `bssh import` |
+| Ansible inventory | `bssh source add ansible ./hosts.ini` |
+| AWS EC2 / SSM | `bssh source add aws --region eu-west-1` |
+| GCP Compute / IAP | `bssh source add gcp --project my-prod` |
+| Azure VMs | `bssh source add azure --subscription <id>` |
+| DigitalOcean / Hetzner | `bssh source add digitalocean` / `hetzner` |
+| Terraform state | `bssh source add terraform ./terraform.tfstate` |
+| Kubernetes / Tailscale | `bssh source add k8s` / `tailscale` |
+
+```bash
+bssh source sync                # refresh all configured sources
+bssh export -o hosts.json       # export inventory (never includes passwords)
+bssh backup create backup.bssh  # create full encrypted backup
+bssh restore backup.bssh        # restore into active environment
+```

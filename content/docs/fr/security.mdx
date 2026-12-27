@@ -1,0 +1,45 @@
+---
+title: Sécurité, PQC & Identifiants
+description: Cryptographie hybride post-quantique, clés SSH locales et certificats utilisateur OpenSSH, coffre-fort de mots de passe chiffré et audits de sécurité automatisés.
+---
+
+## Préparation hybride post-quantique (PQC)
+
+Bayesian SSH v3 évalue en continu la posture cryptographique de votre flotte et affiche son état en direct dans la barre supérieure (`PQC %`) ainsi que dans **Trust → PQC Readiness** :
+
+- **Échange de clés SSH** : Détecte et privilégie le KEX hybride post-quantique (`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`), en étiquetant les onglets actifs `PQ` ou `CL`.
+- **Politique configurable** : Appliquez `PreferHybrid` (par défaut), `RequireHybrid` ou `ClassicalAllowed` dans **Settings → Credentials & Security**.
+- **Relectures et Pair Ops signés en mode hybride** : Les enregistrements asciicast vérifient des signatures hybrides Ed25519 + ML-DSA-65 ; Pair Ops dérive des clés AES-256-GCM effacées de la mémoire (zeroized) sur des transcriptions à séparation de domaine.
+
+## Clés SSH, Agent & Certificats utilisateur OpenSSH
+
+Inspectez et gérez vos identifiants depuis la CLI (`bssh key`) ou **Trust → Keys, Agent & Kerberos** :
+
+- Listez les clés locales dans `~/.ssh/`, consultez les empreintes, copiez les clés publiques, chargez des clés dans `ssh-agent` (`Add to Agent`) ou déployez-les via `Copy-ID`.
+- Générez des clés `ed25519` ou `rsa` directement avec des permissions `0600`.
+- Surveillez les fenêtres de validité des **certificats utilisateur OpenSSH (`-cert.pub`)** et épinglez un seul `auth.agent_socket` pour SSH, SFTP et les tunnels.
+
+## Coffre-fort de mots de passe chiffré (`bssh credentials`)
+
+Pour les hôtes historiques qui n'acceptent que l'authentification par mot de passe, stockez les identifiants dans un coffre-fort chiffré cloisonné par environnement :
+
+```bash
+bssh credentials set legacy-db
+bssh credentials set legacy-db --bastion
+bssh credentials list
+bssh credentials unlock
+bssh credentials lock
+bssh credentials forget legacy-db
+```
+
+Les mots de passe ne sont jamais passés dans `argv`, jamais écrits dans SQLite et jamais inclus dans les exports ni la synchronisation Teams. Les scripts non interactifs et agents MCP peuvent fournir `BSSH_CREDENTIAL_PASSPHRASE` ou réutiliser une session déverrouillée.
+
+## Audit de sécurité & correcteur de permissions en 1 clic
+
+Exécutez une vérification complète de la posture locale (permissions de `~/.ssh`, types de clés faibles, vérification des clés d'hôte, clés en clair exposées, hygiène de l'agent) :
+
+```bash
+bssh audit
+```
+
+Dans GPUI **Trust → Security Audit**, consultez votre score/note et cliquez sur **Fix Permissions (0600)** pour corriger automatiquement les droits trop permissifs sur vos fichiers de clés ou de configuration.

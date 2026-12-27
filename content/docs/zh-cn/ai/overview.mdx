@@ -1,0 +1,36 @@
+---
+title: bssh AI 治理体系
+description: 策略受控的 MCP 服务器，提供 22 个结构化工具、Landlock 沙箱、精确 diff 审批、签名审计日志与实时终端接管。
+---
+
+**bssh AI** 使 AI 编程与运维代理（Claude Code、Codex、Cursor、VS Code、omp、Antigravity）能够通过本地 **Model Context Protocol (MCP)** 服务器检查并操作您的服务器——全程绝不暴露您的 SSH 密钥，也不允许未受控的变更操作。
+
+<ArchitectureFlow variant="ai" />
+
+## 治理机制工作原理
+
+1. **零密钥暴露**：代理通过 stdio 调用结构化 MCP 工具（`bssh ai mcp`）。所有 SSH 认证均在 `bssh` 内部通过本地 Agent、Kerberos 票据或已解锁的凭据密码库完成。
+2. **AST 命令解析**：每条远程命令在执行前都会被解析为 Shell 抽象语法树（AST）。纯只读诊断命令（`journalctl`、`df`、`ss`、`cat`、`git status`、`docker ps`）可在 `observe` 下自动放行执行。
+3. **Landlock V6 本地沙箱**：在 Linux 平台上，本地 MCP 工作进程运行在严格的 Landlock 沙箱内，文件系统访问范围被严格限定在所需的配置与套接字路径内。
+4. **显式精确 diff 审批**：任何变更型命令或文件修改（`edit_file`、`push_file`、`service restart`）都会暂停执行，并在 GPUI **AI Jail** 视图（或 CLI 审批提示）中展示完整命令或统一 diff，直至您批准或拒绝。
+5. **实时终端接管**：随时点击 GPUI 工作站中的 **Take Over Terminal**，即可直接接管实时会话并由您亲自完成后续操作。
+6. **签名报告与转录记录**：每一次工具调用、策略判定、diff 与输出都会被记录在防篡改审计轨迹中（`bssh ai report`）。
+
+## 22 个结构化 MCP 工具
+
+| 类别 | 工具列表 |
+| --- | --- |
+| **发现与资产清单** | `list_hosts`、`host_info`、`list_snippets`、`status` |
+| **只读观测** | `observe`、`run_readonly`、`read_file`、`search_logs`、`fetch_artifact` |
+| **受控变更** | `run`、`run_many`、`edit_file`、`push_file`、`propose_change`、`apply_change`、`undo`、`service` |
+| **隧道与审批** | `open_tunnel`、`close_tunnel`、`request_access`、`wait_approval`、`handoff_session` |
+
+## 在接入代理前测试策略判定
+
+```bash
+bssh ai explain --host web-prod "journalctl -u nginx -n 50"
+# decision: allow - analyzer: every command is read-only
+
+bssh ai explain --host web-prod "systemctl reload nginx"
+# decision: ask - profile.operate: mutation requires explicit approval
+```

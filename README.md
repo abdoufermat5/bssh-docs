@@ -1,47 +1,26 @@
-# Bayesian SSH documentation
+# Bayesian SSH Documentation
 
-Source of **[bssh.abdoufermat.dev](https://bssh.abdoufermat.dev)**: the Bayesian SSH and
-bssh Teams documentation, in English, French, Spanish and Simplified Chinese. Built with
-[Astro Starlight](https://starlight.astro.build). The code lives in
-[bayesian-ssh](https://github.com/abdoufermat5/bayesian-ssh).
+Source of **[bssh.abdoufermat.dev](https://bssh.abdoufermat.dev)** — streamlined v3 documentation for Bayesian SSH (CLI, native GPUI Spatial Workstation, `bssh AI`, and `bssh Teams`), in English, French, Spanish, and Simplified Chinese.
 
-```sh
+Built with **[Fumadocs](https://fumadocs.dev)** + **Next.js 16 (static export)** + **Tailwind CSS v4**, styled with the v3 **Aether Night** / **Atelier Porcelain** design tokens.
+
+```bash
 npm install
-npm run dev       # http://localhost:4321
-npm run build     # static site in dist/; fails on broken internal links
+npm run dev           # http://localhost:3000
+npm run typecheck     # TypeScript check
+npm run build         # static export to out/ + locale parity check
 ```
 
-Node 24 (see `.nvmrc`; Astro needs ≥ 22.23.4).
+Requires Node 22+ (see `.nvmrc`).
+
+## Structure
+
+- `content/docs/{en,fr,es,zh-cn}/` — 16 streamlined MDX documentation pages per locale
+- `src/app/[lang]/page.tsx` — v3 Aether Night landing page with interactive GPUI showcases
+- `src/app/[lang]/docs/[[...slug]]/page.tsx` — Fumadocs MDX renderer
+- `src/app/api/search/route.ts` — build-time static search index (`zbsearch`)
+- `src/components/` — `InstallBar`, `WorkstationShowcase`, `ArchitectureFlow`, `StaticSearchDialog`
 
 ## Deploying
 
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds every pull request and
-deploys `main` to GitHub Pages. It also runs daily at 04:17 UTC and on demand
-(`gh workflow run Docs`), so the installer below follows new releases.
-
-How the site is set up:
-
-| Piece | Setting |
-|---|---|
-| Pages | Source: *GitHub Actions*; custom domain `bssh.abdoufermat.dev`, HTTPS enforced (Let's Encrypt, renewed by GitHub) |
-| `DOCS_SITE` | Repository variable, `https://bssh.abdoufermat.dev`: canonical URLs, the sitemap and the `CNAME`. Without it the build falls back to `http://localhost:4321` |
-| DNS | Cloudflare `CNAME bssh → abdoufermat5.github.io`, **DNS only**: proxying it would stop GitHub from issuing the certificate |
-
-To host elsewhere, run `DOCS_SITE=https://docs.example.com npm run build` and serve `dist/` as
-static files.
-
-## The installer
-
-`curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash` is served from here, but the script
-is `install.sh` in bayesian-ssh: never edit a copy in this repository. At each deploy the
-workflow takes the latest release's `install.sh` asset, checks the cosign signature of the
-release's `SHA256SUMS` and the file's checksum, and publishes it as `dist/install.sh`.
-Releases from before 2.10.2 have no such asset; for those it takes the script at the release
-tag.
-
-After a bayesian-ssh release, the URL serves the new installer at the next daily run, or right
-away with `gh workflow run Docs -R abdoufermat5/bssh-docs`.
-
-## Writing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md): voice, page anatomy, translation rules and the glossary.
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) exports the static site to `out/`, verifies `install.sh` and `bssh-repo.tar.gz` from the latest `bayesian-ssh` release via Sigstore `cosign`, publishes `/install.sh`, `/apt`, `/rpm`, `/bssh.asc`, `/bssh.gpg`, and `CNAME`, and deploys to GitHub Pages.

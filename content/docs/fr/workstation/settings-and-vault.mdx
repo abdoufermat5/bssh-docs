@@ -1,0 +1,38 @@
+---
+title: Paramètres modulaires & Coffre-fort de mots de passe
+description: Personnalisez les composants activés, configurez les garde-fous du terminal, gérez le coffre-fort de mots de passe chiffré et exportez vos sauvegardes.
+---
+
+Les paramètres (`Ctrl+7`) sont organisés en **6 onglets ciblés**, persistés de manière atomique (JSON `0600`) entre les sessions.
+
+## 1. Workspace & Deck
+- **Préréglages en 1 clic** : Basculez entre `Minimal SSH`, `Operator` (par défaut) et `Full Enterprise`.
+- **Disposition du Dock** : Basculez entre **Always Expanded** et le déploiement au survol, épinglez/désépinglez chaque élément et réorganisez les emplacements avec `←` / `→`.
+- **11 interrupteurs de composants** : Activez ou désactivez `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Teams`, `Replay`, `Credentials Vault`, `Kerberos` et `Cloud Sources`. Les composants désactivés restent masqués dans le Dock, la barre supérieure et la barre d'outils Focus.
+
+## 2. Appearance
+- Choisissez l'un des 5 thèmes WCAG 2.2 AA (`Aether Night`, `Tactile Carbon`, `Atelier Porcelain`, `Obsidian Mono`, `Nordic Brass`).
+- Ajustez la taille de police du terminal, l'interligne, le flou de fenêtre du compositeur, l'opacité du voile ambiant et **Reduced Motion**.
+
+## 3. Terminal & Logs
+- Configurez la taille du tampon d'historique (`scrollback_lines`).
+- Activez/désactivez **Copy on select**, **Confirm multiline paste** (protège contre les collages accidentels de commandes multiples), **Auto-record sessions** et **Confirm destructive actions** (suppression d'hôtes, fichiers SFTP, snippets et tunnels).
+
+## 4. Credentials & Security
+Gérez le coffre-fort de mots de passe SSH chiffré de l'environnement actif (partagé avec `bssh credentials` et les agents MCP) :
+
+- **Unlock / Lock Vault** : Saisissez la phrase secrète de votre coffre-fort une fois par session ; lorsqu'il est verrouillé, la barre supérieure et les cartes de la flotte affichent un indicateur de cadenas discret.
+- **Mots de passe par hôte & bastion** : Enregistrez ou supprimez les identifiants pour les hôtes n'acceptant que le mot de passe, sans jamais écrire de texte en clair dans SQLite, `argv`, les exports ou la synchronisation d'équipe.
+- **Politique PQC** : Définissez la préférence de négociation pour la flotte (`PreferHybrid`, `RequireHybrid` ou `ClassicalAllowed`).
+
+<Callout type="warn" title="Isolation par environnement">
+  Les mots de passe stockés résident dans le répertoire `credentials/` de l'environnement actif et ne fuient jamais d'un profil à l'autre lors d'un changement d'environnement.
+</Callout>
+
+## 5. Connections & Backup
+- Basculez, créez ou supprimez des profils d'environnement isolés (`default`, `work`, `prod`, etc.).
+- Importez depuis `~/.ssh/config`, synchronisez des sources d'inventaire externes et créez ou restaurez des sauvegardes chiffrées ou JSON.
+
+## 6. AI & LLM
+- Configurez le backend de synthèse (modèle local Ollama, point de terminaison compatible OpenAI ou Anthropic) utilisé pour le diagnostic d'erreur OSC 133 en 1 clic et la synthèse de runbooks Markdown.
+- Inspectez les enregistrements de clients MCP et les règles d'anonymisation.

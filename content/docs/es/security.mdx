@@ -1,0 +1,45 @@
+---
+title: Seguridad, PQC y Credenciales
+description: Criptografía híbrida poscuántica, claves SSH locales y certificados de usuario OpenSSH, bóveda de contraseñas cifrada y auditorías de seguridad automatizadas.
+---
+
+## Preparación híbrida poscuántica
+
+Bayesian SSH v3 evalúa de forma continua la postura criptográfica de toda tu flota y muestra el estado en vivo tanto en la barra superior (`PQC %`) como en **Trust → PQC Readiness**:
+
+- **Intercambio de claves SSH**: Detecta y prefiere KEX híbrido poscuántico (`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`), etiquetando las pestañas activas como `PQ` frente a `CL`.
+- **Política configurable**: Exige `PreferHybrid` (predeterminado), `RequireHybrid` o `ClassicalAllowed` en **Settings → Credentials & Security**.
+- **Reproducciones firmadas híbridas y Pair Ops**: Las grabaciones asciicast verifican firmas híbridas Ed25519 + ML-DSA-65; Pair Ops deriva claves AES-256-GCM puestas a cero sobre transcripciones con separación de dominio.
+
+## Claves SSH, Agente y Certificados de usuario OpenSSH
+
+Inspecciona y gestiona credenciales desde la CLI (`bssh key`) o **Trust → Keys, Agent & Kerberos**:
+
+- Lista claves locales en `~/.ssh/`, visualiza huellas digitales, copia claves públicas, carga claves en `ssh-agent` (`Add to Agent`) o despliégalas mediante `Copy-ID`.
+- Genera claves `ed25519` o `rsa` en línea con permisos `0600`.
+- Supervisa las ventanas de validez de **certificados de usuario OpenSSH (`-cert.pub`)** y fija un único `auth.agent_socket` entre SSH, SFTP y túneles.
+
+## Bóveda de contraseñas cifrada (`bssh credentials`)
+
+Para hosts heredados que solo aceptan autenticación por contraseña, guarda credenciales en una bóveda cifrada con alcance por entorno:
+
+```bash
+bssh credentials set legacy-db
+bssh credentials set legacy-db --bastion
+bssh credentials list
+bssh credentials unlock
+bssh credentials lock
+bssh credentials forget legacy-db
+```
+
+Las contraseñas nunca se pasan por `argv`, nunca se escriben en SQLite y nunca se incluyen en exportaciones ni en la sincronización de Teams. Los scripts no interactivos y los agentes MCP pueden proporcionar `BSSH_CREDENTIAL_PASSPHRASE` o reutilizar una sesión desbloqueada.
+
+## Auditoría de seguridad y corrector de permisos en 1 clic
+
+Ejecuta una comprobación integral de postura local (permisos de `~/.ssh`, tipos de clave débiles, verificación de claves de host, claves en texto plano expuestas e higiene del agente):
+
+```bash
+bssh audit
+```
+
+En GPUI **Trust → Security Audit**, revisa tu puntuación/calificación y haz clic en **Fix Permissions (0600)** para corregir automáticamente permisos excesivos en archivos de clave o configuración.

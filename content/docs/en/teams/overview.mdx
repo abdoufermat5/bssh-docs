@@ -1,0 +1,25 @@
+---
+title: Encrypted Teams & Pair Ops E2E
+description: Share host inventories end-to-end encrypted with out-of-band fingerprint verification, signed audit logs, and AES-256-GCM collaborative Pair Ops terminals.
+---
+
+**bssh Teams** lets engineering teams share SSH host inventories, bastion topologies, tags, and signed audit logs without ever trusting a central server with plaintext infrastructure data.
+
+<ArchitectureFlow variant="teams" />
+
+## Zero-Knowledge Vault Architecture
+
+- **Device identity**: Each device generates local Ed25519 signing keys and hybrid X25519 + ML-KEM-768 key-exchange keys.
+- **Out-of-band trust root**: When an admin invites a teammate, the server never chooses who to trust. The invitee pins the admin's Ed25519 device fingerprint received out of band before accepting.
+- **Per-team symmetric keys**: Team vaults are encrypted client-side before upload. The server stores only ciphertext, device public keys, and signed membership metadata.
+- **Passwords never sync**: Stored SSH passwords from `bssh credentials` are strictly local and excluded from team sync.
+
+## Pair Ops E2E (Collaborative Terminals)
+
+Share a live terminal session with teammates across NAT/firewalls through a blind WebSocket relay:
+
+- **End-to-end AES-256-GCM**: Session frames are encrypted on the host using a zeroized 256-bit key (`bssh-pqc/v2/pair-ops\0`); the relay forwards opaque ciphertext only.
+- **Read-only by default**: Every peer joins as `ReadOnly`.
+- **Time-bounded CoPilot grants**: Grant temporary write access to a specific verified device; it reverts to `ReadOnly` automatically when the timer expires.
+- **Instant panic revoke**: Click the red **Revoke Input** button in GPUI Pair Ops to strip write access from every peer immediately.
+- **1-click invite links**: Share or paste `bssh-pair://<team_id>/<room_id>` directly in the GPUI Pair Ops overlay, or click **Auto-fill from Teams** to populate your active team ID.

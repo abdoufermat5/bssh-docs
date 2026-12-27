@@ -1,0 +1,62 @@
+---
+title: Spatial Canvas & Floating Dock
+description: Navigate the native GPUI workstation, customize your Floating Dock, use the ^K Command Palette, and pick from 5 WCAG 2.2 AA themes.
+---
+
+`bayesian-ssh-gpui` is a pure-Rust GPU-accelerated workstation built on GPUI and `alacritty_terminal`. It replaces permanent sidebars with a full-viewport **Spatial Canvas**, a 3-island Top Bar, and a customizable **Floating Dock**.
+
+## Top 3-Island Bar
+
+1. **Brand Island (left)**: `bssh` mark and active environment profile pill. Click to return to Spatial Canvas and close overlays.
+2. **Spotlight Island (center)**: Clickable `^K` trigger plus live session tabs displaying negotiated cryptographic badges (`PQ` for hybrid post-quantum KEX, `CL` for classical).
+3. **Telemetry & Posture Island (right)**: Active theme indicator, live fleet **PQC readiness %** (shown when Trust module is enabled), Vault lock indicator (jumps straight to unlock when locked), Pair Ops status, and Settings trigger.
+
+## Customizable Floating Dock
+
+The Floating Dock stays out of your way by default (**hover-to-expand**) and includes an inline **Pin** button to keep it permanently open.
+
+Every component and dock slot can be configured under **Settings → Workspace & Deck**:
+
+| Preset | Included Modules & Deck Focus |
+| --- | --- |
+| **Minimal SSH** | `Canvas`, `Fleet`, `Focus` — distraction-free SSH terminal & host inventory. |
+| **Operator** *(default)* | `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `AI Jail`, `Trust`, `Replay`. |
+| **Full Enterprise** | All 11 modules enabled, including `Pair Ops`, `Credentials Vault`, `Kerberos`, `Cloud Sources`, and `Teams`. |
+
+You can independently toggle any of the 11 modules (`files`, `tunnels`, `snippets`, `pair_ops`, `ai_jail`, `trust`, `teams`, `replay`, `credentials_vault`, `kerberos`, `cloud_sources`) and reorder pinned dock items with `←` / `→`.
+
+## Command Palette (`Ctrl+K` / `⌘K`)
+
+Spotlight searches across three live sections simultaneously:
+
+- **Saved Hosts**: Ranked by the Bayesian engine with route badges and 1-keystroke connect.
+- **Workspaces**: Jump directly to any enabled mode (`Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Replay`, `Settings`, `Focus`).
+- **Actions**: Run instant commands (`New Host`, `Import ~/.ssh/config`, `Unlock / Lock Vault`, `Run Security Audit`, `Toggle Dock Pin`, `Keyboard Shortcuts`, etc.) even when a module is unpinned from the dock.
+
+## Spatial Canvas & Bayesian Radar
+
+- **Topology Graph**: Visualizes live routes from `LOCAL` through `JUMP` bastions to `SSH`, `PVE`, `ESXI`, `K8S`, `DOCK`, and `SSM` endpoints with wire-route inspection and click-to-connect.
+- **Extended Bayesian Radar**: Predicts your next target host, port forward (`-L`/`-D`), working directory, and opening command across 6 × 4-hour UTC buckets with a 1-click Launch CTA.
+
+## 5 WCAG 2.2 AA Themes
+
+All themes enforce ≥ 4.5:1 contrast for primary/secondary text and ≥ 3.0:1 for muted labels, with zero neon accents:
+
+| Theme | Polarity | Base / Surface | Accent |
+| --- | --- | --- | --- |
+| **Aether Night** *(default)* | Dark | `#090B0F` / `#11151C` | `#67A89E` (Sage Teal) |
+| **Tactile Carbon** | Dark | `#0C0D10` / `#15171C` | `#6BA396` |
+| **Atelier Porcelain** | Light | `#F4F5F7` / `#FFFFFF` | `#2B6E65` |
+| **Obsidian Mono** | Dark | `#000000` / `#0B0C0E` | `#7EA39D` |
+| **Nordic Brass** | Dark | `#101215` / `#181B20` | `#BFA06A` / `#6D9C94` |
+
+## Keyboard Shortcuts
+
+Press `Ctrl+/` (or pick **Keyboard Shortcuts** from `^K`) to view the categorized reference inside the app:
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+K` / `⌘K` | Toggle Spotlight Command Palette |
+| `Esc` | Close active overlay or dismiss toast |
+| `Ctrl+1` … `Ctrl+7` | Switch between `Canvas`, `Fleet`, `Files`, `AI Jail`, `Trust`, `Replay`, `Settings` |
+| `Ctrl+Shift+F` | Enter Terminal Focus / inline Find inside terminal |

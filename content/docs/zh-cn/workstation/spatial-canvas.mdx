@@ -1,0 +1,62 @@
+---
+title: Spatial Canvas 与 Floating Dock
+description: 熟悉原生 GPUI 工作站导航，自定义 Floating Dock，使用 ^K 命令面板，并在 5 款 WCAG 2.2 AA 主题间切换。
+---
+
+`bayesian-ssh-gpui` 是基于 GPUI 与 `alacritty_terminal` 构建的纯 Rust GPU 加速工作站。它摒弃了常驻侧边栏，取而代之的是全视口 **Spatial Canvas**、三岛式顶部栏（3-island Top Bar）与可自定义的 **Floating Dock**。
+
+## 顶部三岛式导航栏
+
+1. **品牌岛（左侧）**：显示 `bssh` 标识与当前激活的环境配置胶囊标签。点击即可返回 Spatial Canvas 并关闭所有浮层。
+2. **Spotlight 岛（中间）**：包含可点击的 `^K` 触发按钮以及实时会话标签页，并展示协商后的密码学徽章（`PQ` 表示混合后量子密钥交换，`CL` 表示经典算法）。
+3. **遥测与态势岛（右侧）**：显示当前主题指示器、实时主机集群 **PQC 就绪率 %**（启用 Trust 模块时显示）、密码库锁定状态指示器（锁定状态下点击可直接跳转解锁）、Pair Ops 状态以及设置入口。
+
+## 可自定义的 Floating Dock
+
+Floating Dock 默认保持收起以减少干扰（**悬停展开 / hover-to-expand**），并内置 **Pin** 固定按钮以便常驻显示。
+
+每个组件与 Dock 槽位均可在 **Settings → Workspace & Deck** 中自由配置：
+
+| 预设方案 | 包含模块与面板定位 |
+| --- | --- |
+| **Minimal SSH** | `Canvas`、`Fleet`、`Focus` —— 专注无干扰的 SSH 终端与主机资产清单。 |
+| **Operator** *(默认)* | `Canvas`、`Fleet`、`Files`、`Tunnels`、`Snippets`、`AI Jail`、`Trust`、`Replay`。 |
+| **Full Enterprise** | 启用全部 11 个模块，包括 `Pair Ops`、`Credentials Vault`、`Kerberos`、`Cloud Sources` 与 `Teams`。 |
+
+您可以独立开关 11 个模块中的任意一项（`files`、`tunnels`、`snippets`、`pair_ops`、`ai_jail`、`trust`、`teams`、`replay`、`credentials_vault`、`kerberos`、`cloud_sources`），并使用 `←` / `→` 调整已固定 Dock 项的排列顺序。
+
+## 命令面板（`Ctrl+K` / `⌘K`）
+
+Spotlight 可同时在三个实时分区中进行检索：
+
+- **Saved Hosts（已保存主机）**：由贝叶斯引擎排序，附带路由徽章，支持一键快速连接。
+- **Workspaces（工作区视图）**：直接跳转至任意已启用的模式（`Canvas`、`Fleet`、`Files`、`Tunnels`、`Snippets`、`Pair Ops`、`AI Jail`、`Trust`、`Replay`、`Settings`、`Focus`）。
+- **Actions（快捷操作）**：执行即时指令（如 `New Host`、`Import ~/.ssh/config`、`Unlock / Lock Vault`、`Run Security Audit`、`Toggle Dock Pin`、`Keyboard Shortcuts` 等），即使对应模块未固定在 Dock 上也可直接调用。
+
+## Spatial Canvas 与贝叶斯雷达
+
+- **拓扑图（Topology Graph）**：可视化展示从 `LOCAL` 经由 `JUMP` 跳板机到 `SSH`、`PVE`、`ESXI`、`K8S`、`DOCK` 和 `SSM` 端点的实时路由，支持链路详情查看与点击直连。
+- **扩展贝叶斯雷达（Extended Bayesian Radar）**：按 6 个 4 小时 UTC 时间段预测您的下一个目标主机、端口转发（`-L`/`-D`）、工作目录以及开场命令，并提供一键启动（Launch CTA）。
+
+## 5 款 WCAG 2.2 AA 主题
+
+所有主题均严格遵循主/次文本 ≥ 4.5:1、弱化标签 ≥ 3.0:1 的对比度标准，杜绝刺眼的霓虹高饱和配色：
+
+| 主题 | 明暗极性 | 基础色 / 表面色 | 强调色 |
+| --- | --- | --- | --- |
+| **Aether Night** *(默认)* | 深色 | `#090B0F` / `#11151C` | `#67A89E` (鼠尾草青) |
+| **Tactile Carbon** | 深色 | `#0C0D10` / `#15171C` | `#6BA396` |
+| **Atelier Porcelain** | 浅色 | `#F4F5F7` / `#FFFFFF` | `#2B6E65` |
+| **Obsidian Mono** | 深色 | `#000000` / `#0B0C0E` | `#7EA39D` |
+| **Nordic Brass** | 深色 | `#101215` / `#181B20` | `#BFA06A` / `#6D9C94` |
+
+## 键盘快捷键
+
+按下 `Ctrl+/`（或在 `^K` 面板中选择 **Keyboard Shortcuts**）即可在应用内查看分类快捷键参考：
+
+| 快捷键 | 操作 |
+| --- | --- |
+| `Ctrl+K` / `⌘K` | 打开 / 关闭 Spotlight 命令面板 |
+| `Esc` | 关闭当前浮层或隐藏提示消息 |
+| `Ctrl+1` … `Ctrl+7` | 在 `Canvas`、`Fleet`、`Files`、`AI Jail`、`Trust`、`Replay`、`Settings` 之间切换 |
+| `Ctrl+Shift+F` | 进入 Terminal Focus 模式 / 在终端内打开行内搜索 |

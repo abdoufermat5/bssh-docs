@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/* ============================================================
+ * Bayesian SSH v3 Design Tokens
+ * Dark: Aether Night (#090B0F base, #11151C surface, #67A89E sage-teal)
+ * Light: Atelier Porcelain (#F4F5F7 base, #FFFFFF surface, #2B6E65 sage-teal)
+ * Zero generic neon indigo/violet — strictly faithful to bayesian-ssh-gpui.
+ * ============================================================ */
+
+@theme {
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+    'PingFang SC', 'Noto Sans SC', sans-serif;
+  --font-display: 'Archivo Variable', 'Archivo', 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  /* Atelier Porcelain (Light) */
+  --color-fd-background: #f4f5f7;
+  --color-fd-foreground: #14181f;
+  --color-fd-muted: #e9ecf1;
+  --color-fd-muted-foreground: #505a6b;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #14181f;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #14181f;
+  --color-fd-border: rgba(20, 24, 31, 0.11);
+  --color-fd-primary: #2b6e65;
+  --color-fd-primary-foreground: #f8fafc;
+  --color-fd-secondary: #e7ebf0;
+  --color-fd-secondary-foreground: #14181f;
+  --color-fd-accent: rgba(43, 110, 101, 0.1);
+  --color-fd-accent-foreground: #1a4b45;
+  --color-fd-ring: #2b6e65;
+
+  --color-bssh-sage: #2b6e65;
+  --color-bssh-sage-soft: rgba(43, 110, 101, 0.12);
+  --color-bssh-surface: #ffffff;
+  --color-bssh-elevated: #eceff4;
+  --color-bssh-ok: #15803d;
+  --color-bssh-warn: #a16207;
+  --color-bssh-danger: #c81e1e;
+}
+
+.dark {
+  /* Aether Night (Dark — default GPUI workstation theme) */
+  --color-fd-background: #090b0f;
+  --color-fd-foreground: #eceff4;
+  --color-fd-muted: #131820;
+  --color-fd-muted-foreground: #96a0b3;
+  --color-fd-popover: #11151c;
+  --color-fd-popover-foreground: #eceff4;
+  --color-fd-card: #11151c;
+  --color-fd-card-foreground: #eceff4;
+  --color-fd-border: rgba(236, 239, 244, 0.1);
+  --color-fd-primary: #67a89e;
+  --color-fd-primary-foreground: #090b0f;
+  --color-fd-secondary: #161c26;
+  --color-fd-secondary-foreground: #eceff4;
+  --color-fd-accent: rgba(103, 168, 158, 0.14);
+  --color-fd-accent-foreground: #b8e0d9;
+  --color-fd-ring: #67a89e;
+
+  --color-bssh-sage: #67a89e;
+  --color-bssh-sage-soft: rgba(103, 168, 158, 0.14);
+  --color-bssh-surface: #11151c;
+  --color-bssh-elevated: #171d27;
+  --color-bssh-ok: #5ad48a;
+  --color-bssh-warn: #eab308;
+  --color-bssh-danger: #f87171;
+}
+
+.dark #nd-sidebar {
+  --color-fd-background: #0b0e14;
+  --color-fd-muted: #131820;
+  --color-fd-secondary: #161c26;
+  --color-fd-muted-foreground: #96a0b3;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Subtle Aether ambient wash for the hero stage */
+.bssh-hero-wash {
+  background:
+    radial-gradient(60% 45% at 50% 0%, rgba(103, 168, 158, 0.13) 0%, transparent 72%),
+    radial-gradient(45% 35% at 85% 15%, rgba(114, 146, 178, 0.08) 0%, transparent 70%);
+}
+
+:root:not(.dark) .bssh-hero-wash {
+  background:
+    radial-gradient(60% 45% at 50% 0%, rgba(43, 110, 101, 0.09) 0%, transparent 72%),
+    radial-gradient(45% 35% at 85% 15%, rgba(71, 102, 134, 0.06) 0%, transparent 70%);
+}
+
+/* Crisp hairline grid pattern behind hero workstation frame */
+.bssh-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--color-fd-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-fd-border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+}

@@ -1,0 +1,36 @@
+---
+title: bssh AI Governance
+description: Policy-governed MCP server with 22 structured tools, Landlock jails, exact-diff approvals, signed audit logs, and live terminal handoff.
+---
+
+**bssh AI** lets AI coding and operations agents (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) inspect and operate your servers through a local **Model Context Protocol (MCP)** server—without ever exposing your SSH keys or allowing unchecked mutations.
+
+<ArchitectureFlow variant="ai" />
+
+## How governance works
+
+1. **Zero key exposure**: The agent invokes structured MCP tools over stdio (`bssh ai mcp`). All SSH authentication runs inside `bssh` using your local agent, Kerberos ticket, or unlocked credential vault.
+2. **AST command analysis**: Every remote command is parsed into a shell AST before execution. Pure read-only diagnostics (`journalctl`, `df`, `ss`, `cat`, `git status`, `docker ps`) run automatically under `observe`.
+3. **Landlock V6 local jail**: On Linux, the local MCP worker runs inside a strict Landlock sandbox restricting filesystem access strictly to required config/socket paths.
+4. **Explicit exact-diff approvals**: Any mutating command or file edit (`edit_file`, `push_file`, `service restart`) pauses and displays the exact command or unified diff in the GPUI **AI Jail** view (or CLI approval prompt) until you approve or deny.
+5. **Live terminal handoff**: Click **Take Over Terminal** in the GPUI workstation at any moment to attach directly to the live session and finish the task yourself.
+6. **Signed reports & transcripts**: Every tool call, decision, diff, and output is recorded in a tamper-evident audit trail (`bssh ai report`).
+
+## 22 Structured MCP Tools
+
+| Category | Tools |
+| --- | --- |
+| **Discovery & Inventory** | `list_hosts`, `host_info`, `list_snippets`, `status` |
+| **Read-Only Observation** | `observe`, `run_readonly`, `read_file`, `search_logs`, `fetch_artifact` |
+| **Guarded Mutations** | `run`, `run_many`, `edit_file`, `push_file`, `propose_change`, `apply_change`, `undo`, `service` |
+| **Tunnels & Approvals** | `open_tunnel`, `close_tunnel`, `request_access`, `wait_approval`, `handoff_session` |
+
+## Test decisions before connecting an agent
+
+```bash
+bssh ai explain --host web-prod "journalctl -u nginx -n 50"
+# decision: allow - analyzer: every command is read-only
+
+bssh ai explain --host web-prod "systemctl reload nginx"
+# decision: ask - profile.operate: mutation requires explicit approval
+```

@@ -1,0 +1,40 @@
+---
+title: Configuration & Troubleshooting
+description: File locations, environment variables, GPUI runtime flags, and common troubleshooting steps.
+---
+
+## File & Directory Layout
+
+| Path | Purpose |
+| --- | --- |
+| `~/.config/bayesian-ssh/active_env` | Name of the active environment profile (`default` initially). |
+| `~/.config/bayesian-ssh/environments/<env>/bssh.db` | SQLite database storing connections, aliases, tunnels, snippets, and Bayesian history. |
+| `~/.config/bayesian-ssh/environments/<env>/credentials/` | Environment-scoped encrypted SSH password vault (never synced or exported). |
+| `~/.config/bayesian-ssh/gui-settings.json` | Atomic `0600` GPUI settings (enabled modules, dock order, theme, terminal prefs). |
+| `~/.local/share/bayesian-ssh/recordings/` | Asciicast v2 `.cast` recordings and hybrid PQC signature sidecars. |
+
+## Environment Variables
+
+| Variable | Effect |
+| --- | --- |
+| `BSSH_ENV` | Override the active environment profile for the current shell. |
+| `BSSH_CREDENTIAL_PASSPHRASE` | Non-interactive vault unlock passphrase for scripts and `bssh ai mcp`. |
+| `BSSH_ASKPASS_BIN` | Explicit path to the `bayesian-ssh` CLI binary used by the stored-password askpass helper. |
+| `RUST_LOG` | Diagnostic log filter (e.g. `RUST_LOG=info,bayesian_ssh_gpui=debug`). |
+| `RUST_FONTCONFIG_DLOPEN` | Set to `1` on Linux systems that load `libfontconfig` dynamically at runtime. |
+| `NO_COLOR` | Disable ANSI colors in CLI output and `install.sh`. |
+
+## Troubleshooting
+
+### GPUI window fails to open on Linux
+Ensure a Vulkan driver (`mesa-vulkan-drivers` or vendor GPU driver) and `libxkbcommon` / `libfontconfig` are installed. Launch with diagnostics to see adapter selection:
+
+```bash
+RUST_LOG=info,bayesian_ssh_gpui=debug bayesian-ssh-gpui
+```
+
+### Password-only host fails in AI agent or SFTP
+Agents and SFTP never prompt interactively. Unlock the vault first in GPUI (**Settings → Credentials & Security**) or run `bssh credentials unlock` (or export `BSSH_CREDENTIAL_PASSPHRASE`) in the same environment profile.
+
+### Kerberos ticket not detected inside Snap
+Strict snaps isolate `/tmp` and cannot read host KCM/KEYRING caches. Either acquire tickets inside the snap (`Trust → Keys, Agent & Kerberos`) or switch to a native `.deb`, `.rpm`, or `install.sh` installation.

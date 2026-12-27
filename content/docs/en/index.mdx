@@ -1,0 +1,29 @@
+---
+title: Introduction
+description: Pure-Rust SSH session manager, GPU-accelerated Spatial Workstation, policy-governed AI layer, and E2E encrypted Teams.
+---
+
+**Bayesian SSH v3** unifies your terminal workflow and desktop workstation around a single local SQLite database. Every host, bastion chain, cloud route, managed tunnel, snippet, AI policy, and environment profile you configure in `bssh` is immediately live in the native GPU workstation (`bayesian-ssh-gpui`).
+
+## What ships in v3
+
+| Binary | Role |
+| --- | --- |
+| `bayesian-ssh` (`bssh`) | Keyboard-first CLI: Bayesian fuzzy connect, multi-cloud transports, parallel `exec`/`upload`, managed tunnels, snippets, encrypted password vault, `bssh ai` MCP server, and `bssh teams`. |
+| `bayesian-ssh-gpui` | Pure-Rust GPU-accelerated **Spatial Workstation** built on GPUI and `alacritty_terminal` (zero Electron, zero WebKit). |
+| `bssh-mux` | Remote persistent terminal multiplexer daemon for reattaching sessions across disconnects. |
+
+## Core Capabilities
+
+- **Bayesian fuzzy search**: Connect by typing any fragment (`bssh connect webprod`). Hosts are ranked by recency, frequency, success rate, Git repo/branch, time-of-day, and previous jump context (`bssh why`).
+- **Native GPUI Spatial Workstation**: Interactive topology canvas, 1/2/3-pane Terminal Focus, Smart Broadcast with production locks, OSC 133 1-click error diagnosis, SFTP browser, asciicast recording/replay, and a customizable Floating Dock where every module can be enabled or disabled.
+- **Multi-cloud & infrastructure routes**: Direct SSH, jump bastions, Kerberos, AWS SSM (`ssm://`), GCP IAP (`iap://`), Cloudflare Access (`cloudflared://`), Azure Bastion (`az-bastion://`), Proxmox (`pve://`), vSphere (`vsphere://`), Kubernetes (`k8s://`), and Docker (`docker://`).
+- **bssh AI**: 22 structured MCP tools for Claude Code, Codex, Cursor, VS Code, omp, and Antigravity. Read-only checks run in a Landlock jail; mutations pause for exact-diff approval; live terminal handoff lets you take over any session.
+- **bssh Teams & Pair Ops E2E**: Zero-knowledge encrypted host vaults, out-of-band fingerprint verification, signed audit logs, unattended team agents, and AES-256-GCM collaborative Pair Ops sessions.
+
+<Cards>
+  <Card title="Installation" description="Install via curl, APT, DNF, Snap, Flatpak, or Rust source." href="/en/docs/installation/" />
+  <Card title="Quick Start" description="Import ~/.ssh/config, connect with Bayesian search, and launch GPUI." href="/en/docs/quick-start/" />
+  <Card title="GPUI Workstation" description="Spatial Canvas, customizable Floating Dock, and ^K Command Palette." href="/en/docs/workstation/spatial-canvas/" />
+  <Card title="bssh AI" description="Connect an MCP agent with Landlock jails and exact-diff approvals." href="/en/docs/ai/overview/" />
+</Cards>

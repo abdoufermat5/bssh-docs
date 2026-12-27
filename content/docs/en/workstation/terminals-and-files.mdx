@@ -1,0 +1,40 @@
+---
+title: Terminal Focus, Files & Replay
+description: Multi-split GPU terminals, Smart Broadcast with prod locks, OSC 133 1-click error diagnosis, SFTP browser, and asciicast session recording.
+---
+
+## Multi-Split Terminal Focus
+
+Switch to **Focus** (`Ctrl+Shift+F`) for distraction-free **1, 2, or 3** side-by-side GPU terminal panes backed by `alacritty_terminal`. The Floating Dock collapses into a compact **Focus Pill** displaying the active session, `PQ`/`CL` badge, and pane count.
+
+### Built-in Terminal Tools
+- **Inline Find (`Ctrl+Shift+F`)**: Incremental scrollback search right inside the active pane.
+- **OSC 133 Command Blocks**: Automatically detects prompts, commands, and exit codes—exposing **Copy Cmd**, **Copy Out**, and **1-Click Diagnose** on failed commands (redacted before synthesis).
+- **OSC 7 & OSC 9;4**: Tracks remote working directory and renders native progress bars directly in the pane header.
+- **Quick Drawer Pills**: Module-gated `Tunnels`, `Snippets`, and `Pair` pills in the Focus toolbar open utility overlays without leaving your terminal.
+
+## Smart Broadcast (with Production Safety Lock)
+
+Send keystrokes to multiple panes at once while protecting production hosts:
+
+- **Locked by default**: Any target tagged `prod` starts locked and is excluded from broadcast input.
+- **Explicit unlock**: Unlocking production targets requires typing the exact phrase `UNLOCK PROD`. Re-locking immediately secures all `prod` panes.
+- **Live divergence diffing**: Buffers up to 32 KiB per pane and computes line-level diffs against the baseline pane, raising a divergence banner whenever one host responds differently.
+
+## Fleet View & Batch Execution
+
+- Filter saved hosts with dynamic tag chips or fuzzy search.
+- Every host card offers **Connect**, **Files** (direct SFTP), **Edit** (full 8-field + cloud route modal), **Duplicate**, **Copy SSH**, and **Why this rank?** Bayesian explanation.
+- Run commands across tagged fleets from **Batch Exec** with scrollable per-host stdout/stderr panels.
+
+## Remote SFTP File Browser
+
+- Clickable path breadcrumbs, editable remote path bar, and instant filename filtering.
+- Upload, download, inline **Rename**, and confirmation-guarded **Delete** with live transfer progress.
+- Automatically uses unlocked environment password vault credentials (falling back to SCP when native SFTP rejects password auth).
+
+## Live Recording, Replay & Connection History
+
+- Click **Record** (`REC`) in the Terminal Focus toolbar—or enable **Auto-record sessions** in Settings—to capture standard **asciicast v2** recordings in `~/.local/share/bayesian-ssh/recordings/`.
+- Open **Replay** to scrub through recordings with clickable OSC 133 command markers, verify hybrid PQC recording signatures, and click **Export Runbook (MD)** to synthesize a clean Markdown runbook.
+- Switch to the **Connection History** tab alongside Replay to browse past sessions, durations, and exit codes.

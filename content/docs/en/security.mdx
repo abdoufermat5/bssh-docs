@@ -1,0 +1,45 @@
+---
+title: Security, PQC & Credentials
+description: Post-quantum hybrid cryptography, local SSH keys and OpenSSH user certificates, encrypted password vault, and automated security audits.
+---
+
+## Hybrid Post-Quantum Readiness
+
+Bayesian SSH v3 continuously evaluates cryptographic posture across your fleet and surfaces live status in both the Top Bar (`PQC %`) and **Trust → PQC Readiness**:
+
+- **SSH Key Exchange**: Detects and prefers hybrid post-quantum KEX (`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`), tagging live tabs `PQ` vs `CL`.
+- **Configurable Policy**: Enforce `PreferHybrid` (default), `RequireHybrid`, or `ClassicalAllowed` in **Settings → Credentials & Security**.
+- **Hybrid Signed Replays & Pair Ops**: Asciicast recordings verify hybrid Ed25519 + ML-DSA-65 signatures; Pair Ops derives zeroized AES-256-GCM keys over domain-separated transcripts.
+
+## SSH Keys, Agent & OpenSSH User Certificates
+
+Inspect and manage credentials from the CLI (`bssh key`) or **Trust → Keys, Agent & Kerberos**:
+
+- List local keys in `~/.ssh/`, view fingerprints, copy public keys, load keys into `ssh-agent` (`Add to Agent`), or deploy via `Copy-ID`.
+- Generate `ed25519` or `rsa` keys inline with `0600` permissions.
+- Monitor **OpenSSH user certificate (`-cert.pub`)** validity windows and pin a single `auth.agent_socket` across SSH, SFTP, and tunnels.
+
+## Encrypted Password Vault (`bssh credentials`)
+
+For legacy hosts that only accept password authentication, store credentials in an environment-scoped encrypted vault:
+
+```bash
+bssh credentials set legacy-db
+bssh credentials set legacy-db --bastion
+bssh credentials list
+bssh credentials unlock
+bssh credentials lock
+bssh credentials forget legacy-db
+```
+
+Passwords are never passed in `argv`, never written to SQLite, and never included in exports or Teams sync. Non-interactive scripts and MCP agents can supply `BSSH_CREDENTIAL_PASSPHRASE` or reuse an unlocked session.
+
+## Security Audit & 1-Click Permission Fixer
+
+Run a comprehensive local posture check (`~/.ssh` permissions, weak key types, host key verification, exposed plaintext keys, agent hygiene):
+
+```bash
+bssh audit
+```
+
+In GPUI **Trust → Security Audit**, inspect your score/grade and click **Fix Permissions (0600)** to remediate permissive key or config file modes automatically.

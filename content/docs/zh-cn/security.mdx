@@ -1,0 +1,45 @@
+---
+title: 安全、后量子密码与凭据管理
+description: 后量子混合密码学、本地 SSH 密钥与 OpenSSH 用户证书、加密密码库以及自动化安全审计。
+---
+
+## 混合后量子密码（PQC）就绪度
+
+Bayesian SSH v3 会持续评估您主机集群的密码学安全态势，并在顶部栏（`PQC %`）与 **Trust → PQC Readiness** 页面中实时展示状态：
+
+- **SSH 密钥交换**：自动检测并优先使用混合后量子密钥交换算法（`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`），并在活动标签页上标注 `PQ` 或 `CL` 徽章。
+- **可配置策略**：可在 **Settings → Credentials & Security** 中强制执行 `PreferHybrid`（默认）、`RequireHybrid` 或 `ClassicalAllowed`。
+- **混合签名回放与 Pair Ops**：Asciicast 录制文件会验证 Ed25519 + ML-DSA-65 混合签名；Pair Ops 则基于域分离（Domain-Separated）的交互转录本派生可安全清零的 AES-256-GCM 密钥。
+
+## SSH 密钥、Agent 与 OpenSSH 用户证书
+
+通过 CLI（`bssh key`）或 **Trust → Keys, Agent & Kerberos** 查看并管理凭据：
+
+- 列出 `~/.ssh/` 中的本地密钥、查看指纹、复制公钥、将密钥加载至 `ssh-agent`（**Add to Agent**），或通过 **Copy-ID** 部署到远程主机。
+- 直接生成权限为 `0600` 的 `ed25519` 或 `rsa` 密钥。
+- 监控 **OpenSSH 用户证书（`-cert.pub`）**的有效期窗口，并在 SSH、SFTP 与隧道中统一固定单个 `auth.agent_socket`。
+
+## 加密密码库（`bssh credentials`）
+
+对于仅支持密码认证的遗留主机，您可以将凭据存储在按环境隔离的加密密码库中：
+
+```bash
+bssh credentials set legacy-db
+bssh credentials set legacy-db --bastion
+bssh credentials list
+bssh credentials unlock
+bssh credentials lock
+bssh credentials forget legacy-db
+```
+
+密码绝不会出现在命令行参数 `argv` 中，绝不会写入 SQLite，也不会包含在导出文件或 Teams 同步中。非交互式脚本和 MCP 代理可通过环境变量 `BSSH_CREDENTIAL_PASSPHRASE` 提供口令，或复用已解锁的会话。
+
+## 安全审计与一键权限修复
+
+对本地安全态势运行全面检查（`~/.ssh` 目录权限、弱密钥类型、主机密钥校验、明文私钥暴露风险及 Agent 卫生状况）：
+
+```bash
+bssh audit
+```
+
+在 GPUI 的 **Trust → Security Audit** 中，您可以查看安全评分与等级，并点击 **Fix Permissions (0600)** 自动修复权限过于宽松的密钥或配置文件。

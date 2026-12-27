@@ -1,0 +1,59 @@
+---
+title: Tunnels, Snippets, Exec & bssh-mux
+description: Supervise SSH port forwards, run parameterized fleet snippets, execute parallel commands/uploads, and persist remote sessions with bssh-mux.
+---
+
+## Managed Tunnels (`-L`, `-R`, `-D`)
+
+Save reusable tunnel profiles once and supervise them from the CLI or the GPUI Tunnels drawer:
+
+```bash
+# Local forward (Postgres on localhost:5432)
+bssh tunnel add pg-prod db-prod -L 5432:127.0.0.1:5432
+
+# SOCKS5 dynamic proxy
+bssh tunnel add corp-proxy jump-eu -D 1080
+
+# Start, inspect, and stop
+bssh tunnel start pg-prod
+bssh tunnel status
+bssh tunnel stop pg-prod
+```
+
+## Parameterized Snippets
+
+Store repeatable operational commands with `{{variable}}` placeholders:
+
+```bash
+bssh snippet add tail-service "journalctl -u {{service}} -n {{lines}} --no-pager" --tag ops
+bssh snippet run tail-service web-prod --var service=nginx --var lines=50
+```
+
+In the GPUI Snippets drawer, click **Edit** or **Run** to fill variables interactively before dispatching to the active terminal or a tagged fleet.
+
+## Parallel Fleet `exec` & `upload`
+
+Run one-off commands or transfer files concurrently across single hosts, tags, or all hosts:
+
+```bash
+# Preview targets first with --dry-run
+bssh exec -t prod --dry-run -- systemctl is-active nginx
+
+# Execute across all prod hosts with timeout & output cap
+bssh exec -t prod --timeout 30 --max-output 65536 -- df -h /
+
+# Parallel file / directory upload across tagged hosts
+bssh upload ./nginx.conf -t prod:/etc/nginx/conf.d/app.conf
+```
+
+## Persistent Remote Sessions (`bssh-mux`)
+
+`bssh-mux` is a lightweight Rust multiplexer daemon shipped alongside `bssh`. When installed on a remote server, it keeps PTYs alive across network drops, laptop sleeps, and VPN switches:
+
+```bash
+# List or attach to persistent mux sessions
+bssh sessions list web-prod
+bssh connect web-prod --mux
+```
+
+Combined with the GPUI workstation, reconnecting immediately restores scrollback and running processes without losing work.

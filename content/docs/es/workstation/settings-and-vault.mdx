@@ -1,0 +1,38 @@
+---
+title: Ajustes Modulares y Bóveda de Contraseñas
+description: Personaliza componentes habilitados, configura protecciones de seguridad en terminal, gestiona la bóveda de contraseñas cifrada y exporta copias de seguridad.
+---
+
+Settings (`Ctrl+7`) se organiza en **6 pestañas enfocadas** guardadas de forma atómica (`0600` JSON) entre sesiones.
+
+## 1. Workspace & Deck
+- **Preajustes en 1 clic**: Cambia entre `Minimal SSH`, `Operator` (predeterminado) y `Full Enterprise`.
+- **Disposición del Dock**: Alterna entre **Always Expanded** o despliegue al pasar el cursor, fija o desfija elementos individuales y reordena las ranuras con `←` / `→`.
+- **11 interruptores de componentes**: Activa o desactiva `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Teams`, `Replay`, `Credentials Vault`, `Kerberos` y `Cloud Sources`. Los componentes desactivados permanecen ocultos del Dock, la barra superior y la barra de herramientas de Focus.
+
+## 2. Appearance
+- Elige cualquiera de los 5 temas WCAG 2.2 AA (`Aether Night`, `Tactile Carbon`, `Atelier Porcelain`, `Obsidian Mono`, `Nordic Brass`).
+- Ajusta el tamaño de fuente de terminal, altura de línea, desenfoque de ventana del compositor, opacidad del lavado ambiental y **Reduced Motion**.
+
+## 3. Terminal & Logs
+- Configura el tamaño del búfer de desplazamiento (`scrollback_lines`).
+- Activa o desactiva **Copy on select**, **Confirm multiline paste** (protege frente a pegados accidentales de múltiples comandos), **Auto-record sessions** y **Confirm destructive actions** (eliminaciones de hosts, SFTP, snippets y túneles).
+
+## 4. Credentials & Security
+Gestiona la bóveda cifrada de contraseñas SSH del entorno activo (compartida con `bssh credentials` y los agentes MCP):
+
+- **Unlock / Lock Vault**: Introduce la frase de paso de tu bóveda una vez por sesión; cuando está bloqueada, la barra superior y las tarjetas de Fleet muestran un sutil indicador de candado.
+- **Contraseñas por host y bastión**: Establece u olvida credenciales almacenadas para hosts que solo aceptan contraseña sin escribir nunca texto plano en SQLite, `argv`, exportaciones o sincronización de equipo.
+- **Política PQC**: Configura la preferencia de negociación de la flota (`PreferHybrid`, `RequireHybrid` o `ClassicalAllowed`).
+
+<Callout type="warn" title="Aislamiento por entorno">
+  Las contraseñas almacenadas residen dentro del directorio `credentials/` del entorno activo y nunca se cruzan al cambiar de perfil.
+</Callout>
+
+## 5. Connections & Backup
+- Cambia, crea o elimina perfiles de entorno aislados (`default`, `work`, `prod`, etc.).
+- Importa desde `~/.ssh/config`, sincroniza fuentes de inventario externas y crea o restaura copias de seguridad cifradas o en JSON.
+
+## 6. AI & LLM
+- Configura el backend de síntesis (modelo local Ollama, endpoint compatible con OpenAI o Anthropic) utilizado para el diagnóstico de errores OSC 133 en 1 clic y la síntesis de runbooks en Markdown.
+- Inspecciona los registros de clientes MCP y las reglas de censura.

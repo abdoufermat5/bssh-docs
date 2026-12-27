@@ -1,0 +1,29 @@
+---
+title: Introducción
+description: Gestor de sesiones SSH en Rust puro, Spatial Workstation acelerado por GPU, capa de IA gobernada por políticas y bssh Teams con cifrado de extremo a extremo.
+---
+
+**Bayesian SSH v3** unifica tu flujo de trabajo en terminal y tu estación de trabajo de escritorio en torno a una única base de datos SQLite local. Cada host, cadena de bastión, ruta cloud, túnel gestionado, snippet, política de IA y perfil de entorno que configuras en `bssh` se refleja de inmediato en el workstation nativo en GPU (`bayesian-ssh-gpui`).
+
+## Qué incluye la v3
+
+| Binario | Rol |
+| --- | --- |
+| `bayesian-ssh` (`bssh`) | CLI orientada al teclado: conexión difusa bayesiana, transportes multicloud, `exec`/`upload` en paralelo, túneles gestionados, snippets, bóveda de contraseñas cifrada, servidor MCP `bssh ai` y `bssh teams`. |
+| `bayesian-ssh-gpui` | **Spatial Workstation** en Rust puro acelerado por GPU sobre GPUI y `alacritty_terminal` (cero Electron, cero WebKit). |
+| `bssh-mux` | Demonio multiplexor de terminal persistente remoto para reconectar sesiones tras desconexiones. |
+
+## Capacidades principales
+
+- **Búsqueda difusa bayesiana**: Conéctate escribiendo cualquier fragmento (`bssh connect webprod`). Los hosts se ordenan por recencia, frecuencia, tasa de éxito, repositorio/rama Git, franja horaria y contexto de salto previo (`bssh why`).
+- **Spatial Workstation nativo en GPUI**: Lienzo topológico interactivo, Terminal Focus de 1/2/3 paneles, Smart Broadcast con bloqueos de producción, diagnóstico de errores OSC 133 en 1 clic, explorador SFTP, grabación/reproducción asciicast y un Floating Dock personalizable donde cada módulo puede activarse o desactivarse.
+- **Rutas multicloud e infraestructura**: SSH directo, bastiones de salto, Kerberos, AWS SSM (`ssm://`), GCP IAP (`iap://`), Cloudflare Access (`cloudflared://`), Azure Bastion (`az-bastion://`), Proxmox (`pve://`), vSphere (`vsphere://`), Kubernetes (`k8s://`) y Docker (`docker://`).
+- **bssh AI**: 22 herramientas MCP estructuradas para Claude Code, Codex, Cursor, VS Code, omp y Antigravity. Las comprobaciones de solo lectura se ejecutan en una jaula Landlock; las mutaciones se detienen para aprobación con diff exacto; el traspaso de terminal en vivo te permite tomar el control de cualquier sesión.
+- **bssh Teams y Pair Ops E2E**: Bóvedas de hosts cifradas con conocimiento cero, verificación de huellas fuera de banda, registros de auditoría firmados, agentes de equipo desatendidos y sesiones colaborativas Pair Ops cifradas con AES-256-GCM.
+
+<Cards>
+  <Card title="Instalación" description="Instala mediante curl, APT, DNF, Snap, Flatpak o desde código fuente Rust." href="/es/docs/installation/" />
+  <Card title="Inicio rápido" description="Importa ~/.ssh/config, conéctate con búsqueda bayesiana y lanza GPUI." href="/es/docs/quick-start/" />
+  <Card title="Workstation GPUI" description="Spatial Canvas, Floating Dock personalizable y Paleta de comandos ^K." href="/es/docs/workstation/spatial-canvas/" />
+  <Card title="bssh AI" description="Conecta un agente MCP con jaulas Landlock y aprobaciones de diff exacto." href="/es/docs/ai/overview/" />
+</Cards>

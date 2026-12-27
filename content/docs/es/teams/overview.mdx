@@ -1,0 +1,25 @@
+---
+title: bssh Teams Cifrado y Pair Ops E2E
+description: Comparte inventarios de hosts con cifrado de extremo a extremo, verificación de huellas fuera de banda, registros de auditoría firmados y terminales colaborativos Pair Ops con AES-256-GCM.
+---
+
+**bssh Teams** permite a los equipos de ingeniería compartir inventarios de hosts SSH, topologías de bastiones, etiquetas y registros de auditoría firmados sin confiar nunca datos de infraestructura en texto plano a un servidor central.
+
+<ArchitectureFlow variant="teams" />
+
+## Arquitectura de bóveda de conocimiento cero
+
+- **Identidad del dispositivo**: Cada dispositivo genera localmente claves de firma Ed25519 y claves híbridas de intercambio X25519 + ML-KEM-768.
+- **Raíz de confianza fuera de banda**: Cuando un administrador invita a un compañero de equipo, el servidor nunca decide en quién confiar. El invitado fija la huella Ed25519 del dispositivo del administrador recibida fuera de banda antes de aceptar.
+- **Claves simétricas por equipo**: Las bóvedas de equipo se cifran en el lado del cliente antes de subirse. El servidor solo almacena texto cifrado, claves públicas de dispositivos y metadatos de membresía firmados.
+- **Las contraseñas nunca se sincronizan**: Las contraseñas SSH guardadas mediante `bssh credentials` son estrictamente locales y quedan excluidas de la sincronización del equipo.
+
+## Pair Ops E2E (Terminales colaborativos)
+
+Comparte una sesión de terminal en vivo con compañeros de equipo atravesando NAT y cortafuegos mediante un relé WebSocket ciego:
+
+- **AES-256-GCM de extremo a extremo**: Los fotogramas de sesión se cifran en el host usando una clave de 256 bits puesta a cero (`bssh-pqc/v2/pair-ops\0`); el relé únicamente reenvía texto cifrado opaco.
+- **Solo lectura por defecto**: Cada par se une en modo `ReadOnly`.
+- **Concesiones CoPilot limitadas en el tiempo**: Otorga acceso temporal de escritura a un dispositivo verificado específico; vuelve automáticamente a `ReadOnly` cuando expira el temporizador.
+- **Revocación de pánico instantánea**: Haz clic en el botón rojo **Revoke Input** en Pair Ops de GPUI para retirar de inmediato el acceso de escritura a todos los pares.
+- **Enlaces de invitación en 1 clic**: Comparte o pega `bssh-pair://<team_id>/<room_id>` directamente en la superposición Pair Ops de GPUI, o haz clic en **Auto-fill from Teams** para rellenar tu ID de equipo activo.

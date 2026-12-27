@@ -6,8 +6,7 @@ on:
     branches: [main]
   # The version in the install commands, /install.sh and the apt/dnf repository all
   # come from the latest bayesian-ssh release at build time. Hourly, the freshness job
-  # rebuilds only when a newer release is out; daily, the site rebuilds anyway (star
-  # count, "last updated" dates).
+  # rebuilds only when a newer release is out; daily, the site rebuilds anyway.
   schedule:
     - cron: '17 4 * * *'
     - cron: '47 * * * *'
@@ -16,13 +15,11 @@ on:
 permissions:
   contents: read
 
-# Only pull requests cancel an older run: a scheduled check must never cancel a deploy.
 concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Scheduled runs only: is the deployed site (its /release.txt) behind the latest release?
   freshness:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -39,7 +36,6 @@ jobs:
           latest=$(gh release view -R "$REPO" --json tagName -q .tagName)
           deployed=""
           if [ -n "$SITE" ]; then
-            # The query string skips the Pages CDN cache.
             deployed=$(curl -fsS --max-time 15 "${SITE%/}/release.txt?t=$(date +%s)" 2>/dev/null | tr -d '[:space:]' || true)
           fi
           echo "latest release: $latest, deployed: ${deployed:-unknown}, daily run: $DAILY"
@@ -51,28 +47,26 @@ jobs:
 
   build:
     needs: freshness
-    # Runs for every non-scheduled event (freshness is skipped then), and for a
-    # scheduled one only when the site is behind.
     if: ${{ !cancelled() && !failure() && (github.event_name != 'schedule' || needs.freshness.outputs.stale == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # full history for "last updated" dates
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build # fails on broken internal links (starlight-links-validator)
+      - run: npm run typecheck
+      - run: npm run build
         env:
           DOCS_SITE: ${{ vars.DOCS_SITE }}
-          # The latest release and star count are read from the GitHub API at build time.
           GITHUB_TOKEN: ${{ github.token }}
+      # Preserve GitHub Pages compatibility (Jekyll disabled so _next/ is served)
+      - run: touch out/.nojekyll
+
       # The installer of the latest bayesian-ssh release, served at /install.sh.
-      # Releases attach it and list it in the cosign-signed SHA256SUMS: both are
-      # checked before publishing. Releases older than that have no asset; the
-      # script is then taken at the release tag.
       - uses: sigstore/cosign-installer@v3
       - name: Installer
         env:
@@ -89,13 +83,10 @@ jobs:
           (cd "$tmp" && grep '  install.sh$' SHA256SUMS | sha256sum -c -)
           echo "install.sh from the $tag release assets, signature and checksum verified"
           bash -n "$tmp/install.sh"
-          cp "$tmp/install.sh" dist/install.sh
-          # Read back by the hourly freshness job.
-          echo "$tag" > dist/release.txt
-      # The apt and dnf repository (/apt, /rpm, /bssh.asc, /bssh.gpg), built and signed
-      # by a bayesian-ssh release as bssh-repo.tar.gz. Each deploy replaces the whole
-      # site, so it comes from the newest release that has one: a release built without
-      # the signing key must not take the repository down for everyone.
+          cp "$tmp/install.sh" out/install.sh
+          echo "$tag" > out/release.txt
+
+      # The apt and dnf repository (/apt, /rpm, /bssh.asc, /bssh.gpg)
       - name: Package repository
         env:
           GH_TOKEN: ${{ github.token }}
@@ -118,20 +109,20 @@ jobs:
             --certificate-identity-regexp '^https://github\.com/abdoufermat5/bayesian-ssh/\.github/workflows/release\.yml@refs/(tags/v.+|heads/main)$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com "$tmp/$found/SHA256SUMS"
           (cd "$tmp/$found" && grep '  bssh-repo.tar.gz$' SHA256SUMS | sha256sum -c -)
-          tar -xzf "$tmp/$found/bssh-repo.tar.gz" -C dist --no-same-owner
-          test -f dist/apt/dists/stable/InRelease && test -f dist/rpm/repodata/repomd.xml.asc
+          tar -xzf "$tmp/$found/bssh-repo.tar.gz" -C out --no-same-owner
+          test -f out/apt/dists/stable/InRelease && test -f out/rpm/repodata/repomd.xml.asc
           echo "apt/dnf repository from $found, signature and checksum verified"
+
       - name: Custom domain
         if: vars.DOCS_SITE != ''
-        run: echo "${{ vars.DOCS_SITE }}" | sed -E 's#^https?://##; s#/.*$##' > dist/CNAME
+        run: echo "${{ vars.DOCS_SITE }}" | sed -E 's#^https?://##; s#/.*$##' > out/CNAME
+
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
-          path: dist
+          path: out
 
   deploy:
-    # Explicit result check: without a status function the skipped freshness job
-    # (every non-scheduled run) would skip this job too.
     if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     needs: build
     runs-on: ubuntu-latest

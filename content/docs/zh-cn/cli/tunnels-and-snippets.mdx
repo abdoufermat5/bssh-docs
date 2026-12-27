@@ -1,0 +1,59 @@
+---
+title: 隧道、片段、批量执行与 bssh-mux
+description: 托管 SSH 端口转发、运行参数化集群片段、并发执行命令/上传文件，并使用 bssh-mux 保持远程会话持久化。
+---
+
+## 托管隧道（`-L`、`-R`、`-D`）
+
+只需保存一次可复用的隧道配置，即可通过 CLI 或 GPUI Tunnels 抽屉进行统一监管：
+
+```bash
+# Local forward (Postgres on localhost:5432)
+bssh tunnel add pg-prod db-prod -L 5432:127.0.0.1:5432
+
+# SOCKS5 dynamic proxy
+bssh tunnel add corp-proxy jump-eu -D 1080
+
+# Start, inspect, and stop
+bssh tunnel start pg-prod
+bssh tunnel status
+bssh tunnel stop pg-prod
+```
+
+## 参数化命令片段
+
+使用 `{{variable}}` 占位符保存可重复执行的运维指令：
+
+```bash
+bssh snippet add tail-service "journalctl -u {{service}} -n {{lines}} --no-pager" --tag ops
+bssh snippet run tail-service web-prod --var service=nginx --var lines=50
+```
+
+在 GPUI Snippets 抽屉中，点击 **Edit** 或 **Run** 即可交互式填入变量值，随后下发至当前活动终端或按标签筛选的集群。
+
+## 并行集群 `exec` 与 `upload`
+
+在单台主机、指定标签组或全部主机上并发执行一次性命令或传输文件：
+
+```bash
+# Preview targets first with --dry-run
+bssh exec -t prod --dry-run -- systemctl is-active nginx
+
+# Execute across all prod hosts with timeout & output cap
+bssh exec -t prod --timeout 30 --max-output 65536 -- df -h /
+
+# Parallel file / directory upload across tagged hosts
+bssh upload ./nginx.conf -t prod:/etc/nginx/conf.d/app.conf
+```
+
+## 持久化远程会话（`bssh-mux`）
+
+`bssh-mux` 是随 `bssh` 一同发布的轻量级 Rust 终端复用守护进程。将其安装在远程服务器上后，即使遇到网络波动、笔记本休眠或 VPN 切换，PTY 会话依然保持存活：
+
+```bash
+# List or attach to persistent mux sessions
+bssh sessions list web-prod
+bssh connect web-prod --mux
+```
+
+配合 GPUI 工作站使用时，重新连接后可立即恢复完整屏幕回滚历史与正在运行的进程，工作进度毫发无损。

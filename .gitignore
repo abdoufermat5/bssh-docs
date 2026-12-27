@@ -1,6 +1,9 @@
-dist/
-.astro/
 node_modules/
-.env
-.env.*
+.next/
+.source/
+out/
+dist/
+.ruff_cache/
 .DS_Store
+*.tsbuildinfo
+next-env.d.ts

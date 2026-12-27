@@ -1,0 +1,47 @@
+---
+title: Bastiones y Transportes Cloud
+description: Enruta conexiones de forma transparente mediante hosts de salto, bastiones Kerberos, AWS SSM, GCP IAP, Cloudflare Access, Azure Bastion y endpoints de contenedores.
+---
+
+Bayesian SSH trata los hosts de salto, los túneles cloud sin IP pública y las consolas de hipervisores/contenedores como rutas de conexión de primera clase, idénticas en la CLI, SFTP, túneles, `bssh exec` y el Spatial Canvas de GPUI.
+
+## Bastiones y cadenas de salto
+
+```bash
+# Host de salto único
+bssh add app-01 10.0.12.4 -u deploy --bastion jump-eu
+
+# Bastión autenticado con Kerberos y reenvío de ticket (-K)
+bssh add corp-db db.internal -u ops --bastion krb-jump --kerberos
+```
+
+En el modal **Add / Edit Host** de GPUI, elige **Bastion** en el selector de ruta y configura opcionalmente un **Bastion User** dedicado, **Forward Agent (`-A`)** y **Use Kerberos (`-K`)**.
+
+## Transportes Cloud (Sin IP pública)
+
+Codifica el transporte directamente en el URI del host (o elige su preajuste en el Modal de Host de GPUI):
+
+| Transporte | Formato de URI | CLI subyacente |
+| --- | --- | --- |
+| **AWS SSM** | `ssm://i-0a1b2c3d4e5f67890?region=eu-west-1` | `aws ssm start-session` |
+| **GCP IAP** | `iap://web-vm-1?project=my-proj&zone=europe-west1-b` | `gcloud compute start-iap-tunnel` |
+| **Cloudflare Access** | `cloudflared://ssh.internal.example.com` | `cloudflared access ssh` |
+| **Azure Bastion** | `az-bastion://rg-prod/bastion-eu/vm-api-01` | `az network bastion ssh` |
+
+```bash
+bssh add db-aws "ssm://i-0a1b2c3d4e5f67890?region=eu-west-1" -u ec2-user --tag prod
+bssh connect db-aws
+```
+
+## Hipervisores y contenedores
+
+Conéctate de forma interactiva tanto desde la CLI como desde el Spatial Canvas de GPUI:
+
+- **Proxmox VE**: `pve://pve-node-1/lxc/104` o `pve://pve-node-1/qemu/201`
+- **VMware vSphere / ESXi**: `vsphere://vcenter.local/vm-prod-01`
+- **Pods de Kubernetes**: `k8s://prod-cluster/default/api-pod-7f9c`
+- **Contenedores Docker**: `docker://prod-host/nginx-proxy`
+
+## Autenticación Kerberos
+
+Cuando Kerberos está activado en **Settings → Workspace & Deck**, tanto la CLI como el banco de trabajo Trust de GPUI supervisan la caducidad del ticket (`klist`), permiten la obtención interactiva mediante `kinit` y la renovación con `krenew`, y pasan `KRB5CCNAME` limpiamente a las sesiones SSH.

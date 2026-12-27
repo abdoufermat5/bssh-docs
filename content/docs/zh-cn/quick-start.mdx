@@ -1,0 +1,67 @@
+---
+title: 快速开始
+description: 三分钟内导入您的 SSH 主机，使用贝叶斯搜索建立连接，启动原生 GPUI 工作站，并接入 AI 代理。
+---
+
+<Steps>
+  <Step>
+    ### 导入现有主机
+
+    将 `~/.ssh/config` 中的所有 `Host` 配置块导入 Bayesian SSH 的本地 SQLite 资产库（您的原始配置文件不会被修改）：
+
+    ```bash
+    bssh import
+    bssh list
+    ```
+
+    或者直接添加一台带有标签与跳板机的主机：
+
+    ```bash
+    bssh add web-prod web.example.com -u deploy --bastion jump-eu --tag prod --tag web
+    ```
+  </Step>
+
+  <Step>
+    ### 使用贝叶斯模糊搜索连接
+
+    输入任意部分名称或标签即可——无需记住完整主机名：
+
+    ```bash
+    bssh connect webprod
+    bssh why webprod     # inspect the exact Bayesian score breakdown
+    ```
+  </Step>
+
+  <Step>
+    ### 启动原生 GPUI 工作站
+
+    在后台独立启动 `bayesian-ssh-gpui`（脱离当前 Shell）：
+
+    ```bash
+    bssh desktop
+    ```
+
+    按下 `Ctrl+K`（或 `⌘K`）打开 Spotlight 命令面板，即可连接任意主机、切换视图或执行操作。打开 **Settings → Workspace & Deck** 可选择预设布局（`Minimal SSH`、`Operator` 或 `Full Enterprise`），并自定义显示在 Floating Dock 中的组件。
+  </Step>
+
+  <Step>
+    ### 启用 Shell 自动补全与可选 AI 治理
+
+    ```bash
+    # Shell completions (bash, zsh, fish, nushell, powershell)
+    bssh completions zsh > ~/.zfunc/_bssh
+
+    # Optional: register the policy-governed MCP server for your AI agent
+    bssh ai install claude-code
+    bssh ai doctor
+    ```
+  </Step>
+</Steps>
+
+## 下一步
+
+<Cards>
+  <Card title="Spatial Canvas 与 Floating Dock" description="自定义功能模块、固定 Dock 栏，并掌握 ^K 命令面板。" href="/zh-cn/docs/workstation/spatial-canvas/" />
+  <Card title="跳板机与云传输通道" description="通过 AWS SSM、GCP IAP、Cloudflare、Azure 与 K8s 路由连接。" href="/zh-cn/docs/cli/bastions-and-cloud/" />
+  <Card title="bssh AI 配置" description="配置访问策略、变更审批与实时终端接管。" href="/zh-cn/docs/ai/setup-and-policies/" />
+</Cards>

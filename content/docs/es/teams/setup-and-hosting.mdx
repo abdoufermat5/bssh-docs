@@ -1,0 +1,45 @@
+---
+title: Configuración de Teams, Sincronización y Autoalojamiento
+description: Inicializa la identidad del dispositivo, crea equipos, aprueba dispositivos, sincroniza bóvedas, inspecciona registros de auditoría y aloja tu propio servidor de Teams.
+---
+
+## 1. Inicializa tu dispositivo y crea un equipo
+
+```bash
+# Inicia sesión o registra tu dispositivo en tu servidor de Teams
+bssh teams init --server https://teams.example.com --email you@example.com
+
+# Crea un equipo y comparte hosts etiquetados
+bssh teams create platform-ops
+bssh teams share platform-ops --tag prod
+bssh teams sync
+```
+
+## 2. Invita compañeros y aprueba dispositivos
+
+```bash
+# El administrador invita a un compañero (imprime un token de un solo uso + huella del admin)
+bssh teams invite platform-ops sara@example.com --role member
+
+# El compañero se une fijando fuera de banda la huella del administrador
+bssh teams join <INVITE_TOKEN> --fingerprint <ADMIN_FP>
+
+# El administrador aprueba el nuevo dispositivo (también disponible en GPUI Trust → Teams Vault)
+bssh teams members platform-ops
+bssh teams approve platform-ops <DEVICE_ID>
+```
+
+En el workstation nativo GPUI, abre **Trust → Teams Vault** para desbloquear/bloquear la bóveda del equipo, activar la sincronización de red en vivo y aprobar dispositivos pendientes de compañeros directamente desde la interfaz.
+
+## 3. Registro de auditoría firmado
+
+Cada mutación de bóveda, aprobación de dispositivo, sesión de Pair Ops y ejecución de agente de IA puede verificarse frente a las firmas de dispositivo Ed25519:
+
+```bash
+bssh teams audit platform-ops --limit 50
+bssh teams audit platform-ops --verify
+```
+
+## 4. Autoalojamiento
+
+El protocolo de red de código abierto `bssh-teams-proto` define el contrato exacto de la API de conocimiento cero. Puedes apuntar cualquier cliente (`--server https://teams.yourcorp.internal`) a tu propio servidor Teams autoalojado —ya sea desplegado en bare metal, Docker o Kubernetes— con cero exposición de texto plano al host o a la base de datos.

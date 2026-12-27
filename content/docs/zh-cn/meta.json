@@ -1,0 +1,20 @@
+{
+  "title": "文档",
+  "pages": [
+    "---开始使用---",
+    "index",
+    "installation",
+    "quick-start",
+    "---工作站 (GPUI)---",
+    "workstation",
+    "---CLI 与主机集群---",
+    "cli",
+    "---bssh AI---",
+    "ai",
+    "---Teams 与 Pair Ops---",
+    "teams",
+    "---安全与参考---",
+    "security",
+    "reference"
+  ]
+}

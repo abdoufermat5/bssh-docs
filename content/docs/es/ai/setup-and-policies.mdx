@@ -1,0 +1,49 @@
+---
+title: Configuración de IA y Perfiles de Política
+description: Registra clientes MCP, configura perfiles de política observe/operate/yolo, gestiona bóvedas de contraseñas y administra agentes de equipo desatendidos.
+---
+
+<Callout type="warn" title="Los agentes no pueden escribir en avisos interactivos">
+  Un agente ejecuta `bssh ai mcp` sin una TTY interactiva. Usa claves SSH, `ssh-agent` o un ticket Kerberos válido (`kinit`). Las contraseñas de host almacenadas también funcionan una vez que la bóveda del entorno está desbloqueada (`bssh credentials unlock`, GPUI **Settings → Credentials & Security**, o `BSSH_CREDENTIAL_PASSPHRASE`). Una bóveda bloqueada o sin frase de paso falla rápidamente con un error claro en lugar de quedarse colgada.
+</Callout>
+
+## 1. Conecta tu cliente MCP
+
+Registra `bssh ai mcp` automáticamente para tu editor o CLI de agente preferido:
+
+```bash
+bssh ai install claude-code
+bssh ai install codex
+bssh ai install cursor
+bssh ai install vscode
+bssh ai install antigravity
+bssh ai install omp
+
+# Verifica el registro del cliente, los sockets y el soporte de Landlock
+bssh ai doctor
+```
+
+Pasa `--env <name>` para limitar estrictamente un agente a un único entorno (por ejemplo `bssh ai install claude-code --env staging`).
+
+## 2. Perfiles de política
+
+| Perfil | Herramientas de solo lectura | Comandos / ediciones mutantes | Uso recomendado |
+| --- | --- | --- | --- |
+| `observe` *(predeterminado)* | Permitido | Denegado | Triaje en producción y análisis de logs |
+| `operate` | Permitido | Requiere aprobación explícita | Despliegues guiados y correcciones de configuración |
+| `yolo` | Permitido | Permitido dentro de la lista blanca de hosts | Sandboxes efímeros y VMs de desarrollo |
+
+Configura políticas por host o por etiqueta:
+
+```bash
+bssh ai policy show
+bssh ai policy set --tag prod --profile observe
+bssh ai policy set --tag staging --profile operate
+```
+
+## 3. Aprobaciones, Bastiones e Informes
+
+- **Aprobaciones en escritorio**: Mantén abierto `bayesian-ssh-gpui`; las solicitudes pendientes aparecen en la insignia **AI Jail** del Floating Dock con notificaciones de escritorio y botones de 1 clic **Approve**, **Deny** o **Take Over Terminal**.
+- **Rutas de bastión y cloud**: Los agentes heredan exactamente el salto de host, AWS SSM, GCP IAP o ruta Kerberos configurada en el host, sin requerir configuración de bastión separada.
+- **Informes y retención**: Inspecciona ejecuciones anteriores con `bssh ai report list` y configura las ventanas de retención en `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml`.
+- **Agentes de equipo desatendidos**: Cuando se combinan con **bssh Teams**, los agentes de cuenta de servicio pueden ejecutar comprobaciones de solo lectura en CI o programaciones con entradas de auditoría firmadas subidas al registro de tu equipo.

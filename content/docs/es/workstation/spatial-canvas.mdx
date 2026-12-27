@@ -1,0 +1,62 @@
+---
+title: Spatial Canvas y Floating Dock
+description: Navega por el workstation nativo GPUI, personaliza tu Floating Dock, utiliza la Paleta de comandos ^K y elige entre 5 temas WCAG 2.2 AA.
+---
+
+`bayesian-ssh-gpui` es un workstation en Rust puro acelerado por GPU, construido sobre GPUI y `alacritty_terminal`. Sustituye las barras laterales permanentes por un **Spatial Canvas** a pantalla completa, una barra superior de 3 islas y un **Floating Dock** personalizable.
+
+## Barra superior de 3 islas
+
+1. **Isla de marca (izquierda)**: Logotipo de `bssh` y píldora del perfil de entorno activo. Haz clic para volver al Spatial Canvas y cerrar superposiciones.
+2. **Isla Spotlight (centro)**: Disparador clicable `^K` junto con las pestañas de sesión en vivo que muestran insignias criptográficas negociadas (`PQ` para KEX híbrido poscuántico, `CL` para clásico).
+3. **Isla de telemetría y postura (derecha)**: Indicador de tema activo, **% de preparación PQC** de la flota en vivo (se muestra cuando el módulo Trust está activo), indicador de candado de la bóveda (salta directo a desbloquear cuando está bloqueada), estado de Pair Ops y acceso a Settings.
+
+## Floating Dock personalizable
+
+El Floating Dock permanece apartado por defecto (**despliegue al pasar el cursor**) e incluye un botón integrado **Pin** para mantenerlo abierto de forma permanente.
+
+Cada componente y ranura del dock puede configurarse en **Settings → Workspace & Deck**:
+
+| Preajuste | Módulos incluidos y enfoque del Deck |
+| --- | --- |
+| **Minimal SSH** | `Canvas`, `Fleet`, `Focus` — terminal SSH sin distracciones e inventario de hosts. |
+| **Operator** *(predeterminado)* | `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `AI Jail`, `Trust`, `Replay`. |
+| **Full Enterprise** | Los 11 módulos habilitados, incluidos `Pair Ops`, `Credentials Vault`, `Kerberos`, `Cloud Sources` y `Teams`. |
+
+Puedes activar o desactivar de forma independiente cualquiera de los 11 módulos (`files`, `tunnels`, `snippets`, `pair_ops`, `ai_jail`, `trust`, `teams`, `replay`, `credentials_vault`, `kerberos`, `cloud_sources`) y reordenar los elementos fijados en el dock con `←` / `→`.
+
+## Paleta de comandos (`Ctrl+K` / `⌘K`)
+
+Spotlight busca simultáneamente en tres secciones en vivo:
+
+- **Saved Hosts**: Clasificados por el motor bayesiano con insignias de ruta y conexión en 1 pulsación.
+- **Workspaces**: Salta directamente a cualquier modo habilitado (`Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Replay`, `Settings`, `Focus`).
+- **Actions**: Ejecuta comandos instantáneos (`New Host`, `Import ~/.ssh/config`, `Unlock / Lock Vault`, `Run Security Audit`, `Toggle Dock Pin`, `Keyboard Shortcuts`, etc.) incluso cuando un módulo no está fijado en el dock.
+
+## Spatial Canvas y Radar Bayesiano
+
+- **Grafo topológico**: Visualiza rutas en vivo desde `LOCAL` a través de bastiones `JUMP` hacia endpoints `SSH`, `PVE`, `ESXI`, `K8S`, `DOCK` y `SSM` con inspección de ruta de red y conexión en un clic.
+- **Radar bayesiano extendido**: Predice tu próximo host objetivo, reenvío de puerto (`-L`/`-D`), directorio de trabajo y comando inicial a lo largo de 6 franjas UTC de 4 horas con un botón de lanzamiento en 1 clic.
+
+## 5 temas WCAG 2.2 AA
+
+Todos los temas garantizan un contraste ≥ 4.5:1 para texto primario y secundario y ≥ 3.0:1 para etiquetas tenues, sin acentos neón:
+
+| Tema | Polaridad | Base / Superficie | Acento |
+| --- | --- | --- | --- |
+| **Aether Night** *(predeterminado)* | Oscuro | `#090B0F` / `#11151C` | `#67A89E` (Sage Teal) |
+| **Tactile Carbon** | Oscuro | `#0C0D10` / `#15171C` | `#6BA396` |
+| **Atelier Porcelain** | Claro | `#F4F5F7` / `#FFFFFF` | `#2B6E65` |
+| **Obsidian Mono** | Oscuro | `#000000` / `#0B0C0E` | `#7EA39D` |
+| **Nordic Brass** | Oscuro | `#101215` / `#181B20` | `#BFA06A` / `#6D9C94` |
+
+## Atajos de teclado
+
+Pulsa `Ctrl+/` (o elige **Keyboard Shortcuts** desde `^K`) para ver la referencia categorizada dentro de la aplicación:
+
+| Atajo | Acción |
+| --- | --- |
+| `Ctrl+K` / `⌘K` | Alternar Paleta de comandos Spotlight |
+| `Esc` | Cerrar la superposición activa o descartar aviso |
+| `Ctrl+1` … `Ctrl+7` | Cambiar entre `Canvas`, `Fleet`, `Files`, `AI Jail`, `Trust`, `Replay`, `Settings` |
+| `Ctrl+Shift+F` | Entrar en Terminal Focus / búsqueda en línea dentro de la terminal |

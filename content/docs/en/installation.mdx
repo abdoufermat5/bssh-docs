@@ -1,0 +1,85 @@
+---
+title: Installation
+description: Install Bayesian SSH CLI, native GPUI workstation, and bssh-mux with Sigstore signature verification.
+---
+
+Bayesian SSH ships unified packages containing `bayesian-ssh` (aliased to `bssh`), `bayesian-ssh-gpui`, and `bssh-mux`, plus CLI-only packages for headless servers.
+
+<InstallBar compact />
+
+## Quick installer (`install.sh`)
+
+```bash
+# Full install: CLI + native GPUI workstation + bssh-mux
+curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash
+
+# Headless servers: CLI only
+curl -fsSL https://bssh.abdoufermat.dev/install.sh | bash -s -- --no-gui
+```
+
+The installer verifies `SHA256SUMS` automatically and runs `cosign verify-blob` whenever `cosign` is present on `PATH`.
+
+## Linux package repositories
+
+### Debian & Ubuntu (APT)
+
+```bash
+curl -fsSL https://bssh.abdoufermat.dev/bssh.gpg \
+  | sudo tee /usr/share/keyrings/bssh.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/bssh.gpg] https://bssh.abdoufermat.dev/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/bssh.list
+sudo apt update && sudo apt install bayesian-ssh
+```
+
+For headless servers without GUI libraries, install `bayesian-ssh-cli` instead.
+
+### Fedora, RHEL 9+, Rocky & AlmaLinux (DNF)
+
+```bash
+sudo dnf config-manager addrepo \
+  --from-repofile=https://bssh.abdoufermat.dev/rpm/bssh.repo
+sudo dnf install bayesian-ssh
+```
+
+### Snap Store
+
+```bash
+sudo snap install bayesian-ssh
+sudo snap connect bayesian-ssh:ssh-keys
+sudo snap alias bayesian-ssh bssh
+```
+
+<Callout type="info" title="Snap confinement notes">
+  Snaps mount `~/.ssh` read-only and isolate config under `~/snap/bayesian-ssh/current/.config/bayesian-ssh`. For host KCM/KEYRING Kerberos caches or writable `~/.ssh` key generation, prefer the native `.deb`, `.rpm`, or `install.sh` install.
+</Callout>
+
+## Verify release signatures
+
+Every GitHub release attaches `SHA256SUMS`, a keyless Sigstore bundle (`SHA256SUMS.sigstore.json`), and build provenance attestations:
+
+```bash
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/abdoufermat5/bayesian-ssh/\.github/workflows/release\.yml@refs/(tags/v.+|heads/main)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+
+sha256sum --ignore-missing -c SHA256SUMS
+gh attestation verify bayesian-ssh-linux-x86_64.tar.gz --repo abdoufermat5/bayesian-ssh
+```
+
+## Build from source
+
+Requires **Rust 1.85+** (2024 edition). On Linux, install Wayland/X11/Vulkan headers first:
+
+```bash
+sudo apt-get install -y \
+  libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev \
+  libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev \
+  libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+  libvulkan-dev pkg-config build-essential libssl-dev
+
+git clone https://github.com/abdoufermat5/bayesian-ssh.git && cd bayesian-ssh
+make release && make install
+```
+
+On macOS (Metal) and Windows (DirectX 12), run `cargo build --release -p bayesian-ssh-gpui` with Xcode Command Line Tools or MSVC Build Tools.

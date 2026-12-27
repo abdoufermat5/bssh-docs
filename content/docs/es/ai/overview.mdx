@@ -1,0 +1,36 @@
+---
+title: Gobernanza de bssh AI
+description: Servidor MCP gobernado por políticas con 22 herramientas estructuradas, jaulas Landlock, aprobaciones de diff exacto, registros de auditoría firmados y traspaso de terminal en vivo.
+---
+
+**bssh AI** permite que los agentes de programación y operaciones con IA (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) inspeccionen y operen tus servidores a través de un servidor local de **Model Context Protocol (MCP)**, sin exponer jamás tus claves SSH ni permitir mutaciones sin control.
+
+<ArchitectureFlow variant="ai" />
+
+## Cómo funciona la gobernanza
+
+1. **Cero exposición de claves**: El agente invoca herramientas MCP estructuradas sobre stdio (`bssh ai mcp`). Toda la autenticación SSH se ejecuta dentro de `bssh` usando tu agente local, ticket Kerberos o bóveda de credenciales desbloqueada.
+2. **Análisis AST de comandos**: Cada comando remoto se analiza sintácticamente en un AST de shell antes de ejecutarse. Los diagnósticos puros de solo lectura (`journalctl`, `df`, `ss`, `cat`, `git status`, `docker ps`) se ejecutan automáticamente bajo `observe`.
+3. **Jaula local Landlock V6**: En Linux, el worker MCP local se ejecuta dentro de un sandbox estricto de Landlock que restringe el acceso al sistema de archivos únicamente a las rutas de configuración y sockets necesarios.
+4. **Aprobaciones explícitas con diff exacto**: Cualquier comando mutante o edición de archivo (`edit_file`, `push_file`, `service restart`) se detiene y muestra el comando exacto o diff unificado en la vista **AI Jail** de GPUI (o en el aviso de aprobación de la CLI) hasta que lo apruebes o deniegues.
+5. **Traspaso de terminal en vivo**: Haz clic en **Take Over Terminal** en el workstation GPUI en cualquier momento para conectarte directamente a la sesión en vivo y terminar la tarea por tu cuenta.
+6. **Informes y transcripciones firmadas**: Cada llamada a herramienta, decisión, diff y salida queda registrada en un rastro de auditoría a prueba de manipulaciones (`bssh ai report`).
+
+## 22 Herramientas MCP estructuradas
+
+| Categoría | Herramientas |
+| --- | --- |
+| **Descubrimiento e inventario** | `list_hosts`, `host_info`, `list_snippets`, `status` |
+| **Observación de solo lectura** | `observe`, `run_readonly`, `read_file`, `search_logs`, `fetch_artifact` |
+| **Mutaciones supervisadas** | `run`, `run_many`, `edit_file`, `push_file`, `propose_change`, `apply_change`, `undo`, `service` |
+| **Túneles y aprobaciones** | `open_tunnel`, `close_tunnel`, `request_access`, `wait_approval`, `handoff_session` |
+
+## Prueba decisiones antes de conectar un agente
+
+```bash
+bssh ai explain --host web-prod "journalctl -u nginx -n 50"
+# decision: allow - analyzer: every command is read-only
+
+bssh ai explain --host web-prod "systemctl reload nginx"
+# decision: ask - profile.operate: mutation requires explicit approval
+```

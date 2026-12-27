@@ -1,0 +1,40 @@
+---
+title: Terminal Focus, Archivos y Replay
+description: Terminales GPU multidivididas, Smart Broadcast con bloqueos de producción, diagnóstico de errores OSC 133 en 1 clic, explorador SFTP y grabación de sesiones asciicast.
+---
+
+## Terminal Focus multidividido
+
+Cambia a **Focus** (`Ctrl+Shift+F`) para disfrutar de **1, 2 o 3** paneles de terminal GPU lado a lado sin distracciones respaldados por `alacritty_terminal`. El Floating Dock se contrae en una **Focus Pill** compacta que muestra la sesión activa, la insignia `PQ`/`CL` y el número de paneles.
+
+### Herramientas integradas de terminal
+- **Búsqueda en línea (`Ctrl+Shift+F`)**: Búsqueda incremental en el historial de desplazamiento directamente dentro del panel activo.
+- **Bloques de comandos OSC 133**: Detecta automáticamente prompts, comandos y códigos de salida, exponiendo **Copy Cmd**, **Copy Out** y **1-Click Diagnose** en comandos fallidos (censurados antes de la síntesis).
+- **OSC 7 y OSC 9;4**: Rastrea el directorio de trabajo remoto y renderiza barras de progreso nativas directamente en la cabecera del panel.
+- **Píldoras de panel rápido**: Las píldoras modulares `Tunnels`, `Snippets` y `Pair` en la barra de herramientas de Focus abren superposiciones de utilidades sin abandonar tu terminal.
+
+## Smart Broadcast (con bloqueo de seguridad en producción)
+
+Envía pulsaciones de teclado a varios paneles a la vez mientras proteges los hosts de producción:
+
+- **Bloqueado por defecto**: Cualquier objetivo etiquetado como `prod` comienza bloqueado y queda excluido de la entrada de broadcast.
+- **Desbloqueo explícito**: Desbloquear objetivos de producción requiere escribir la frase exacta `UNLOCK PROD`. Volver a bloquear asegura inmediatamente todos los paneles `prod`.
+- **Diferenciación de divergencia en vivo**: Almacena en búfer hasta 32 KiB por panel y calcula diffs línea a línea frente al panel de referencia, mostrando un banner de divergencia cada vez que un host responde de manera distinta.
+
+## Vista Fleet y ejecución por lotes
+
+- Filtra hosts guardados con chips de etiquetas dinámicos o búsqueda difusa.
+- Cada tarjeta de host ofrece **Connect**, **Files** (SFTP directo), **Edit** (modal completo de 8 campos + ruta cloud), **Duplicate**, **Copy SSH** y la explicación bayesiana **Why this rank?**.
+- Ejecuta comandos en flotas etiquetadas desde **Batch Exec** con paneles desplazables de stdout/stderr por host.
+
+## Explorador de archivos SFTP remoto
+
+- Migas de pan clicables, barra de ruta remota editable y filtrado instantáneo por nombre de archivo.
+- Subida, descarga, **Rename** en línea y **Delete** protegido por confirmación con progreso de transferencia en vivo.
+- Utiliza automáticamente las credenciales desbloqueadas de la bóveda de contraseñas del entorno (recurriendo a SCP cuando SFTP nativo rechaza la autenticación por contraseña).
+
+## Grabación en vivo, Replay e historial de conexiones
+
+- Haz clic en **Record** (`REC`) en la barra de herramientas de Terminal Focus —o activa **Auto-record sessions** en Settings— para capturar grabaciones estándar **asciicast v2** en `~/.local/share/bayesian-ssh/recordings/`.
+- Abre **Replay** para desplazarte por las grabaciones con marcadores clicables de comandos OSC 133, verificar firmas híbridas PQC de grabación y hacer clic en **Export Runbook (MD)** para sintetizar un runbook limpio en Markdown.
+- Cambia a la pestaña **Connection History** junto a Replay para explorar sesiones pasadas, duraciones y códigos de salida.

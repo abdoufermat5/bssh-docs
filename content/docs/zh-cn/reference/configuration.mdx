@@ -1,0 +1,40 @@
+---
+title: 配置与故障排查
+description: 文件与目录布局、环境变量、GPUI 运行时标志以及常见故障排查步骤。
+---
+
+## 文件与目录布局
+
+| 路径 | 用途 |
+| --- | --- |
+| `~/.config/bayesian-ssh/active_env` | 当前激活的环境配置名称（初始为 `default`）。 |
+| `~/.config/bayesian-ssh/environments/<env>/bssh.db` | 存储连接、别名、隧道、命令片段与贝叶斯历史记录的 SQLite 数据库。 |
+| `~/.config/bayesian-ssh/environments/<env>/credentials/` | 按环境隔离的加密 SSH 密码库（绝不会同步或导出）。 |
+| `~/.config/bayesian-ssh/gui-settings.json` | 原子写入的 `0600` 权限 GPUI 设置文件（启用的模块、Dock 顺序、主题、终端偏好）。 |
+| `~/.local/share/bayesian-ssh/recordings/` | Asciicast v2 `.cast` 录制文件及其混合 PQC 签名附属文件。 |
+
+## 环境变量
+
+| 变量名 | 作用 |
+| --- | --- |
+| `BSSH_ENV` | 为当前 Shell 临时覆盖激活的环境配置。 |
+| `BSSH_CREDENTIAL_PASSPHRASE` | 供脚本与 `bssh ai mcp` 使用的非交互式密码库解锁口令。 |
+| `BSSH_ASKPASS_BIN` | 指定由已存储密码 askpass 助手调用的 `bayesian-ssh` CLI 二进制绝对路径。 |
+| `RUST_LOG` | 诊断日志级别过滤器（例如 `RUST_LOG=info,bayesian_ssh_gpui=debug`）。 |
+| `RUST_FONTCONFIG_DLOPEN` | 在运行时动态加载 `libfontconfig` 的 Linux 系统上设为 `1`。 |
+| `NO_COLOR` | 禁用 CLI 输出与 `install.sh` 中的 ANSI 彩色输出。 |
+
+## 故障排查
+
+### GPUI 窗口在 Linux 上无法打开
+请确保已安装 Vulkan 驱动（`mesa-vulkan-drivers` 或显卡厂商驱动）以及 `libxkbcommon` / `libfontconfig`。开启诊断日志启动以查看图形适配器选择过程：
+
+```bash
+RUST_LOG=info,bayesian_ssh_gpui=debug bayesian-ssh-gpui
+```
+
+### AI 代理或 SFTP 连接仅支持密码认证的主机时失败
+代理与 SFTP 绝不会进行交互式密码提示。请先在 GPUI（**Settings → Credentials & Security**）中解锁密码库，或在相同的环境配置下运行 `bssh credentials unlock`（或导出 `BSSH_CREDENTIAL_PASSPHRASE`）。
+
+### 在 Snap 安装版中无法检测到 Kerberos 票据
+Strict 模式下的 Snap 会隔离 `/tmp`，因此无法读取宿主机的 KCM/KEYRING 凭据缓存。您可以在 Snap 内部获取票据（**Trust → Keys, Agent & Kerberos**），或改用原生 `.deb`、`.rpm` 包或 `install.sh` 安装。

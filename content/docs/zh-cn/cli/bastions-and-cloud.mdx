@@ -1,0 +1,47 @@
+---
+title: 跳板机与云传输通道
+description: 通过跳板机、Kerberos 堡垒机、AWS SSM、GCP IAP、Cloudflare Access、Azure Bastion 与容器端点透明路由连接。
+---
+
+Bayesian SSH 将跳板机、零公网 IP 云隧道以及虚拟机管理程序/容器控制台视为一等连接路由——在 CLI、SFTP、隧道、`bssh exec` 与 GPUI Spatial Canvas 中表现完全一致。
+
+## 跳板机与多跳链路
+
+```bash
+# Single jump host
+bssh add app-01 10.0.12.4 -u deploy --bastion jump-eu
+
+# Kerberos-authenticated bastion with ticket forwarding (-K)
+bssh add corp-db db.internal -u ops --bastion krb-jump --kerberos
+```
+
+在 GPUI 的 **Add / Edit Host** 弹窗中，您可以从路由选择器选择 **Bastion**，并按需配置专用的 **Bastion User**、**Forward Agent (`-A`)** 以及 **Use Kerberos (`-K`)**。
+
+## 云传输通道（零公网 IP）
+
+直接在主机 URI 中编码传输协议（或在 GPUI 主机弹窗中选择对应预设）：
+
+| 传输方式 | URI 格式 | 底层调用 CLI |
+| --- | --- | --- |
+| **AWS SSM** | `ssm://i-0a1b2c3d4e5f67890?region=eu-west-1` | `aws ssm start-session` |
+| **GCP IAP** | `iap://web-vm-1?project=my-proj&zone=europe-west1-b` | `gcloud compute start-iap-tunnel` |
+| **Cloudflare Access** | `cloudflared://ssh.internal.example.com` | `cloudflared access ssh` |
+| **Azure Bastion** | `az-bastion://rg-prod/bastion-eu/vm-api-01` | `az network bastion ssh` |
+
+```bash
+bssh add db-aws "ssm://i-0a1b2c3d4e5f67890?region=eu-west-1" -u ec2-user --tag prod
+bssh connect db-aws
+```
+
+## 虚拟化平台与容器
+
+同时支持从 CLI 与 GPUI Spatial Canvas 发起交互式连接：
+
+- **Proxmox VE**：`pve://pve-node-1/lxc/104` 或 `pve://pve-node-1/qemu/201`
+- **VMware vSphere / ESXi**：`vsphere://vcenter.local/vm-prod-01`
+- **Kubernetes Pod**：`k8s://prod-cluster/default/api-pod-7f9c`
+- **Docker 容器**：`docker://prod-host/nginx-proxy`
+
+## Kerberos 认证
+
+在 **Settings → Workspace & Deck** 中启用 Kerberos 后，CLI 与 GPUI Trust 工作台均可监控票据过期时间（`klist`），支持交互式执行 `kinit` 获取票据与 `krenew` 续期，并将 `KRB5CCNAME` 干净地注入 SSH 会话。

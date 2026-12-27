@@ -1,0 +1,4 @@
+{
+  "title": "CLI 与云主机集群",
+  "pages": ["connections-and-search", "bastions-and-cloud", "tunnels-and-snippets"]
+}

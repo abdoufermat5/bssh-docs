@@ -1,0 +1,55 @@
+---
+title: CLI 命令参考
+description: bssh、bssh credentials、bssh ai、bssh teams 与 bssh-mux 的完整命令参考。
+---
+
+`bssh` 是 `bayesian-ssh` 的符号链接别名。在任意子命令前传入 `--env <name>` 即可指定针对特定环境配置执行。
+
+## 核心连接与搜索
+
+| 命令 | 说明 |
+| --- | --- |
+| `bssh connect <QUERY>` | 连接到贝叶斯排名最靠前的匹配主机（存在歧义时弹出交互式选择器）。 |
+| `bssh why <QUERY>` | 解释匹配主机的详细贝叶斯排序得分构成。 |
+| `bssh add <NAME> <HOST> [OPTIONS]` | 保存主机（支持 `-u`、`-p`、`-i`、`--bastion`、`--kerberos`、`--forward-agent`、`--tag`）。 |
+| `bssh list [--tag <TAG>]` | 按贝叶斯得分顺序列出已保存的连接。 |
+| `bssh show <TARGET>` / `bssh edit <TARGET>` / `bssh remove <TARGET>` | 查看、更新或删除已保存的连接。 |
+| `bssh alias add\|list\|remove` | 管理简短的主机别名。 |
+| `bssh import` / `bssh export` | 导入 `~/.ssh/config` 或导出 JSON 格式资产清单。 |
+| `bssh source add\|list\|sync\|remove` | 从 Ansible、AWS、GCP、Azure、Terraform、K8s、Tailscale 等同步主机。 |
+| `bssh desktop` | 后台独立启动原生 GPUI 工作站（`bayesian-ssh-gpui`）。 |
+
+## 运维操作、隧道与会话
+
+| 命令 | 说明 |
+| --- | --- |
+| `bssh exec [TARGET\|-t TAG\|--all] -- <CMD>` | 在单台或多台主机上并行执行命令（`--dry-run`、`--timeout`、`--max-output`）。 |
+| `bssh upload <LOCAL> <TARGET:REMOTE>` | 跨主机并行上传文件或目录。 |
+| `bssh tunnel add\|start\|stop\|status\|remove` | 管理持久化 `-L`、`-R` 与 `-D` SSH 隧道。 |
+| `bssh snippet add\|list\|run\|remove` | 保存并执行带 `{{var}}` 参数占位符的命令片段。 |
+| `bssh history [-c HOST] [--days N] [--failed]` | 检查连接历史记录与退出码。 |
+| `bssh replay <ID> [--speed N] [--runbook -o FILE]` | 回放 asciicast v2 录制文件，或提炼生成 Markdown 运维手册。 |
+| `bssh sessions list` | 查看活动的 `bssh-mux` 远程会话。 |
+
+## 凭据、密钥、审计与环境
+
+| 命令 | 说明 |
+| --- | --- |
+| `bssh credentials set <TARGET> [--bastion] [--password-stdin]` | 存储加密的主机或跳板机密码。 |
+| `bssh credentials list\|unlock\|lock\|forget` | 管理当前激活环境的密码库。 |
+| `bssh key list\|generate\|copy-id\|agent` | 管理本地 SSH 密钥、Agent 条目以及用户证书。 |
+| `bssh audit` / `bssh ping <TARGET>` | 运行安全态势检查或测试主机连通性。 |
+| `bssh env list\|create\|use\|remove` | 管理互相隔离的环境配置文件。 |
+| `bssh backup create\|restore` | 创建或恢复完整的环境备份。 |
+| `bssh completions <SHELL>` | 生成命令行补全脚本（`bash`、`zsh`、`fish`、`elvish`、`powershell`）。 |
+
+## bssh AI 与 bssh Teams
+
+| 命令 | 说明 |
+| --- | --- |
+| `bssh ai install <CLIENT>` | 为 Claude Code、Codex、Cursor、VS Code、Antigravity 或 omp 注册 MCP 服务器。 |
+| `bssh ai mcp` | 启动本地 stdio MCP 服务器（由代理客户端拉起）。 |
+| `bssh ai explain --host <H> "<CMD>"` | 针对指定命令试运行 AST 解析器与策略引擎。 |
+| `bssh ai policy show\|set` | 查看或修改主机/标签级 AI 策略档位（`observe`、`operate`、`yolo`）。 |
+| `bssh ai doctor` / `bssh ai report` | 验证安装环境或查看带签名的 AI 会话转录记录。 |
+| `bssh teams init\|create\|invite\|join\|approve\|share\|sync\|audit` | 管理端到端加密的团队库、设备以及签名审计日志。 |

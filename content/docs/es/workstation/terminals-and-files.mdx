@@ -1,15 +1,36 @@
 ---
 title: Terminal Focus, Archivos y Replay
-description: Terminales GPU multidivididas, Smart Broadcast con bloqueos de producción, diagnóstico de errores OSC 133 en 1 clic, explorador SFTP y grabación de sesiones asciicast.
+description: Terminales GPU multidivididas, atajos globales, Asistente IA en sesión, diagnóstico OSC 133/633, explorador SFTP y Replay con filtros SSH/AI y línea de tiempo GPU.
 ---
+
+## Atajos de navegación y terminal
+
+| Acción | Atajo |
+| --- | --- |
+| **Focus** | `Ctrl+1` |
+| **Canvas** | `Ctrl+2` |
+| **Fleet** | `Ctrl+3` |
+| **Files** | `Ctrl+4` |
+| **Trust** | `Ctrl+5` |
+| **AI Jail** | `Ctrl+6` |
+| **Replay** | `Ctrl+7` |
+| **Scheduler** | `Ctrl+8` |
+| **Settings** | `Ctrl+,` |
+| **Find** (búsqueda en línea) | `Ctrl+Shift+F` |
+| **Spotlight** | `Cmd+K` / `Ctrl+Shift+P` |
+| **Clear Scrollback** | `Ctrl+Shift+K` / `Cmd+Shift+K` |
+| **Asistente IA en sesión** | `Ctrl+Shift+I` / `Cmd+Shift+I` |
+
+> `Ctrl+K` sin modificadores queda reservado y libre para `bash`/`zsh` (borrar hasta el final de línea).
 
 ## Terminal Focus multidividido
 
-Cambia a **Focus** (`Ctrl+Shift+F`) para disfrutar de **1, 2 o 3** paneles de terminal GPU lado a lado sin distracciones respaldados por `alacritty_terminal`. El Floating Dock se contrae en una **Focus Pill** compacta que muestra la sesión activa, la insignia `PQ`/`CL` y el número de paneles.
+Cambia a **Focus** (`Ctrl+1`) para disfrutar de **1, 2 o 3** paneles de terminal GPU lado a lado sin distracciones respaldados por `alacritty_terminal`. El Floating Dock se contrae en una **Focus Pill** compacta que muestra la sesión activa, la insignia `PQ`/`CL` y el número de paneles.
 
 ### Herramientas integradas de terminal
 - **Búsqueda en línea (`Ctrl+Shift+F`)**: Búsqueda incremental en el historial de desplazamiento directamente dentro del panel activo.
-- **Bloques de comandos OSC 133**: Detecta automáticamente prompts, comandos y códigos de salida, exponiendo **Copy Cmd**, **Copy Out** y **1-Click Diagnose** en comandos fallidos (censurados antes de la síntesis).
+- **Asistente IA en sesión**: Ábrelo con el botón **`AI`** de la barra de herramientas de Focus, con **`Ctrl+Shift+I` / `Cmd+Shift+I`**, o haciendo clic derecho → **`Explain with AI`** sobre una selección o comando.
+- **Máquina de estados OSC 133 + OSC 633**: Detecta automáticamente los estados **`Idle`**, **`Prompt`**, **`Running`** y **`WaitingInput`**, además de prompts, comandos y códigos de salida, exponiendo **Copy Cmd**, **Copy Out** y **1-Click Diagnose** en comandos fallidos (censurados antes de la síntesis). Cuando un shell remoto no emite secuencias OSC, el contexto aplica un respaldo adaptativo basado en **`tail_lines`**.
 - **OSC 7 y OSC 9;4**: Rastrea el directorio de trabajo remoto y renderiza barras de progreso nativas directamente en la cabecera del panel.
 - **Píldoras de panel rápido**: Las píldoras modulares `Tunnels`, `Snippets` y `Pair` en la barra de herramientas de Focus abren superposiciones de utilidades sin abandonar tu terminal.
 
@@ -36,5 +57,7 @@ Envía pulsaciones de teclado a varios paneles a la vez mientras proteges los ho
 ## Grabación en vivo, Replay e historial de conexiones
 
 - Haz clic en **Record** (`REC`) en la barra de herramientas de Terminal Focus —o activa **Auto-record sessions** en Settings— para capturar grabaciones estándar **asciicast v2** en `~/.local/share/bayesian-ssh/recordings/`.
-- Abre **Replay** para desplazarte por las grabaciones con marcadores clicables de comandos OSC 133, verificar firmas híbridas PQC de grabación y hacer clic en **Export Runbook (MD)** para sintetizar un runbook limpio en Markdown.
+- Abre **Replay** (`Ctrl+7`) para explorar sesiones renovadas con títulos limpios, duraciones precisas de subsegundos (`<0.1s`, `0.4s`, `MM:SS`, `HH:MM:SS`), insignias **`AI`** y **`SSH`** y filtros rápidos (**All | SSH | AI**).
+- La vista de reproducción utiliza **desplazamiento horizontal** (sin cortes artificiales a mitad de palabra) y una línea de tiempo fluida acelerada por GPU con **arrastre para buscar (drag-to-seek)** y marcas de comandos OSC 133/633.
+- Controles de transporte completos: **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** y píldoras de velocidad (**`0.5×`–`4×`**), además de verificación de firmas híbridas PQC y **Export Runbook (MD)**.
 - Cambia a la pestaña **Connection History** junto a Replay para explorar sesiones pasadas, duraciones y códigos de salida.

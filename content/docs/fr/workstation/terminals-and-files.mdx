@@ -1,15 +1,28 @@
 ---
 title: Terminal Focus, Fichiers & Relecture
-description: Terminaux GPU multi-volets, Smart Broadcast avec verrouillage de production, diagnostic d'erreur en 1 clic OSC 133, navigateur SFTP et enregistrement de sessions asciicast.
+description: Terminaux GPU multi-volets, Smart Broadcast avec verrouillage de production, Assistant IA en session, suivi OSC 133/633, navigateur SFTP et lecteur Replay revu.
 ---
 
 ## Terminal Focus multi-volets
 
-Passez en mode **Focus** (`Ctrl+Shift+F`) pour disposer de **1, 2 ou 3** volets de terminal GPU côte à côte sans distraction, propulsés par `alacritty_terminal`. Le Floating Dock se replie alors en une **Focus Pill** compacte affichant la session active, le badge `PQ`/`CL` et le nombre de volets.
+Passez en mode **Focus** (`Ctrl+1`) pour disposer de **1, 2 ou 3** volets de terminal GPU côte à côte sans distraction, propulsés par `alacritty_terminal`. Le Floating Dock se replie alors en une **Focus Pill** compacte affichant la session active, le badge `PQ`/`CL` et le nombre de volets.
+
+### Raccourcis de navigation & outils
+| Action | Raccourci |
+| --- | --- |
+| **Focus** / **Canvas** / **Fleet** / **Files** | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` / `Ctrl+4` |
+| **Trust** / **AI Jail** / **Replay** / **Scheduler** | `Ctrl+5` / `Ctrl+6` / `Ctrl+7` / `Ctrl+8` |
+| **Settings** | `Ctrl+,` |
+| **Spotlight** (palette de commandes) | `Cmd+K` / `Ctrl+Shift+P` |
+| **Find** (recherche en ligne dans le volet) | `Ctrl+Shift+F` |
+| **Clear Scrollback** | `Ctrl+Shift+K` / `Cmd+Shift+K` |
+| **Assistant IA en session** | `Ctrl+Shift+I` / `Cmd+Shift+I` |
+
+> Le raccourci brut `Ctrl+K` reste libre pour vos raccourcis shell (`bash`/`zsh`).
 
 ### Outils intégrés au terminal
-- **Recherche en ligne (`Ctrl+Shift+F`)** : Recherche incrémentale dans le scrollback directement à l'intérieur du volet actif.
-- **Blocs de commandes OSC 133** : Détecte automatiquement les invites, commandes et codes de sortie — en exposant **Copy Cmd**, **Copy Out** et **1-Click Diagnose** sur les commandes en échec (anonymisées avant synthèse).
+- **Assistant IA en session** : Accessible via le bouton **`AI`** de la barre d'outils Focus, `Ctrl+Shift+I` (`Cmd+Shift+I`) ou clic droit → **Explain with AI**. Un repli adaptatif `tail_lines` fournit le contexte pertinent même lorsque le shell n'émet pas de marqueurs sémantiques.
+- **Machine à états OSC 133 + OSC 633** : Suit précisément l'état de chaque volet (`Idle`, `Prompt`, `Running`, `WaitingInput`) et expose les commandes, codes de sortie, **Copy Cmd**, **Copy Out** et **1-Click Diagnose** sur les commandes en échec (anonymisées avant synthèse).
 - **OSC 7 & OSC 9;4** : Suit le répertoire de travail distant et affiche les barres de progression natives directement dans l'en-tête du volet.
 - **Pastilles d'accès rapide** : Les pastilles `Tunnels`, `Snippets` et `Pair` (conditionnées aux modules activés) dans la barre d'outils Focus ouvrent des panneaux utilitaires sans quitter votre terminal.
 
@@ -36,5 +49,10 @@ Envoyez des frappes clavier vers plusieurs volets simultanément tout en protég
 ## Enregistrement en direct, Relecture & Historique des connexions
 
 - Cliquez sur **Record** (`REC`) dans la barre d'outils Terminal Focus — ou activez **Auto-record sessions** dans les paramètres — pour capturer des enregistrements **asciicast v2** standard dans `~/.local/share/bayesian-ssh/recordings/`.
-- Ouvrez **Replay** pour parcourir les enregistrements grâce aux marqueurs de commandes OSC 133 cliquables, vérifier les signatures PQC hybrides des enregistrements et cliquer sur **Export Runbook (MD)** pour synthétiser un runbook Markdown propre.
+- Ouvrez **Replay** (`Ctrl+7`) pour inspecter vos sessions avec un lecteur entièrement repensé :
+  - **Durées précises à la sub-seconde** (`<0.1s`, `0.4s`, `MM:SS`, `HH:MM:SS`) et titres épurés.
+  - **Badges & filtres par origine** : pastilles **`AI`** / **`SSH`** avec filtre instantané (**All | SSH | AI**).
+  - **Défilement horizontal** fidèle à la largeur d'origine (sans coupure au milieu des mots).
+  - **Timeline GPU fluide à glisser-déposer** ponctuée de repères de commandes OSC 133 cliquables, accompagnée des contrôles **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** et des pastilles de vitesse (`0.5×` à `4×`).
+  - Vérification des signatures PQC hybrides et bouton **Export Runbook (MD)** pour synthétiser un runbook Markdown propre.
 - Basculez sur l'onglet **Connection History** aux côtés de Replay pour consulter les sessions passées, leurs durées et leurs codes de sortie.

@@ -1,20 +1,40 @@
 ---
 title: Gobernanza de bssh AI
-description: Servidor MCP gobernado por políticas con 22 herramientas estructuradas, jaulas Landlock, aprobaciones de diff exacto, registros de auditoría firmados y traspaso de terminal en vivo.
+description: Asistente IA en sesión con genai 0.7 y servidor MCP gobernado por políticas con 22 herramientas estructuradas, jaulas Landlock, aprobaciones de diff exacto, auditoría firmada y traspaso en vivo.
 ---
 
-**bssh AI** permite que los agentes de programación y operaciones con IA (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) inspeccionen y operen tus servidores a través de un servidor local de **Model Context Protocol (MCP)**, sin exponer jamás tus claves SSH ni permitir mutaciones sin control.
+**bssh AI** combina un **Asistente IA en sesión** integrado directamente en el terminal GPUI con un servidor local de **Model Context Protocol (MCP)** para agentes de programación y operaciones externos (Claude Code, Codex, Cursor, VS Code, omp, Antigravity), sin exponer jamás tus claves SSH ni permitir mutaciones sin control.
 
 <ArchitectureFlow variant="ai" />
 
-## Cómo funciona la gobernanza
+## Asistente IA en sesión (`Ctrl+Shift+I` / `Cmd+Shift+I`)
+
+Habla con un modelo directamente sobre el contexto vivo de tu terminal sin cambiar de ventana ni copiar y pegar salidas sensibles:
+
+- **Tres puntos de acceso**: botón **`AI`** directo en la barra de herramientas de Focus, paleta rápida en línea (`Ctrl+Shift+I` / `Cmd+Shift+I`) y menú contextual con clic derecho **`Explain with AI`**.
+- **Panel lateral redimensionable y plegable**: se despliega a la derecha del terminal (haz doble clic en el divisor para restablecerlo a `400 px`). Incluye renderizador Markdown en streaming (encabezados, tablas, listas, código en línea y bloques cercados con **Copy** e **Insert** en 1 clic), razonamiento plegable, auto-scroll inteligente con píldora **`↓ Latest`** y exportación a Markdown.
+- **Impulsado por `genai 0.7`**: compatibilidad unificada con OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, proveedores personalizados compatibles con OpenAI y **Offline Heuristics** sobre un único transporte `reqwest 0.13` / `rustls` (`ring`), con streaming SSE y llamadas a herramientas nativas (más respaldo JSON).
+- **Ejecución de doble sesión**:
+  - **Current Session**: el agente trabaja sobre la pestaña actual; si escribes manualmente en el terminal, solo se pausa la ejecución activa del comando PTY, nunca la generación ni el streaming de respuesta.
+  - **Dedicated Agent Session**: abre una pestaña PTY paralela en el mismo host para que puedas seguir operando sin interrupciones.
+- **Puerta de seguridad (`ShellAnalyzer` + `DefaultPolicyEngine`)**:
+  - Auto-ejecución estricta únicamente para comandos `ReadOnly` (máximo **6 pasos consecutivos**).
+  - Tarjeta de aprobación en línea para acciones que requieren confirmación con **Execute**, **Edit**, **Insert**, **Reframe** e **Ignore**.
+  - Bloqueo estricto en comandos `Destructive` / `Deny` (solo permite **Insert** para revisión manual).
+- **Censura real de secretos**: redacta secretos antes de enviar contexto al proveedor mediante expresiones regulares, la clave BYOK activa y las contraseñas SSH/bastión desbloqueadas en memoria para el host actual.
+
+## Gobernanza MCP y vista AI Jail (`Ctrl+6`)
+
+En el workstation GPUI, la vista **AI Jail** (`Ctrl+6`) se organiza ahora en **3 pestañas**: **`Live Gate & Runs`**, **`MCP Clients`** y **`Signed Audit`**. El antiguo probador interactivo *Sandbox Tester* se ha retirado de la interfaz; para simular decisiones de política antes de conectar un agente, utiliza `bssh ai explain` desde la CLI.
+
+### Cómo funciona la gobernanza
 
 1. **Cero exposición de claves**: El agente invoca herramientas MCP estructuradas sobre stdio (`bssh ai mcp`). Toda la autenticación SSH se ejecuta dentro de `bssh` usando tu agente local, ticket Kerberos o bóveda de credenciales desbloqueada.
 2. **Análisis AST de comandos**: Cada comando remoto se analiza sintácticamente en un AST de shell antes de ejecutarse. Los diagnósticos puros de solo lectura (`journalctl`, `df`, `ss`, `cat`, `git status`, `docker ps`) se ejecutan automáticamente bajo `observe`.
 3. **Jaula local Landlock V6**: En Linux, el worker MCP local se ejecuta dentro de un sandbox estricto de Landlock que restringe el acceso al sistema de archivos únicamente a las rutas de configuración y sockets necesarios.
-4. **Aprobaciones explícitas con diff exacto**: Cualquier comando mutante o edición de archivo (`edit_file`, `push_file`, `service restart`) se detiene y muestra el comando exacto o diff unificado en la vista **AI Jail** de GPUI (o en el aviso de aprobación de la CLI) hasta que lo apruebes o deniegues.
+4. **Aprobaciones explícitas con diff exacto**: Cualquier comando mutante o edición de archivo (`edit_file`, `push_file`, `service restart`) se detiene y muestra el comando exacto o diff unificado en la pestaña **Live Gate & Runs** de **AI Jail** (o en el aviso de aprobación de la CLI) hasta que lo apruebes o deniegues.
 5. **Traspaso de terminal en vivo**: Haz clic en **Take Over Terminal** en el workstation GPUI en cualquier momento para conectarte directamente a la sesión en vivo y terminar la tarea por tu cuenta.
-6. **Informes y transcripciones firmadas**: Cada llamada a herramienta, decisión, diff y salida queda registrada en un rastro de auditoría a prueba de manipulaciones (`bssh ai report`).
+6. **Informes y transcripciones firmadas**: Cada llamada a herramienta, decisión, diff y salida queda registrada en **Signed Audit** y en un rastro de auditoría a prueba de manipulaciones (`bssh ai report`).
 
 ## 22 Herramientas MCP estructuradas
 

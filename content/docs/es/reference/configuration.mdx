@@ -9,8 +9,11 @@ description: Ubicaciones de archivos, variables de entorno, flags de ejecución 
 | --- | --- |
 | `~/.config/bayesian-ssh/active_env` | Nombre del perfil de entorno activo (`default` inicialmente). |
 | `~/.config/bayesian-ssh/environments/<env>/bssh.db` | Base de datos SQLite que almacena conexiones, alias, túneles, snippets e historial bayesiano. |
+| `~/.config/bayesian-ssh/environments/<env>/config.json` | Configuración del entorno, incluidos `ai.llm_profiles`, `ai.active_llm_profile_id` y `ai.llm_backend`. |
 | `~/.config/bayesian-ssh/environments/<env>/credentials/` | Bóveda de contraseñas SSH cifrada con alcance por entorno (nunca sincronizada ni exportada). |
-| `~/.config/bayesian-ssh/gui-settings.json` | Ajustes atómicos `0600` de GPUI (módulos habilitados, orden del dock, tema y preferencias de terminal). |
+| `~/.config/bayesian-ssh/environments/<env>/credentials/llm/providers.enc` | Almacén cifrado de claves API BYOK de los proveedores LLM del entorno activo. |
+| `~/.config/bayesian-ssh/gui-settings.json` | Ajustes atómicos `0600` de GPUI (módulos habilitados, orden del dock, tema, preferencias de terminal y `close_to_tray`). |
+| `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` y `gui.sock` | Bloqueo y socket Unix (`0700`/`0600`) utilizados para la instancia única de `bssh gui` y su activación remota. |
 | `~/.local/share/bayesian-ssh/recordings/` | Grabaciones asciicast v2 `.cast` y archivos adjuntos de firma PQC híbrida. |
 
 ## Variables de entorno
@@ -38,3 +41,12 @@ Los agentes y SFTP nunca solicitan contraseñas de forma interactiva. Desbloquea
 
 ### No se detecta el ticket Kerberos dentro de Snap
 Los snaps estrictos aíslan `/tmp` y no pueden leer las cachés KCM/KEYRING del host. Adquiere los tickets dentro del snap (`Trust → Keys, Agent & Kerberos`) o cambia a una instalación nativa `.deb`, `.rpm` o `install.sh`.
+
+### Faltan variables BYOK (`OPENAI_API_KEY`, `GEMINI_API_KEY`) en la app GUI
+Las aplicaciones lanzadas desde el entorno de escritorio no heredan las variables exportadas en tu shell interactiva. Añade las claves directamente en **Settings → AI & LLM** para persistirlas en el llavero del sistema o en `credentials/llm/providers.enc`.
+
+### El icono de la bandeja del sistema no aparece en Linux
+La bandeja utiliza el protocolo `StatusNotifierItem` mediante `ksni` y requiere un `StatusNotifierWatcher` activo en tu escritorio (integrado por defecto en KDE, XFCE y Linux Mint Cinnamon; en GNOME instala y activa la extensión **AppIndicator and KStatusNotifierItem Support**). Si prefieres cerrar el proceso al cerrar la ventana, desactiva **Keep running in system tray on close** (`close_to_tray`) en **Settings → Appearance**.
+
+### `bssh gui` enfoca la ventana existente en lugar de abrir otra
+`bssh gui` opera en modo de instancia única coordinado por `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` y `gui.sock` (`0700`/`0600`). Al invocar `bssh gui` de nuevo, se envía la señal a la instancia activa para traer su ventana al frente. Si un cierre abrupto dejó un bloqueo huérfano, verifica que no exista ningún proceso `bayesian-ssh-gpui` activo antes de retirar `gui.lock` o `gui.sock`.

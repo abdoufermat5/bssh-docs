@@ -9,8 +9,11 @@ description: Emplacements des fichiers, variables d'environnement, options d'ex�
 | --- | --- |
 | `~/.config/bayesian-ssh/active_env` | Nom du profil d'environnement actif (`default` initialement). |
 | `~/.config/bayesian-ssh/environments/<env>/bssh.db` | Base SQLite stockant les connexions, alias, tunnels, snippets et l'historique bayésien. |
+| `~/.config/bayesian-ssh/environments/<env>/config.json` | Configuration d'environnement incluant les profils LLM (`ai.llm_profiles`, `ai.active_llm_profile_id`, `ai.llm_backend`). |
 | `~/.config/bayesian-ssh/environments/<env>/credentials/` | Coffre-fort de mots de passe SSH chiffré cloisonné par environnement (jamais synchronisé ni exporté). |
-| `~/.config/bayesian-ssh/gui-settings.json` | Paramètres GPUI écrits atomiquement en `0600` (modules activés, ordre du dock, thème, préférences du terminal). |
+| `~/.config/bayesian-ssh/environments/<env>/credentials/llm/providers.enc` | Stockage chiffré des clés API BYOK des fournisseurs LLM (`secret:<profile_id>`). |
+| `~/.config/bayesian-ssh/gui-settings.json` | Paramètres GPUI écrits atomiquement en `0600` (modules activés, ordre du dock, thème, `close_to_tray`, préférences du terminal). |
+| `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` et `gui.sock` | Verrou d'instance unique et socket IPC locale (`0700` sur le dossier, `0600` sur les fichiers) utilisés par `bssh gui`. |
 | `~/.local/share/bayesian-ssh/recordings/` | Enregistrements asciicast v2 `.cast` et fichiers compagnons de signature PQC hybride. |
 
 ## Variables d'environnement
@@ -38,3 +41,12 @@ Les agents et SFTP ne demandent jamais d'interaction clavier. Déverrouillez d'a
 
 ### Ticket Kerberos non détecté dans Snap
 Les paquets Snap stricts isolent `/tmp` et ne peuvent pas lire les caches KCM/KEYRING de l'hôte. Obtenez vos tickets à l'intérieur du snap (`Trust → Keys, Agent & Kerberos`) ou passez à une installation native `.deb`, `.rpm` ou `install.sh`.
+
+### Variables d'environnement BYOK absentes dans l'application graphique
+Une application lancée depuis le menu de bureau ou la zone de notification n'hérite pas des variables exportées dans votre shell (`OPENAI_API_KEY`, `GEMINI_API_KEY`, etc.). Ajoutez vos clés directement dans **Settings → AI & LLM** afin qu'elles soient chiffrées dans `credentials/llm/providers.enc` et disponibles à chaque lancement.
+
+### Icône de zone de notification invisible sous Linux
+La zone de notification repose sur `StatusNotifierWatcher` (`ksni` / `StatusNotifierItem`, sans dépendance GTK/C). Elle fonctionne nativement sous KDE Plasma, XFCE (avec le greffon Status Tray) et Linux Mint Cinnamon. Sous GNOME, activez l'extension **AppIndicator and KStatusNotifierItem Support**. Si votre bureau ne dispose d'aucun hôte compatible, désactivez **Keep running in system tray on close** (`close_to_tray`) dans **Settings → Appearance**.
+
+### `bssh gui` réaffiche une fenêtre existante (instance unique)
+`bssh gui` maintient une instance unique par utilisateur via `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` et `gui.sock` (`0700`/`0600`). Un nouveau lancement envoie simplement une commande d'activation à la fenêtre déjà ouverte (ou la restaure depuis la zone de notification). Si un arrêt brutal a laissé un verrou orphelin, vérifiez qu'aucun processus `bayesian-ssh-gpui` ne tourne encore puis supprimez `gui.lock` et `gui.sock`.

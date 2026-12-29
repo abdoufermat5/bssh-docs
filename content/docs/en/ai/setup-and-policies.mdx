@@ -43,7 +43,19 @@ bssh ai policy set --tag staging --profile operate
 
 ## 3. Approvals, Bastions & Reports
 
-- **Desktop approvals**: Keep `bayesian-ssh-gpui` open; pending requests appear in the **AI Jail** badge on the Floating Dock with desktop notifications and 1-click **Approve**, **Deny**, or **Take Over Terminal**.
+- **Desktop approvals**: Keep `bayesian-ssh-gpui` open; pending requests appear in the **AI Jail** (`Ctrl+6`) badge on the Floating Dock with desktop notifications and 1-click **Approve**, **Deny**, or **Take Over Terminal**.
 - **Bastion & cloud routes**: Agents inherit the exact jump host, AWS SSM, GCP IAP, or Kerberos route configured on the host—no separate bastion config required.
 - **Reports & retention**: Inspect past runs with `bssh ai report list` and configure retention windows in `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml`.
 - **Unattended Team Agents**: When paired with **bssh Teams**, service-account agents can run read-only checks on CI/schedules with signed audit entries uploaded to your team log.
+
+## 4. In-Session BYOK & Multi-Provider Setup
+
+Configure providers for the built-in **In-Session AI Assistant**, 1-click OSC 133/633 diagnosis, and Markdown runbook synthesis without touching config files:
+
+- **Express 1-screen onboarding**: Open the Assistant panel (`Ctrl+Shift+I` / `Cmd+Shift+I` or the **`AI`** toolbar button) when unconfigured to pick a provider, enter an API key or local endpoint, and start immediately.
+- **Saved Providers (`Settings → AI & LLM`)**: Maintain multiple reusable profiles (`llm_profiles`, `active_llm_profile_id`). Each profile stores its API key under an isolated OS keyring or encrypted vault entry (`secret:<profile_id>`—never plaintext in `config.json`). Use 1-click **Activate**, **Edit**, **Delete**, and **`+ New Provider`**, plus presets such as **LM Studio** (`http://127.0.0.1:1234/v1`). Click **Models** to dynamically discover available models, filter them in the picker, and click **Save to profile**.
+- **Per-session quick-switcher**: Click the provider/model badge in the Assistant panel header to switch models or select **`Offline (Heuristics)`** for the current tab without changing your global default or other open sessions.
+
+<Callout type="warn" title="Desktop apps may not inherit shell API key exports">
+  GUI desktop apps launched from application menus often do not inherit environment variables exported in `.bashrc` or `.zshrc` (such as `OPENAI_API_KEY` or `GEMINI_API_KEY`). Paste your API keys directly in **Settings → AI & LLM** so they are encrypted in the OS keyring or fallback vault.
+</Callout>

@@ -1,17 +1,29 @@
 ---
 title: 终端专注模式、文件传输与会话回放
-description: 多分栏 GPU 终端、带生产环境锁的智能广播、OSC 133 一键错误诊断、SFTP 浏览器以及 asciicast 会话录制。
+description: 多分栏 GPU 终端、全局快捷键、会话内 AI 助手、OSC 133/633 命令状态机、带生产环境锁的智能广播、SFTP 浏览器以及全新升级的 Replay 回放器。
 ---
 
 ## 多分栏 Terminal Focus 模式
 
-切换至 **Focus**（`Ctrl+Shift+F`）即可进入无干扰的 **1、2 或 3** 并排 GPU 终端分栏，底层由 `alacritty_terminal` 驱动。此时 Floating Dock 会自动收起为紧凑的 **Focus Pill**，实时展示当前会话、`PQ`/`CL` 徽章以及分栏数量。
+切换至 **Focus**（`Ctrl+1`）即可进入无干扰的 **1、2 或 3** 并排 GPU 终端分栏，底层由 `alacritty_terminal` 驱动。此时 Floating Dock 会自动收起为紧凑的 **Focus Pill**，实时展示当前会话、`PQ`/`CL` 徽章以及分栏数量。
+
+### 视图与终端快捷键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `Ctrl+1` – `Ctrl+8` | 依次切换 `Focus`（`Ctrl+1`）、`Canvas`（`Ctrl+2`）、`Fleet`（`Ctrl+3`）、`Files`（`Ctrl+4`）、`Trust`（`Ctrl+5`）、`AI Jail`（`Ctrl+6`）、`Replay`（`Ctrl+7`）、`Scheduler`（`Ctrl+8`） |
+| `Ctrl+,` | 打开 **Settings** 设置界面 |
+| `Ctrl+Shift+F` | 在当前活动分栏中进行行内查找（**Find**） |
+| `Cmd+K` / `Ctrl+Shift+P` | 打开全局 **Spotlight** 命令面板（原生 `Ctrl+K` 完整保留给 bash/zsh 删除至行尾使用） |
+| `Ctrl+Shift+K` / `Cmd+Shift+K` | 清空回滚缓冲区（**Clear Scrollback**） |
+| `Ctrl+Shift+I` / `Cmd+Shift+I` | 唤起会话内 AI 助手行内快捷面板 |
 
 ### 内置终端工具
 - **行内查找（`Ctrl+Shift+F`）**：直接在当前活动分栏的回滚缓冲区中进行增量搜索。
-- **OSC 133 命令块**：自动识别提示符、输入命令与退出码——针对执行失败的命令提供 **Copy Cmd**、**Copy Out** 以及 **1-Click Diagnose**（在送往模型分析前会自动脱敏）。
+- **会话内 AI 助手**：点击 Focus 工具栏的 **`AI`** 按钮、按 `Ctrl+Shift+I` / `Cmd+Shift+I`，或在终端右键点击 **`Explain with AI`**，即可在右侧可调宽面板中开展流式诊断、安全受控的只读排查与命令插入。
+- **OSC 133 + OSC 633 状态机**：自动追踪终端生命周期状态（`Idle` / `Prompt` / `Running` / `WaitingInput`）、输入命令与退出码——针对执行失败的命令提供 **Copy Cmd**、**Copy Out** 以及 **1-Click Diagnose**；当远程 Shell 未发送 OSC 标记时，自动回退至自适应 `tail_lines` 上下文截取。
 - **OSC 7 与 OSC 9;4**：自动追踪远程工作目录，并在分栏标题栏中直接渲染原生进度条。
-- **快捷抽屉胶囊**：Focus 工具栏中按模块开关动态显示的 `Tunnels`、`Snippets` 与 `Pair` 胶囊，让您无需离开终端即可打开实用浮层。
+- **快捷抽屉胶囊**：Focus 工具栏中按模块开关动态显示的 `Tunnels`、`Snippets`、`Pair` 与 `AI` 胶囊，让您无需离开终端即可打开实用浮层。
 
 ## 智能广播（带生产环境安全锁）
 
@@ -36,5 +48,11 @@ description: 多分栏 GPU 终端、带生产环境锁的智能广播、OSC 133 
 ## 实时录制、回放与连接历史
 
 - 点击 Terminal Focus 工具栏中的 **Record**（`REC`）——或在设置中开启 **Auto-record sessions**——即可将标准的 **asciicast v2** 录制文件保存至 `~/.local/share/bayesian-ssh/recordings/`。
-- 打开 **Replay** 即可借助可点击的 OSC 133 命令标记拖动回放进度、校验混合 PQC 录制签名，并点击 **Export Runbook (MD)** 自动提炼生成整洁的 Markdown 运维手册（Runbook）。
+- 全新升级的 **Replay**（`Ctrl+7`）视图提供：
+  - **亚秒级精确时长与简洁标题**：准确显示录制时长（如 `<0.1s`、`0.4s`、`MM:SS`、`HH:MM:SS`），并自动清理冗余标题格式。
+  - **来源徽章与筛选**：每条录制均带有清晰的 **`AI`** 或 **`SSH`** 徽章，支持按 **All | SSH | AI** 快速筛选。
+  - **水平滚动与不中断单词排版**：回放终端画布支持水平滚动，彻底避免长行在单词中间强行折行。
+  - **流畅 GPU 拖拽时间轴**：带有 OSC 133 命令刻度标记的高帧率时间轴，支持直接拖拽定位（Drag-to-seek）。
+  - **完整播放控制栏**：提供重新开始（Restart）、`-10%`、`Play/Pause`、`+10%` 以及倍速胶囊切换（`0.5×`–`4×`）。
+  - **签名校验与手册导出**：支持校验混合 PQC 录制签名，并点击 **Export Runbook (MD)** 自动提炼生成整洁的 Markdown 运维手册（Runbook）。
 - 切换至 Replay 旁的 **Connection History** 标签页，可浏览历史会话记录、持续时长及退出码。

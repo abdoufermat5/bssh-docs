@@ -3,7 +3,7 @@ title: Ajustes Modulares y Bóveda de Contraseñas
 description: Personaliza componentes habilitados, configura protecciones de seguridad en terminal, gestiona la bóveda de contraseñas cifrada y exporta copias de seguridad.
 ---
 
-Settings (`Ctrl+7`) se organiza en **6 pestañas enfocadas** guardadas de forma atómica (`0600` JSON) entre sesiones.
+Settings (`Ctrl+,`) se organiza en **7 pestañas enfocadas** guardadas de forma atómica (`0600` JSON) entre sesiones.
 
 ## 1. Workspace & Deck
 - **Preajustes en 1 clic**: Cambia entre `Minimal SSH`, `Operator` (predeterminado) y `Full Enterprise`.
@@ -13,6 +13,9 @@ Settings (`Ctrl+7`) se organiza en **6 pestañas enfocadas** guardadas de forma 
 ## 2. Appearance
 - Elige cualquiera de los 5 temas WCAG 2.2 AA (`Aether Night`, `Tactile Carbon`, `Atelier Porcelain`, `Obsidian Mono`, `Nordic Brass`).
 - Ajusta el tamaño de fuente de terminal, altura de línea, desenfoque de ventana del compositor, opacidad del lavado ambiental y **Reduced Motion**.
+- **Keep running in system tray on close** (`close_to_tray`): habilitado por defecto en Linux mediante `ksni` / `StatusNotifierItem` (sin dependencias de GTK ni C). Al cerrar la ventana, la app permanece en la bandeja del sistema:
+  - **Clic izquierdo**: mostrar o reabrir la ventana principal.
+  - **Clic derecho**: menú rápido con **Open**, **New Local Shell**, contadores activos de sesiones y túneles, **Recent Hosts**, **Pause AI Agent**, **Settings** y **Quit**.
 
 ## 3. Terminal & Logs
 - Configura el tamaño del búfer de desplazamiento (`scrollback_lines`).
@@ -34,5 +37,9 @@ Gestiona la bóveda cifrada de contraseñas SSH del entorno activo (compartida c
 - Importa desde `~/.ssh/config`, sincroniza fuentes de inventario externas y crea o restaura copias de seguridad cifradas o en JSON.
 
 ## 6. AI & LLM
-- Configura el backend de síntesis (modelo local Ollama, endpoint compatible con OpenAI o Anthropic) utilizado para el diagnóstico de errores OSC 133 en 1 clic y la síntesis de runbooks en Markdown.
-- Inspecciona los registros de clientes MCP y las reglas de censura.
+- Gestiona **Saved Providers** completos (`+ New Provider`, `Activate`, `Edit`, `Delete`) para OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, endpoints personalizados compatibles con OpenAI y **Offline Heuristics**.
+- Edita directamente **URLs de endpoint largas**, descubre modelos con el selector filtrable, guarda el modelo elegido con **`Save to profile`** y revisa los **errores de obtención (fetch) en línea** sin abrir los registros.
+- Inspecciona los registros de clientes MCP y las reglas de censura de secretos.
+
+## 7. About & Updates
+- Consulta la versión compilada de `bssh`, las rutas activas de configuración/entorno y el estado de actualizaciones del workstation.

@@ -1,9 +1,9 @@
 ---
 title: 模块化设置与密码库
-description: 自定义启用组件、配置终端安全防护、管理加密密码库以及导出备份。
+description: 自定义启用组件、Linux 系统托盘行为、终端安全防护、加密密码库、多提供商 AI 设置以及版本更新。
 ---
 
-设置界面（`Ctrl+7`）划分为 **6 个专注的标签页**，所有配置均会以原子方式持久化保存（`0600` 权限 JSON），跨会话生效。
+设置界面（`Ctrl+,`）划分为 **7 个专注的标签页**，所有配置均会以原子方式持久化保存（`0600` 权限 JSON），跨会话生效。
 
 ## 1. Workspace & Deck（工作区与面板）
 - **一键预设**：在 `Minimal SSH`、`Operator`（默认）与 `Full Enterprise` 之间快速切换。
@@ -13,6 +13,7 @@ description: 自定义启用组件、配置终端安全防护、管理加密密�
 ## 2. Appearance（外观）
 - 选择 5 款 WCAG 2.2 AA 主题之一（`Aether Night`、`Tactile Carbon`、`Atelier Porcelain`、`Obsidian Mono`、`Nordic Brass`）。
 - 调整终端字号、行高、合成器窗口模糊度、环境光洗（Ambient Wash）透明度以及**减弱动画（Reduced Motion）**。
+- **关闭时保留在系统托盘（Keep running in system tray on close / `close_to_tray`）**：Linux 平台默认开启，基于纯 Rust 的 `ksni` / `StatusNotifierItem` 实现（零 GTK/C 依赖）。左键单击托盘图标可显示/重新打开主窗口；右键菜单提供 **Open**、**New Local Shell**、当前活跃会话与隧道计数、**Recent Hosts**、**Pause AI Agent**、**Settings** 与 **Quit**。
 
 ## 3. Terminal & Logs（终端与日志）
 - 配置回滚缓冲区行数（`scrollback_lines`）。
@@ -34,5 +35,11 @@ description: 自定义启用组件、配置终端安全防护、管理加密密�
 - 从 `~/.ssh/config` 导入主机、同步外部资产源，以及创建或恢复加密/JSON 备份。
 
 ## 6. AI & LLM
-- 配置用于 OSC 133 一键错误诊断和 Markdown 运维手册生成的大模型合成后端（本地 Ollama 模型、OpenAI 兼容接口或 Anthropic）。
+- 集中管理用于会话内 AI 助手、OSC 133 一键错误诊断与 Runbook 生成的模型提供商配置：
+  - **Saved Providers 完整增删改查（CRUD）**：新增、编辑、激活或删除多个提供商档案，支持 OpenAI、Anthropic、Gemini、OpenRouter、Groq、DeepSeek、Ollama、**LM Studio** 及自定义 OpenAI 兼容接口。
+  - **长地址编辑与模型发现**：Endpoint URL 输入框支持完整编辑长地址；点击发现后弹出可过滤筛选的模型选择器，确认后可直接 **`Save to profile`**。
+  - **内联错误反馈**：拉取模型列表或校验连接失败时，直接在表单内展示明确错误提示。
 - 查看 MCP 客户端注册状态与脱敏规则。
+
+## 7. About & Updates（关于与更新）
+- 查看当前应用版本、运行环境与构建信息，并检查或管理应用更新。

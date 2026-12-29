@@ -1,6 +1,6 @@
 ---
 title: AI 配置与策略档位
-description: 注册 MCP 客户端，配置 observe/operate/yolo 策略档位，处理密码库认证，以及管理无人值守团队代理。
+description: 注册 MCP 客户端，配置 observe/operate/yolo 策略档位，管理多提供商 BYOK 凭据与会话内模型切换，以及维护无人值守团队代理。
 ---
 
 <Callout type="warn" title="代理无法输入交互式提示">
@@ -47,3 +47,17 @@ bssh ai policy set --tag staging --profile operate
 - **跳板机与云路由**：代理会自动继承主机上配置的跳板机、AWS SSM、GCP IAP 或 Kerberos 路由——无需额外编写跳板机配置。
 - **报告与保留策略**：使用 `bssh ai report list` 查看历史运行记录，并在 `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml` 中配置数据保留窗口。
 - **无人值守团队代理**：与 **bssh Teams** 配合使用时，服务账号代理可在 CI 或定时任务中执行只读检查，并将带签名的审计条目上传至团队日志。
+
+## 4. BYOK 与多提供商配置
+
+会话内 AI 助手支持自带密钥（BYOK）与多模型提供商切换，可在 **Settings → AI & LLM**（`Ctrl+,`）中集中管理，也可在单屏引导流程（1-screen onboarding）中快速完成初次配置：
+
+- **已保存提供商档案（Saved Providers）**：支持维护多个独立的配置档案（持久化于 `environments/<env>/config.json` 的 `ai.llm_profiles` 与 `ai.active_llm_profile_id`）。每个档案的 API Key 均以 `secret:<profile_id>` 的形式隔离保存在系统 Keyring 或加密密码库文件中，互不覆盖。
+- **档案管理操作**：通过 **`+ New Provider`** 新增配置，并对任意档案执行 **`Activate`**（设为当前激活）、**`Edit`** 或 **`Delete`**。
+- **模型自动发现**：点击 **`Models`** 即可拉取该端点下的可用模型列表，在可过滤筛选的模型选择器中选定目标模型后点击 **`Save to profile`** 写回档案。
+- **本地模型与 LM Studio**：除 OpenAI、Anthropic、Gemini、OpenRouter、Groq、DeepSeek 与 Ollama 外，内置 **LM Studio** 预设（默认端点 `http://127.0.0.1:1234/v1`），也支持任意自定义 OpenAI 兼容接口。
+- **会话级快捷切换器**：在会话内 AI 助手面板的顶部弹出菜单中，可随时临时切换当前会话使用的模型提供商（包括 **`Offline (Heuristics)`** 离线启发式模式），无需改动全局默认配置。
+
+<Callout type="warn" title="GUI 应用不会继承 Shell 环境变量">
+  从桌面菜单、应用启动器或系统托盘启动 `bayesian-ssh-gpui` 时，进程通常无法读取您在 `~/.bashrc` 或 `~/.zshrc` 中导出的 `OPENAI_API_KEY`、`GEMINI_API_KEY` 等环境变量。请直接在 **Settings → AI & LLM** 中配置 BYOK API Key，使其安全保存至 OS Keyring 或加密密码库。
+</Callout>

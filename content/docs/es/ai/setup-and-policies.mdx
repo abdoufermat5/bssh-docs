@@ -47,3 +47,17 @@ bssh ai policy set --tag staging --profile operate
 - **Rutas de bastión y cloud**: Los agentes heredan exactamente el salto de host, AWS SSM, GCP IAP o ruta Kerberos configurada en el host, sin requerir configuración de bastión separada.
 - **Informes y retención**: Inspecciona ejecuciones anteriores con `bssh ai report list` y configura las ventanas de retención en `~/.config/bayesian-ssh/environments/<env>/ai_policy.toml`.
 - **Agentes de equipo desatendidos**: Cuando se combinan con **bssh Teams**, los agentes de cuenta de servicio pueden ejecutar comprobaciones de solo lectura en CI o programaciones con entradas de auditoría firmadas subidas al registro de tu equipo.
+
+## 4. Configuración BYOK y multi-proveedor
+
+El asistente IA en sesión, el diagnóstico OSC 133/633 y la síntesis de runbooks utilizan un flujo de **incorporación en 1 pantalla** y perfiles **Saved Providers** persistidos en la configuración del entorno (`llm_profiles` y `active_llm_profile_id`):
+
+- **Claves aisladas por proveedor**: Cada perfil guarda su clave API de forma independiente en el llavero del sistema operativo o en la bóveda cifrada bajo la entrada `secret:<profile_id>`, sin mezclar credenciales entre proveedores ni entornos.
+- **Gestión completa desde GPUI**: En **Settings → AI & LLM**, usa **`+ New Provider`** para añadir perfiles y los botones **`Activate`**, **`Edit`** y **`Delete`** para alternar o mantener tus configuraciones.
+- **Descubrimiento dinámico de modelos**: Pulsa **`Models`** para consultar los modelos disponibles del proveedor, filtrarlos mediante el selector con búsqueda integrada y persistir tu elección con **`Save to profile`**.
+- **Soporte local para LM Studio**: Selecciona el preajuste **LM Studio** (endpoint predeterminado `http://127.0.0.1:1234/v1`) junto con Ollama o cualquier endpoint compatible con OpenAI para trabajar sin enviar datos a la nube.
+- **Cambio rápido por sesión**: El panel del asistente incluye un menú desplegable rápido para cambiar de proveedor o modelo al vuelo en la sesión actual, incluida la opción **`Offline (Heuristics)`**.
+
+<Callout type="info" title="Variables de entorno en aplicaciones de escritorio">
+  Las aplicaciones GUI lanzadas desde el menú del sistema, un lanzador o un acceso directo suelen **no heredar** las variables de entorno exportadas en tu `.bashrc` o `.zshrc` (como `OPENAI_API_KEY` o `GEMINI_API_KEY`). Configura tus claves desde **Settings → AI & LLM** para guardarlas de forma segura en el llavero o en la bóveda cifrada de `bssh` y que estén siempre disponibles en GPUI.
+</Callout>

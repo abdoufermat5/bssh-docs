@@ -9,8 +9,11 @@ description: File locations, environment variables, GPUI runtime flags, and comm
 | --- | --- |
 | `~/.config/bayesian-ssh/active_env` | Name of the active environment profile (`default` initially). |
 | `~/.config/bayesian-ssh/environments/<env>/bssh.db` | SQLite database storing connections, aliases, tunnels, snippets, and Bayesian history. |
+| `~/.config/bayesian-ssh/environments/<env>/config.json` | Environment config including `ai.llm_profiles`, `ai.active_llm_profile_id`, and `ai.llm_backend` (mirrored for CLI compatibility). |
 | `~/.config/bayesian-ssh/environments/<env>/credentials/` | Environment-scoped encrypted SSH password vault (never synced or exported). |
-| `~/.config/bayesian-ssh/gui-settings.json` | Atomic `0600` GPUI settings (enabled modules, dock order, theme, terminal prefs). |
+| `~/.config/bayesian-ssh/credentials/llm/providers.enc` | Encrypted fallback vault for BYOK API keys when an OS keyring is unavailable. |
+| `~/.config/bayesian-ssh/gui-settings.json` | Atomic `0600` GPUI settings (enabled modules, dock order, theme, `close_to_tray`, terminal prefs). |
+| `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` & `gui.sock` | `0700`/`0600` single-instance lock and window-activation IPC used by `bssh gui` and desktop launchers. |
 | `~/.local/share/bayesian-ssh/recordings/` | Asciicast v2 `.cast` recordings and hybrid PQC signature sidecars. |
 
 ## Environment Variables
@@ -38,3 +41,12 @@ Agents and SFTP never prompt interactively. Unlock the vault first in GPUI (**Se
 
 ### Kerberos ticket not detected inside Snap
 Strict snaps isolate `/tmp` and cannot read host KCM/KEYRING caches. Either acquire tickets inside the snap (`Trust → Keys, Agent & Kerberos`) or switch to a native `.deb`, `.rpm`, or `install.sh` installation.
+
+### BYOK API key env var missing in desktop app
+GUI desktop apps launched from application menus often do not inherit shell exports (such as `OPENAI_API_KEY` or `GEMINI_API_KEY`). Paste your API keys directly in **Settings → AI & LLM** so they are encrypted in the OS keyring or `providers.enc` fallback vault.
+
+### Linux system tray icon not visible
+The tray icon uses Freedesktop `StatusNotifierItem` and requires a DBus `StatusNotifierWatcher`—built into Linux Mint Cinnamon, KDE, and XFCE. On GNOME, install and enable the **AppIndicator and KStatusNotifierItem Support** extension.
+
+### Single-instance / launching `bssh gui`
+Running `bssh gui` (or clicking the desktop launcher) while the workstation is already running communicates over `$XDG_RUNTIME_DIR/bayesian-ssh/gui.sock` to focus or reopen the existing window instead of spawning duplicate instances.

@@ -1,13 +1,13 @@
 ---
 title: Gouvernance bssh AI
-description: Serveur MCP gouverné par politiques avec 22 outils structurés, confinement Landlock, approbations sur diff exact, journaux d'audit signés et reprise de terminal en direct.
+description: Serveur MCP gouverné par politiques (22 outils, Landlock V6, audit signé) et Assistant IA en session propulsé par genai 0.7 avec exécution double session et garde-fous stricts.
 ---
 
-**bssh AI** permet aux agents IA de développement et d'exploitation (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) d'inspecter et d'opérer vos serveurs via un serveur **Model Context Protocol (MCP)** local — sans jamais exposer vos clés SSH ni autoriser de mutations non contrôlées.
+**bssh AI** combine deux capacités complémentaires : la gouvernance **MCP / AI Jail** pour piloter vos agents externes (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) sans jamais exposer vos clés SSH, et un **Assistant IA en session** intégré directement dans le terminal GPU.
 
 <ArchitectureFlow variant="ai" />
 
-## Comment fonctionne la gouvernance
+## Comment fonctionne la gouvernance MCP
 
 1. **Zéro exposition des clés** : L'agent invoque des outils MCP structurés via stdio (`bssh ai mcp`). Toute authentification SSH s'exécute à l'intérieur de `bssh` via votre agent local, votre ticket Kerberos ou votre coffre-fort déverrouillé.
 2. **Analyse AST des commandes** : Chaque commande distante est analysée sous forme d'AST shell avant exécution. Les diagnostics purement en lecture seule (`journalctl`, `df`, `ss`, `cat`, `git status`, `docker ps`) s'exécutent automatiquement sous `observe`.
@@ -15,6 +15,21 @@ description: Serveur MCP gouverné par politiques avec 22 outils structurés, co
 4. **Approbations explicites sur diff exact** : Toute commande mutatrice ou modification de fichier (`edit_file`, `push_file`, `service restart`) se met en pause et affiche la commande exacte ou le diff unifié dans la vue **AI Jail** de GPUI (ou dans l'invite d'approbation CLI) jusqu'à ce que vous approuviez ou refusiez.
 5. **Reprise de terminal en direct** : Cliquez sur **Take Over Terminal** dans la station de travail GPUI à tout moment pour vous attacher directement à la session en cours et terminer la tâche vous-même.
 6. **Rapports et transcriptions signés** : Chaque appel d'outil, décision, diff et sortie est consigné dans une piste d'audit inviolable (`bssh ai report`).
+
+Dans la station de travail GPUI, la vue **AI Jail** (`Ctrl+6`) s'articule autour de **3 onglets** : `Live Gate & Runs`, `MCP Clients` et `Signed Audit` (la simulation de règles se fait directement en CLI via `bssh ai explain`).
+
+## Assistant IA en session (`Ctrl+Shift+I` / `Cmd+Shift+I`)
+
+Interagissez avec un assistant contextuel directement depuis votre terminal Focus, sans copier-coller manuel :
+
+- **Accès immédiat** : Cliquez sur le bouton **`AI`** de la barre d'outils Focus, ouvrez la palette rapide en ligne avec `Ctrl+Shift+I` (`Cmd+Shift+I` sur macOS), ou faites un clic droit → **Explain with AI** sur une sortie de commande.
+- **Panneau latéral redimensionnable** : Un volet droit repliable (double-clic sur le séparateur pour réinitialiser à `400 px`) offre un rendu Markdown enrichi en streaming (titres, tableaux, listes, code en ligne, blocs de code avec boutons **Copy** et **Insérer** en 1 clic), le raisonnement dépliable, un défilement automatique intelligent avec pastille `↓ Latest`, et l'export de la conversation en Markdown.
+- **Multi-providers `genai 0.7`** : Prend en charge OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, les points de terminaison compatibles OpenAI personnalisés et **Offline Heuristics** via un transport unifié `reqwest 0.13` / `rustls` (`ring`), avec streaming SSE et appel d'outils natif (repli JSON automatique).
+- **Exécution double session** :
+  - **Session courante** : L'assistant observe et agit dans l'onglet actif ; si vous tapez au clavier, seule l'exécution PTY active de la commande est mise en pause, jamais la réflexion ni le streaming du modèle.
+  - **Session agent dédiée** : Lance un onglet PTY parallèle sur le même hôte afin de laisser votre terminal interactif totalement libre.
+- **Garde-fou d'exécution (`ShellAnalyzer` + `DefaultPolicyEngine`)** : Exécution automatique limitée aux commandes strictement `ReadOnly` (maximum **6 étapes consécutives**). Toute mutation affiche une carte d'approbation en ligne proposant **Exécuter**, **Éditer**, **Insérer**, **Recadrer** ou **Ignorer**. Les commandes classées `Destructive` ou `Deny` subissent un blocage strict (**Insérer seulement**).
+- **Masquage réel des secrets** : Avant tout envoi au modèle, `bssh` anonymise les sorties à l'aide d'expressions régulières combinées à la clé BYOK active et aux mots de passe SSH/bastion déverrouillés en mémoire pour l'hôte courant.
 
 ## 22 outils MCP structurés
 

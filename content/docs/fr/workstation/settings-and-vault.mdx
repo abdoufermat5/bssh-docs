@@ -1,9 +1,9 @@
 ---
 title: Paramètres modulaires & Coffre-fort de mots de passe
-description: Personnalisez les composants activés, configurez les garde-fous du terminal, gérez le coffre-fort de mots de passe chiffré et exportez vos sauvegardes.
+description: Personnalisez les composants activés, la zone de notification système, les garde-fous du terminal, le coffre-fort chiffré et vos fournisseurs LLM BYOK.
 ---
 
-Les paramètres (`Ctrl+7`) sont organisés en **6 onglets ciblés**, persistés de manière atomique (JSON `0600`) entre les sessions.
+Les paramètres (`Ctrl+,`) sont organisés en **7 onglets ciblés**, persistés de manière atomique (JSON `0600`) entre les sessions.
 
 ## 1. Workspace & Deck
 - **Préréglages en 1 clic** : Basculez entre `Minimal SSH`, `Operator` (par défaut) et `Full Enterprise`.
@@ -13,6 +13,7 @@ Les paramètres (`Ctrl+7`) sont organisés en **6 onglets ciblés**, persistés 
 ## 2. Appearance
 - Choisissez l'un des 5 thèmes WCAG 2.2 AA (`Aether Night`, `Tactile Carbon`, `Atelier Porcelain`, `Obsidian Mono`, `Nordic Brass`).
 - Ajustez la taille de police du terminal, l'interligne, le flou de fenêtre du compositeur, l'opacité du voile ambiant et **Reduced Motion**.
+- **Keep running in system tray on close (`close_to_tray`)** : Activé par défaut sous Linux via `ksni` / `StatusNotifierItem` (aucune dépendance GTK ou C). Un clic gauche réaffiche la fenêtre ; un clic droit ouvre le menu rapide (**Open**, **New Local Shell**, compteurs de sessions et de tunnels actifs, **Recent Hosts**, **Pause AI Agent**, **Settings**, **Quit**).
 
 ## 3. Terminal & Logs
 - Configurez la taille du tampon d'historique (`scrollback_lines`).
@@ -34,5 +35,9 @@ Gérez le coffre-fort de mots de passe SSH chiffré de l'environnement actif (pa
 - Importez depuis `~/.ssh/config`, synchronisez des sources d'inventaire externes et créez ou restaurez des sauvegardes chiffrées ou JSON.
 
 ## 6. AI & LLM
-- Configurez le backend de synthèse (modèle local Ollama, point de terminaison compatible OpenAI ou Anthropic) utilisé pour le diagnostic d'erreur OSC 133 en 1 clic et la synthèse de runbooks Markdown.
+- Gérez vos **Saved Providers** (CRUD complet : `+ New Provider`, `Activate`, `Edit`, `Delete`) pour l'Assistant IA en session, le diagnostic d'erreur OSC 133 et la synthèse de runbooks Markdown.
+- Prise en charge native de **LM Studio**, champs d'URL de point de terminaison éditables même pour les adresses longues, sélecteur de modèles filtrable avec découverte distante, bouton **`Save to profile`** et affichage en ligne des erreurs de récupération.
 - Inspectez les enregistrements de clients MCP et les règles d'anonymisation.
+
+## 7. About & Updates
+- Consultez la version installée, les composants compilés et les informations de mise à jour de `bayesian-ssh-gpui`.

@@ -9,8 +9,11 @@ description: 文件与目录布局、环境变量、GPUI 运行时标志以及�
 | --- | --- |
 | `~/.config/bayesian-ssh/active_env` | 当前激活的环境配置名称（初始为 `default`）。 |
 | `~/.config/bayesian-ssh/environments/<env>/bssh.db` | 存储连接、别名、隧道、命令片段与贝叶斯历史记录的 SQLite 数据库。 |
+| `~/.config/bayesian-ssh/environments/<env>/config.json` | 环境级配置，包含 AI 提供商档案（`ai.llm_profiles`）、当前激活档案（`ai.active_llm_profile_id`）及默认后端（`ai.llm_backend`）。 |
 | `~/.config/bayesian-ssh/environments/<env>/credentials/` | 按环境隔离的加密 SSH 密码库（绝不会同步或导出）。 |
-| `~/.config/bayesian-ssh/gui-settings.json` | 原子写入的 `0600` 权限 GPUI 设置文件（启用的模块、Dock 顺序、主题、终端偏好）。 |
+| `~/.config/bayesian-ssh/environments/<env>/credentials/llm/providers.enc` | 加密存储的 LLM BYOK API Key 回退文件（在 OS Keyring 不可用时使用，按 `secret:<profile_id>` 隔离）。 |
+| `~/.config/bayesian-ssh/gui-settings.json` | 原子写入的 `0600` 权限 GPUI 设置文件（启用的模块、Dock 顺序、主题、终端偏好以及系统托盘开关 `close_to_tray`）。 |
+| `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` & `gui.sock` | GPUI 单实例锁文件与 IPC 套接字（目录权限 `0700`，文件权限 `0600`），确保重复启动 `bssh gui` 时唤醒已有窗口。 |
 | `~/.local/share/bayesian-ssh/recordings/` | Asciicast v2 `.cast` 录制文件及其混合 PQC 签名附属文件。 |
 
 ## 环境变量
@@ -38,3 +41,16 @@ RUST_LOG=info,bayesian_ssh_gpui=debug bayesian-ssh-gpui
 
 ### 在 Snap 安装版中无法检测到 Kerberos 票据
 Strict 模式下的 Snap 会隔离 `/tmp`，因此无法读取宿主机的 KCM/KEYRING 凭据缓存。您可以在 Snap 内部获取票据（**Trust → Keys, Agent & Kerberos**），或改用原生 `.deb`、`.rpm` 包或 `install.sh` 安装。
+
+### 桌面启动的 GPUI 找不到 `OPENAI_API_KEY` / `GEMINI_API_KEY`
+通过桌面启动器或应用菜单启动的 GUI 应用不会继承 Shell 配置文件（如 `~/.bashrc`、`~/.zshrc`）中的环境变量。请在 **Settings → AI & LLM** 中直接填写并保存 BYOK API Key，密钥会以 `secret:<profile_id>` 的形式加密存入 OS Keyring 或 `credentials/llm/providers.enc`。
+
+### Linux 系统托盘图标未显示
+`bayesian-ssh-gpui` 使用基于纯 Rust `ksni` 的 `StatusNotifierItem` 协议（无需 GTK/C 依赖），依赖桌面环境提供 `StatusNotifierWatcher` 服务：
+- **KDE Plasma / XFCE**：通常原生内置支持；在 XFCE 上请确保面板已添加「状态通知插件（Status Notifier Plugin）」。
+- **Linux Mint Cinnamon**：请确保面板托盘支持 XApp/StatusNotifier 指示器并在系统设置中启用相关小程序。
+- **GNOME**：默认不显示传统托盘图标，请安装并启用 **AppIndicator and KStatusNotifierItem Support** 扩展。
+若暂时无法显示托盘，可在 **Settings → Appearance** 中关闭 **Keep running in system tray on close**（`close_to_tray`）。
+
+### 单实例 `bssh gui` 无法拉起新窗口
+`bayesian-ssh-gpui` 通过 `$XDG_RUNTIME_DIR/bayesian-ssh/gui.lock` 与 `gui.sock` 维持单实例运行：再次运行 `bssh gui` 时会自动唤醒并聚焦已有实例窗口（或从系统托盘恢复）。若先前进程异常退出导致套接字残留，先确认无残留 `bayesian-ssh-gpui` 进程后，清理对应 `.lock`/`.sock` 文件再重新启动即可。

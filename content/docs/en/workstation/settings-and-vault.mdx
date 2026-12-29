@@ -1,9 +1,9 @@
 ---
 title: Modular Settings & Password Vault
-description: Customize enabled components, configure terminal safety guards, manage the encrypted password vault, and export backups.
+description: Customize enabled components, system tray behavior, terminal safety guards, encrypted vaults, multi-provider AI profiles, and updates.
 ---
 
-Settings (`Ctrl+7`) is organized into **6 focused tabs** persisted atomically (`0600` JSON) across sessions.
+Settings (`Ctrl+,`) is organized into **7 focused tabs** persisted atomically (`0600` JSON) across sessions.
 
 ## 1. Workspace & Deck
 - **1-Click Presets**: Switch between `Minimal SSH`, `Operator` (default), and `Full Enterprise`.
@@ -13,6 +13,7 @@ Settings (`Ctrl+7`) is organized into **6 focused tabs** persisted atomically (`
 ## 2. Appearance
 - Choose any of the 5 WCAG 2.2 AA themes (`Aether Night`, `Tactile Carbon`, `Atelier Porcelain`, `Obsidian Mono`, `Nordic Brass`).
 - Adjust terminal font size, line height, compositor window blur, ambient wash opacity, and **Reduced Motion**.
+- **Window & System Tray**: Toggle *Keep running in system tray on close* (enabled by default on Linux via Freedesktop `StatusNotifierItem` / `ksni`, with zero GTK/C dependencies). Left-click restores the window; right-click opens a quick menu with **Open**, **New Local Shell**, active session and tunnel counts, **Recent Hosts**, **Pause AI Agent**, **Settings**, and **Quit**.
 
 ## 3. Terminal & Logs
 - Configure scrollback buffer size (`scrollback_lines`).
@@ -34,5 +35,10 @@ Manage the active environment's encrypted SSH password vault (shared with `bssh 
 - Import from `~/.ssh/config`, sync external inventory sources, and create or restore encrypted/JSON backups.
 
 ## 6. AI & LLM
-- Configure the synthesis backend (Ollama local model, OpenAI-compatible endpoint, or Anthropic) used for 1-click OSC 133 error diagnosis and Markdown runbook synthesis.
-- Inspect MCP client registrations and redaction rules.
+- **Saved Providers**: Create, **Activate**, **Edit**, and **Delete** multiple provider profiles (`+ New Provider`), including presets for OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, and Custom OpenAI-compatible endpoints.
+- **Endpoints & Model Discovery**: Full editable inputs for long Endpoint URLs, dynamic model listing via a filterable picker with **Save to profile**, and inline fetch error reporting.
+- **Secure Key Storage**: API keys are stored encrypted in the OS keyring or the fallback vault (`providers.enc`)—never in plaintext config files.
+- **Governance**: Inspect MCP client registrations and redaction rules.
+
+## 7. About & Updates
+- View installed workstation and CLI versions, run update checks, and browse release notes.

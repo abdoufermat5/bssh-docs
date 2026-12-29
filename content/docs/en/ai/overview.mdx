@@ -1,20 +1,22 @@
 ---
 title: bssh AI Governance
-description: Policy-governed MCP server with 22 structured tools, Landlock jails, exact-diff approvals, signed audit logs, and live terminal handoff.
+description: Policy-governed MCP server with 22 structured tools, Landlock jails, exact-diff approvals, signed audit logs, and an in-session AI assistant.
 ---
 
-**bssh AI** lets AI coding and operations agents (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) inspect and operate your servers through a local **Model Context Protocol (MCP)** server—without ever exposing your SSH keys or allowing unchecked mutations.
+**bssh AI** combines two complementary workflows: a local **Model Context Protocol (MCP)** server for external coding and operations agents (Claude Code, Codex, Cursor, VS Code, omp, Antigravity), and a built-in **In-Session AI Assistant** right inside Terminal Focus—both enforcing strict AST analysis, secret redaction, and explicit mutation approvals without exposing your SSH keys.
 
 <ArchitectureFlow variant="ai" />
 
-## How governance works
+## How MCP governance works
 
 1. **Zero key exposure**: The agent invokes structured MCP tools over stdio (`bssh ai mcp`). All SSH authentication runs inside `bssh` using your local agent, Kerberos ticket, or unlocked credential vault.
 2. **AST command analysis**: Every remote command is parsed into a shell AST before execution. Pure read-only diagnostics (`journalctl`, `df`, `ss`, `cat`, `git status`, `docker ps`) run automatically under `observe`.
 3. **Landlock V6 local jail**: On Linux, the local MCP worker runs inside a strict Landlock sandbox restricting filesystem access strictly to required config/socket paths.
-4. **Explicit exact-diff approvals**: Any mutating command or file edit (`edit_file`, `push_file`, `service restart`) pauses and displays the exact command or unified diff in the GPUI **AI Jail** view (or CLI approval prompt) until you approve or deny.
+4. **Explicit exact-diff approvals**: Any mutating command or file edit (`edit_file`, `push_file`, `service restart`) pauses and displays the exact command or unified diff in the GPUI **AI Jail** view (`Ctrl+6`) or CLI approval prompt until you approve or deny.
 5. **Live terminal handoff**: Click **Take Over Terminal** in the GPUI workstation at any moment to attach directly to the live session and finish the task yourself.
 6. **Signed reports & transcripts**: Every tool call, decision, diff, and output is recorded in a tamper-evident audit trail (`bssh ai report`).
+
+In the GPUI workstation, **AI Jail** (`Ctrl+6`) is organized into **3 focused tabs**: **Live Gate & Runs**, **MCP Clients**, and **Signed Audit**. To dry-run policy decisions without connecting an agent, use `bssh ai explain` in the CLI.
 
 ## 22 Structured MCP Tools
 
@@ -34,3 +36,14 @@ bssh ai explain --host web-prod "journalctl -u nginx -n 50"
 bssh ai explain --host web-prod "systemctl reload nginx"
 # decision: ask - profile.operate: mutation requires explicit approval
 ```
+
+## In-Session AI Assistant (`Ctrl+Shift+I` / `Cmd+Shift+I`)
+
+Work directly with an AI assistant alongside any live SSH or local shell session—without setting up an external MCP client:
+
+- **Instant access**: Click the **`AI`** toggle button in the Terminal Focus toolbar, press `Ctrl+Shift+I` (`Cmd+Shift+I` on macOS) to open the inline quick palette, or right-click terminal output and select **Explain with AI**.
+- **Resizable streaming panel**: Opens as a collapsible right-side drawer (double-click the divider to reset to `400 px`). Features a rich streaming Markdown renderer (headings, tables, lists, inline code, and fenced code blocks with 1-click **Copy** and **Insert** for shell blocks), collapsible reasoning blocks, smart auto-scroll with a **`↓ Latest`** pill, and Markdown thread export.
+- **Multi-provider BYOK engine (`genai 0.7`)**: Connects to Cloud and Local providers—OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, Custom OpenAI-compatible endpoints, plus an **Offline (Heuristics)** fallback—over a single `reqwest 0.13` / `rustls` (`ring`) transport with SSE streaming and native tool calling (plus a JSON fallback for smaller local models).
+- **Dual-session execution**: Toggle between **Current Session** (streams commands directly into your active PTY; typing manually during *active* command execution pauses automation cleanly while thinking/streaming keeps running uninterrupted) and **Dedicated Agent Session** (runs in a parallel PTY tab on the same host).
+- **Shared safety gate**: Reuses `ShellAnalyzer` and `DefaultPolicyEngine`. Strict `ReadOnly` commands auto-run (capped at **6 consecutive steps**). Mutating or unknown commands pause with an inline **Approval Card** offering **Execute**, **Edit**, **Insert**, **Reframe**, and **Ignore**. `Destructive` / `Deny` commands are blocked from one-click execution (**Insert only**).
+- **Mandatory secret redaction**: Before any prompt leaves the terminal, `bssh` scrubs extended secret regex patterns, the active BYOK API key, and already-unlocked in-memory SSH/bastion passwords for the current host (never prompting for a vault passphrase or reading other hosts' secrets).

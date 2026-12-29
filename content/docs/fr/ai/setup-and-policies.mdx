@@ -41,7 +41,20 @@ bssh ai policy set --tag prod --profile observe
 bssh ai policy set --tag staging --profile operate
 ```
 
-## 3. Approbations, Bastions & Rapports
+## 3. Configuration BYOK & Multi-providers
+
+Configurez vos fournisseurs LLM directement depuis **Settings → AI & LLM** (`Ctrl+,`) grâce à un écran d'onboarding unique :
+
+- **Saved Providers** (`llm_profiles`, `active_llm_profile_id`) : Enregistrez plusieurs profils nommés (OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio** ou compatible OpenAI personnalisé). Chaque clé API est stockée de manière isolée dans le trousseau OS ou le coffre-fort sous l'identifiant `secret:<profile_id>`.
+- **Gestion CRUD & découverte de modèles** : Utilisez **`+ New Provider`**, **`Activate`**, **`Edit`** et **`Delete`** pour administrer vos profils. Cliquez sur **`Models`** pour interroger l'API du fournisseur, filtrer la liste via le sélecteur dédié, puis cliquez sur **`Save to profile`**.
+- **LM Studio local** : Prise en charge native de **LM Studio** via l'URL par défaut `http://127.0.0.1:1234/v1` (sans clé requise).
+- **Sélecteur rapide par session** : Dans le panneau de l'Assistant IA en session, un menu déroulant permet de basculer instantanément de fournisseur ou vers **`Offline (Heuristics)`** pour la session courante.
+
+<Callout type="warn" title="Variables d'environnement non héritées par l'application graphique">
+  Sous Linux, macOS ou Windows, une application desktop lancée depuis le menu système ou la zone de notification n'hérite pas des variables d'environnement de votre shell (`OPENAI_API_KEY`, `GEMINI_API_KEY`, etc.). Enregistrez vos clés BYOK directement dans **Settings → AI & LLM** afin qu'elles soient disponibles dans tous les modes de lancement.
+</Callout>
+
+## 4. Approbations, Bastions & Rapports
 
 - **Approbations desktop** : Gardez `bayesian-ssh-gpui` ouvert ; les demandes en attente apparaissent dans le badge **AI Jail** du Floating Dock avec notifications système et boutons en 1 clic **Approve**, **Deny** ou **Take Over Terminal**.
 - **Bastions & routes cloud** : Les agents héritent exactement de l'hôte de rebond, de la route AWS SSM, GCP IAP ou Kerberos configurée sur l'hôte — aucune configuration de bastion séparée n'est requise.

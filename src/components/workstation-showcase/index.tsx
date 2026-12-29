@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Layers, Pin, Search, Shield, Terminal, Users } from 'lucide-react';
 import { CanvasMock } from './canvas-mock';
 import { TerminalMock } from './terminal-mock';
 import { AiJailMock } from './ai-jail-mock';
 import { PairOpsMock } from './pair-ops-mock';
 
 const TABS = [
-  { id: 'canvas', label: 'Spatial Canvas', badge: 'Topology + Radar', icon: Layers },
-  { id: 'focus', label: 'Terminal Focus', badge: 'Splits + OSC 133', icon: Terminal },
-  { id: 'ai', label: 'AI Jail', badge: '22 MCP Tools', icon: Shield },
-  { id: 'pair', label: 'Pair Ops & Teams', badge: 'E2E Encrypted', icon: Users },
+  { id: 'canvas', label: 'Spatial Canvas' },
+  { id: 'focus', label: 'Terminal Focus' },
+  { id: 'ai', label: 'AI Jail' },
+  { id: 'pair', label: 'Pair Ops' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -23,14 +22,13 @@ export function WorkstationShowcase() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      {/* Mode Switcher */}
+      {/* Quiet underline view switcher */}
       <div
         role="tablist"
         aria-label="Bayesian SSH v3 Workstation Views"
-        className="mb-4 flex flex-wrap items-center justify-center gap-2"
+        className="mb-5 flex items-center justify-center gap-6 overflow-x-auto"
       >
         {TABS.map((item) => {
-          const Icon = item.icon;
           const active = item.id === tab;
           return (
             <button
@@ -39,65 +37,56 @@ export function WorkstationShowcase() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-all ${
+              className={`relative shrink-0 cursor-pointer pb-2 text-[0.8125rem] font-medium transition-colors ${
                 active
-                  ? 'border-[var(--color-bssh-sage)] bg-[var(--color-bssh-sage-soft)] text-fd-foreground'
-                  : 'border-fd-border bg-fd-card text-fd-muted-foreground hover:text-fd-foreground'
+                  ? 'text-fd-foreground'
+                  : 'text-fd-muted-foreground hover:text-fd-foreground'
               }`}
             >
-              <Icon className="size-3.5 text-[var(--color-bssh-sage)]" aria-hidden="true" />
-              <span>{item.label}</span>
-              <span className="hidden rounded bg-fd-secondary px-1.5 py-0.5 font-mono text-[10px] text-fd-muted-foreground sm:inline">
-                {item.badge}
-              </span>
+              {item.label}
+              {active && (
+                <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--color-bssh-sage)]" />
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Native GPUI Workstation Frame (Aether Night) */}
-      <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#090B0F] text-[#ECEFF4] shadow-2xl">
-        {/* Top 3-Island Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0C0F15] px-3.5 py-2.5 text-xs">
-          {/* Brand Island */}
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#11151C] px-3 py-1">
-            <span className="size-2 rounded-full bg-[#67A89E]" />
-            <span className="font-display font-semibold tracking-tight">bssh</span>
-            <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-[#9ED4CB]">
-              prod-eu
-            </span>
+      {/* Native GPUI Workstation Frame (Frosted Aether Night) */}
+      <div className="bssh-glass-dark overflow-hidden rounded-2xl text-[#eaeef4]">
+        {/* Minimal frosted top bar */}
+        <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] bg-white/[0.025] px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="size-1.5 rounded-full bg-[#67A89E]" />
+            <span className="font-semibold tracking-tight text-[#eaeef4]">bssh</span>
+            <span className="font-mono text-[11px] text-[#7f8a9b]">prod-eu</span>
           </div>
 
-          {/* Spotlight Island */}
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#11151C] px-3 py-1 font-mono text-[11px] text-[#96A0B3]">
-            <Search className="size-3 text-[#67A89E]" aria-hidden="true" />
-            <span>Search hosts, actions, workspaces…</span>
-            <kbd className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[#ECEFF4]">
+          <div className="hidden items-center gap-2 font-mono text-[11px] text-[#7f8a9b] sm:flex">
+            <span>Search hosts, actions…</span>
+            <kbd className="rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-[#cfd7e3]">
               ^K
             </kbd>
           </div>
 
-          {/* Telemetry & PQC Island */}
-          <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-[#11151C] px-3 py-1 font-mono text-[10px] md:flex">
+          <div className="flex items-center gap-3 font-mono text-[10.5px] text-[#7f8a9b]">
             <span className="text-[#9ED4CB]">PQC 94%</span>
-            <span className="text-white/20">|</span>
-            <span className="text-[#86EFAC]">Vault Unlocked</span>
-            <span className="text-white/20">|</span>
-            <span className="text-[#96A0B3]">Aether Night</span>
+            <span className="hidden text-white/15 md:inline">|</span>
+            <span className="hidden md:inline">Aether Night</span>
           </div>
         </div>
 
-        {/* Active Stage */}
-        <div role="tabpanel" className="min-h-[270px]">
+        {/* Active Stage with smooth enter transition */}
+        <div key={tab} role="tabpanel" className="bssh-panel-in min-h-[268px]">
           {tab === 'canvas' && <CanvasMock />}
           {tab === 'focus' && <TerminalMock />}
           {tab === 'ai' && <AiJailMock />}
           {tab === 'pair' && <PairOpsMock />}
         </div>
 
-        {/* Customizable Floating Dock */}
-        <div className="flex items-center justify-center border-t border-white/8 bg-[#0B0E14] px-3 py-2.5">
-          <div className="flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/12 bg-[#11151C]/95 px-2.5 py-1.5 font-mono text-[10.5px]">
+        {/* Floating frosted glass dock */}
+        <div className="flex items-center justify-center border-t border-white/[0.07] bg-white/[0.015] px-4 py-3">
+          <div className="bssh-glass-pill flex flex-wrap items-center justify-center gap-1 rounded-full px-2 py-1 font-mono text-[10.5px]">
             {DOCK_ITEMS.map((item) => {
               const highlighted =
                 (tab === 'canvas' && item === 'Canvas') ||
@@ -106,21 +95,16 @@ export function WorkstationShowcase() {
               return (
                 <span
                   key={item}
-                  className={`rounded-full px-2.5 py-1 ${
+                  className={`rounded-md px-2.5 py-1 transition-colors ${
                     highlighted
-                      ? 'bg-[#67A89E]/20 font-semibold text-[#B8E0D9]'
-                      : 'text-[#96A0B3]'
+                      ? 'bg-[#67A89E]/16 font-medium text-[#b8e0d9]'
+                      : 'text-[#7c8798]'
                   }`}
                 >
                   {item}
                 </span>
               );
             })}
-            <span className="mx-1 h-3 w-px bg-white/15" aria-hidden="true" />
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/6 px-2 py-1 text-[#ECEFF4]">
-              <Pin className="size-2.5 text-[#67A89E]" aria-hidden="true" />
-              Operator
-            </span>
           </div>
         </div>
       </div>

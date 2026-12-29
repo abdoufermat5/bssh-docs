@@ -1,5 +1,5 @@
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { baseOptions } from '@/lib/layout.shared';
+import { docsOptions } from '@/lib/layout.shared';
 import { source } from '@/lib/source';
 import type { ReactNode } from 'react';
 
@@ -15,9 +15,10 @@ export default async function Layout({
   return (
     <DocsLayout
       tree={source.getPageTree(lang)}
-      {...baseOptions(lang)}
+      {...docsOptions(lang)}
       sidebar={{
-        defaultOpenLevel: 2,
+        collapsible: true,
+        defaultOpenLevel: 1,
       }}
     >
       {children}

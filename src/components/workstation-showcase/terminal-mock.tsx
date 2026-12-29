@@ -1,64 +1,52 @@
 export function TerminalMock() {
   return (
-    <div className="grid grid-cols-1 gap-3 p-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 divide-y divide-white/[0.06] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
       {/* Pane 1 */}
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0A0C10]">
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#11151C] px-3 py-2 font-mono text-[11px]">
+      <div className="p-5">
+        <div className="mb-3 flex items-center justify-between border-b border-white/[0.07] pb-2.5 font-mono text-[11px]">
           <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-[#5AD48A]" />
-            <span className="font-semibold text-[#ECEFF4]">web-prod-01</span>
-            <span className="rounded bg-[#67A89E]/20 px-1.5 py-0.5 text-[10px] text-[#9ED4CB]">
-              PQ
-            </span>
+            <span className="size-1.5 rounded-full bg-[#5AD48A]" />
+            <span className="font-medium text-[#eaeef4]">web-prod-01</span>
+            <span className="text-[#67A89E]">PQ</span>
           </div>
-          <span className="rounded border border-[#F87171]/30 bg-[#F87171]/10 px-1.5 py-0.5 text-[10px] text-[#FCA5A5]">
-            PROD LOCKED
-          </span>
+          <span className="text-[10px] tracking-wider text-[#f07d7d] uppercase">Prod locked</span>
         </div>
-        <div className="space-y-2 p-3.5 font-mono text-xs leading-relaxed text-[#D7DDE8]">
+        <div className="space-y-3 font-mono text-[12px] leading-relaxed text-[#cfd7e3]">
           <div>
-            <span className="text-[#67A89E]">deploy@web-prod-01</span>{' '}
-            <span className="text-[#96A0B3]">/srv/api</span> $ systemctl reload nginx
+            <span className="text-[#67A89E]">$</span> systemctl reload nginx
           </div>
-          <div className="rounded-md border border-[#F87171]/30 bg-[#F87171]/10 px-2.5 py-2 text-[11px] text-[#FCA5A5]">
-            <div>nginx: [emerg] invalid parameter &quot;http3&quot; in /etc/nginx/sites-enabled/api.conf:14</div>
-            <div className="mt-1.5 flex items-center justify-between border-t border-[#F87171]/20 pt-1.5">
-              <span>OSC 133 · exit 1</span>
-              <span className="rounded bg-[#ECEFF4] px-2 py-0.5 text-[10px] font-semibold text-[#090B0F]">
-                1-Click Diagnose
-              </span>
+          <div className="rounded-lg border border-[#f07d7d]/25 bg-[#f07d7d]/[0.06] px-3.5 py-2.5 text-[11px] text-[#f5b4b4]">
+            <div>nginx: [emerg] invalid parameter &quot;http3&quot; in api.conf:14</div>
+            <div className="mt-2 flex items-center justify-between border-t border-[#f07d7d]/15 pt-2">
+              <span className="text-[#c79595]">OSC 133 · exit 1</span>
+              <span className="font-medium text-[#eaeef4]">Diagnose →</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Pane 2 */}
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0A0C10]">
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#11151C] px-3 py-2 font-mono text-[11px]">
+      <div className="p-5">
+        <div className="mb-3 flex items-center justify-between border-b border-white/[0.07] pb-2.5 font-mono text-[11px]">
           <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-[#5AD48A]" />
-            <span className="font-semibold text-[#ECEFF4]">web-prod-02</span>
-            <span className="rounded bg-[#67A89E]/20 px-1.5 py-0.5 text-[10px] text-[#9ED4CB]">
-              PQ
-            </span>
+            <span className="size-1.5 rounded-full bg-[#5AD48A]" />
+            <span className="font-medium text-[#eaeef4]">web-prod-02</span>
+            <span className="text-[#67A89E]">PQ</span>
           </div>
-          <span className="rounded bg-[#5AD48A]/15 px-1.5 py-0.5 text-[10px] text-[#86EFAC]">
-            REC · 02:14
-          </span>
+          <span className="text-[10px] tracking-wider text-[#78d89b] uppercase">Rec · 02:14</span>
         </div>
-        <div className="space-y-2 p-3.5 font-mono text-xs leading-relaxed text-[#D7DDE8]">
+        <div className="space-y-3 font-mono text-[12px] leading-relaxed text-[#cfd7e3]">
           <div>
-            <span className="text-[#67A89E]">deploy@web-prod-02</span>{' '}
-            <span className="text-[#96A0B3]">/srv/api</span> $ journalctl -u api -n 3 --no-pager
+            <span className="text-[#67A89E]">$</span> journalctl -u api -n 3 --no-pager
           </div>
-          <div className="text-[11px] text-[#96A0B3]">
-            <div>17:22:01 api[4412]: TLS handshake ok (x25519mlkem768)</div>
+          <div className="space-y-1 text-[11px] text-[#8f9aa9]">
+            <div>17:22:01 api[4412]: TLS ok (x25519mlkem768)</div>
             <div>17:22:02 api[4412]: GET /healthz 200 1.2ms</div>
-            <div>17:22:04 api[4412]: bssh-mux session attached (2 panes)</div>
+            <div>17:22:04 api[4412]: bssh-mux attached (2 panes)</div>
           </div>
-          <div className="rounded-md border border-[#EAB308]/30 bg-[#EAB308]/10 px-2.5 py-1.5 text-[11px] text-[#FDE047]">
-            Smart Broadcast: divergence detected vs web-prod-01 (diff ready)
-          </div>
+          <p className="border-t border-white/[0.06] pt-2.5 text-[11px] text-[#e5b84b]">
+            Broadcast divergence detected vs web-prod-01
+          </p>
         </div>
       </div>
     </div>

@@ -27,7 +27,7 @@ export default async function DocPage({ params }: PageProps) {
       toc={toc}
       full={page.data.full}
       tableOfContent={{
-        style: 'clerk',
+        style: 'normal',
       }}
     >
       <DocsTitle>{page.data.title}</DocsTitle>
@@ -35,7 +35,7 @@ export default async function DocPage({ params }: PageProps) {
       <DocsBody>
         <MDX components={getMDXComponents()} />
       </DocsBody>
-      <div className="mt-6 border-t border-fd-border pt-4">
+      <div className="mt-10 border-t border-[var(--color-bssh-hairline)] pt-5">
         <EditOnGitHub href={`${docsRepoUrl}/edit/main/content/docs/${page.path}`} />
       </div>
     </DocsPage>

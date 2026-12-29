@@ -3,10 +3,10 @@
 @import 'fumadocs-ui/css/preset.css';
 
 /* ============================================================
- * Bayesian SSH v3 Design Tokens
- * Dark: Aether Night (#090B0F base, #11151C surface, #67A89E sage-teal)
- * Light: Atelier Porcelain (#F4F5F7 base, #FFFFFF surface, #2B6E65 sage-teal)
- * Zero generic neon indigo/violet — strictly faithful to bayesian-ssh-gpui.
+ * Bayesian SSH v3 Documentation Design System
+ * Direction: Quiet Swiss precision — faithful to bayesian-ssh-gpui
+ * Dark:  Aether Night (#090B0F base, #11151C surface, #67A89E sage-teal)
+ * Light: Atelier Porcelain (#FFFFFF base, #F6F7F9 surface, #236159 sage-teal)
  * ============================================================ */
 
 @theme {
@@ -17,27 +17,28 @@
     Consolas, monospace;
 
   /* Atelier Porcelain (Light) */
-  --color-fd-background: #f4f5f7;
-  --color-fd-foreground: #14181f;
-  --color-fd-muted: #e9ecf1;
-  --color-fd-muted-foreground: #505a6b;
+  --color-fd-background: #ffffff;
+  --color-fd-foreground: #11161d;
+  --color-fd-muted: #f4f6f8;
+  --color-fd-muted-foreground: #556070;
   --color-fd-popover: #ffffff;
-  --color-fd-popover-foreground: #14181f;
-  --color-fd-card: #ffffff;
-  --color-fd-card-foreground: #14181f;
-  --color-fd-border: rgba(20, 24, 31, 0.11);
-  --color-fd-primary: #2b6e65;
+  --color-fd-popover-foreground: #11161d;
+  --color-fd-card: #f8f9fb;
+  --color-fd-card-foreground: #11161d;
+  --color-fd-border: rgba(17, 22, 29, 0.085);
+  --color-fd-primary: #236159;
   --color-fd-primary-foreground: #f8fafc;
-  --color-fd-secondary: #e7ebf0;
-  --color-fd-secondary-foreground: #14181f;
-  --color-fd-accent: rgba(43, 110, 101, 0.1);
-  --color-fd-accent-foreground: #1a4b45;
-  --color-fd-ring: #2b6e65;
+  --color-fd-secondary: #f1f4f7;
+  --color-fd-secondary-foreground: #11161d;
+  --color-fd-accent: rgba(35, 97, 89, 0.075);
+  --color-fd-accent-foreground: #184a44;
+  --color-fd-ring: #236159;
 
-  --color-bssh-sage: #2b6e65;
-  --color-bssh-sage-soft: rgba(43, 110, 101, 0.12);
+  --color-bssh-sage: #236159;
+  --color-bssh-sage-soft: rgba(35, 97, 89, 0.085);
   --color-bssh-surface: #ffffff;
-  --color-bssh-elevated: #eceff4;
+  --color-bssh-elevated: #f5f7f9;
+  --color-bssh-hairline: rgba(17, 22, 29, 0.08);
   --color-bssh-ok: #15803d;
   --color-bssh-warn: #a16207;
   --color-bssh-danger: #c81e1e;
@@ -45,52 +46,85 @@
 
 .dark {
   /* Aether Night (Dark — default GPUI workstation theme) */
-  --color-fd-background: #090b0f;
-  --color-fd-foreground: #eceff4;
-  --color-fd-muted: #131820;
-  --color-fd-muted-foreground: #96a0b3;
-  --color-fd-popover: #11151c;
-  --color-fd-popover-foreground: #eceff4;
-  --color-fd-card: #11151c;
-  --color-fd-card-foreground: #eceff4;
-  --color-fd-border: rgba(236, 239, 244, 0.1);
+  --color-fd-background: #0a0c10;
+  --color-fd-foreground: #eaeef4;
+  --color-fd-muted: #12161d;
+  --color-fd-muted-foreground: #8f9aa9;
+  --color-fd-popover: #10141b;
+  --color-fd-popover-foreground: #eaeef4;
+  --color-fd-card: #0f131a;
+  --color-fd-card-foreground: #eaeef4;
+  --color-fd-border: rgba(234, 238, 244, 0.075);
   --color-fd-primary: #67a89e;
-  --color-fd-primary-foreground: #090b0f;
-  --color-fd-secondary: #161c26;
-  --color-fd-secondary-foreground: #eceff4;
-  --color-fd-accent: rgba(103, 168, 158, 0.14);
-  --color-fd-accent-foreground: #b8e0d9;
+  --color-fd-primary-foreground: #0a0c10;
+  --color-fd-secondary: #151a23;
+  --color-fd-secondary-foreground: #eaeef4;
+  --color-fd-accent: rgba(103, 168, 158, 0.09);
+  --color-fd-accent-foreground: #9ed4cb;
   --color-fd-ring: #67a89e;
 
   --color-bssh-sage: #67a89e;
-  --color-bssh-sage-soft: rgba(103, 168, 158, 0.14);
-  --color-bssh-surface: #11151c;
-  --color-bssh-elevated: #171d27;
+  --color-bssh-sage-soft: rgba(103, 168, 158, 0.1);
+  --color-bssh-surface: #0f131a;
+  --color-bssh-elevated: #141922;
+  --color-bssh-hairline: rgba(234, 238, 244, 0.07);
   --color-bssh-ok: #5ad48a;
-  --color-bssh-warn: #eab308;
-  --color-bssh-danger: #f87171;
+  --color-bssh-warn: #e5b84b;
+  --color-bssh-danger: #f07d7d;
+}
+
+/* Calm, whisper-quiet sidebar surface */
+#nd-sidebar {
+  --color-fd-background: #f8f9fb;
+  --color-fd-muted: #eef1f5;
+  --color-fd-secondary: #eef1f5;
+  --color-fd-muted-foreground: #5c6777;
 }
 
 .dark #nd-sidebar {
-  --color-fd-background: #0b0e14;
-  --color-fd-muted: #131820;
-  --color-fd-secondary: #161c26;
-  --color-fd-muted-foreground: #96a0b3;
+  --color-fd-background: #0c0f14;
+  --color-fd-muted: #141922;
+  --color-fd-secondary: #151a23;
+  --color-fd-muted-foreground: #8792a2;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body {
   font-family: var(--font-sans);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Use IBM Plex Sans for crisp, calm docs headings; reserve Archivo for landing hero display */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
 }
 
 h1,
 h2,
 h3,
-h4,
-.font-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
+h4 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 code,
@@ -100,24 +134,520 @@ kbd,
   font-family: var(--font-mono);
 }
 
-/* Subtle Aether ambient wash for the hero stage */
+/* Subtle ambient light sources so frosted glass surfaces refract real depth */
 .bssh-hero-wash {
   background:
-    radial-gradient(60% 45% at 50% 0%, rgba(103, 168, 158, 0.13) 0%, transparent 72%),
-    radial-gradient(45% 35% at 85% 15%, rgba(114, 146, 178, 0.08) 0%, transparent 70%);
+    radial-gradient(48% 55% at 50% 6%, rgba(103, 168, 158, 0.2) 0%, transparent 72%),
+    radial-gradient(36% 42% at 22% 38%, rgba(86, 134, 158, 0.14) 0%, transparent 70%),
+    radial-gradient(38% 44% at 78% 42%, rgba(103, 168, 158, 0.12) 0%, transparent 70%);
 }
 
 :root:not(.dark) .bssh-hero-wash {
   background:
-    radial-gradient(60% 45% at 50% 0%, rgba(43, 110, 101, 0.09) 0%, transparent 72%),
-    radial-gradient(45% 35% at 85% 15%, rgba(71, 102, 134, 0.06) 0%, transparent 70%);
+    radial-gradient(48% 55% at 50% 6%, rgba(35, 97, 89, 0.14) 0%, transparent 72%),
+    radial-gradient(36% 42% at 22% 38%, rgba(67, 114, 145, 0.1) 0%, transparent 70%),
+    radial-gradient(38% 44% at 78% 42%, rgba(35, 97, 89, 0.09) 0%, transparent 70%);
 }
 
-/* Crisp hairline grid pattern behind hero workstation frame */
-.bssh-grid-bg {
-  background-image:
-    linear-gradient(to right, var(--color-fd-border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-fd-border) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+.bssh-section-glow {
+  background:
+    radial-gradient(45% 65% at 72% 45%, rgba(103, 168, 158, 0.14) 0%, transparent 70%),
+    radial-gradient(35% 55% at 24% 60%, rgba(86, 134, 158, 0.09) 0%, transparent 70%);
+}
+
+:root:not(.dark) .bssh-section-glow {
+  background:
+    radial-gradient(45% 65% at 72% 45%, rgba(35, 97, 89, 0.1) 0%, transparent 70%),
+    radial-gradient(35% 55% at 24% 60%, rgba(67, 114, 145, 0.07) 0%, transparent 70%);
+}
+
+/* Refined architectural glassmorphism surfaces */
+.bssh-glass {
+  background-color: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(17, 22, 29, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 12px 32px -18px rgba(17, 22, 29, 0.14);
+}
+
+.dark .bssh-glass {
+  background-color: rgba(16, 21, 30, 0.56);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+  border: 1px solid rgba(234, 238, 244, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 40px -22px rgba(0, 0, 0, 0.65);
+}
+
+/* Deep obsidian frosted shell for workstation / terminal showcases */
+.bssh-glass-dark {
+  background-color: rgba(10, 13, 19, 0.92);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(17, 22, 29, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 28px 64px -26px rgba(17, 22, 29, 0.35),
+    0 0 0 1px rgba(35, 97, 89, 0.08);
+}
+
+.dark .bssh-glass-dark {
+  background-color: rgba(10, 13, 19, 0.76);
+  border-color: rgba(234, 238, 244, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 72px -28px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(103, 168, 158, 0.08);
+}
+
+/* Floating capsule glass (dock, chips, bars) */
+.bssh-glass-pill {
+  background-color: rgba(20, 26, 36, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(234, 238, 244, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* Subtle ambient depth at top of docs reading area */
+#nd-docs-layout {
+  background-image: radial-gradient(
+    45% 280px at 58% 0%,
+    rgba(103, 168, 158, 0.07) 0%,
+    transparent 75%
+  );
+}
+
+:root:not(.dark) #nd-docs-layout {
+  background-image: radial-gradient(
+    45% 280px at 58% 0%,
+    rgba(35, 97, 89, 0.055) 0%,
+    transparent 75%
+  );
+}
+
+/* ============================================================
+ * Docs Reading Experience (Swiss Editorial Rhythm)
+ * ============================================================ */
+
+/* Calm prose measure & vertical breathing room */
+.prose {
+  font-size: 0.96rem;
+  line-height: 1.72;
+  color: color-mix(in srgb, var(--color-fd-foreground) 88%, transparent);
+}
+
+.prose p {
+  margin-block: 1.05em;
+}
+
+.prose strong {
+  color: var(--color-fd-foreground);
+  font-weight: 600;
+}
+
+.prose h2 {
+  font-size: 1.38rem;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  margin-top: 2.6rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--color-bssh-hairline);
+  color: var(--color-fd-foreground);
+}
+
+.prose h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-top: 1.85rem;
+  margin-bottom: 0.55rem;
+  color: var(--color-fd-foreground);
+}
+
+.prose ul,
+.prose ol {
+  margin-block: 1rem;
+  padding-left: 1.35rem;
+}
+
+.prose li {
+  margin-block: 0.48rem;
+}
+
+.prose li::marker {
+  color: var(--color-fd-muted-foreground);
+}
+
+.prose a:not([data-card]):not([href^='#']) {
+  color: var(--color-bssh-sage);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-bssh-sage) 35%, transparent);
+  text-underline-offset: 3px;
+  font-weight: 500;
+  transition: text-decoration-color 150ms ease;
+}
+
+.prose a:not([data-card]):not([href^='#']):hover {
+  text-decoration-color: var(--color-bssh-sage);
+}
+
+/* Keep heading anchor links completely plain */
+.prose :is(h1, h2, h3, h4, h5, h6) a {
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  text-decoration: none;
+  color: inherit;
+  font-weight: inherit;
+  box-shadow: none;
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) a:hover {
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
+/* Feather-light inline code — never thick bordered pills that break prose flow */
+.prose :not(pre) > code {
+  border: none;
+  border-radius: 0.3rem;
+  background-color: color-mix(in srgb, var(--color-fd-muted) 92%, var(--color-fd-foreground) 4%);
+  padding: 0.14em 0.38em;
+  font-size: 0.845em;
+  font-weight: 450;
+  color: var(--color-fd-foreground);
+  box-decoration-break: clone;
+}
+
+.dark .prose :not(pre) > code {
+  background-color: rgba(234, 238, 244, 0.068);
+  color: #dbe4ef;
+}
+
+/* Code block frames — frosted glass with crisp hairline rim */
+figure.shiki {
+  margin-block: 1.35rem;
+  border: 1px solid rgba(17, 22, 29, 0.09);
+  border-radius: 0.7rem;
+  background-color: rgba(248, 249, 251, 0.75);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.dark figure.shiki {
+  border-color: rgba(234, 238, 244, 0.085);
+  background-color: rgba(13, 17, 24, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+/* Swiss hairline tables — no heavy outer box or vertical grid noise */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  margin-block: 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.58;
+}
+
+.prose thead {
+  border-bottom: 1px solid var(--color-fd-border);
+}
+
+.prose th {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-fd-border);
+  padding: 0.65rem 0.9rem 0.65rem 0;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fd-muted-foreground);
+}
+
+.prose td {
+  border: none;
+  border-bottom: 1px solid var(--color-bssh-hairline);
+  padding: 0.8rem 0.9rem 0.8rem 0;
+  vertical-align: top;
+  color: color-mix(in srgb, var(--color-fd-foreground) 86%, transparent);
+}
+
+.prose tr:last-child td {
+  border-bottom: none;
+}
+
+.prose td:first-child {
+  font-weight: 500;
+  color: var(--color-fd-foreground);
+}
+
+.prose th:last-child,
+.prose td:last-child {
+  padding-right: 0;
+}
+
+/* Prevent awkward mid-word wraps on CLI commands in tables */
+.prose table td:first-child code {
+  white-space: nowrap;
+}
+
+/* Frosted Fumadocs Cards inside MDX (never match heading #anchor links) */
+.prose a[data-card]:not([href^='#']) {
+  border: 1px solid rgba(17, 22, 29, 0.085);
+  border-radius: 0.75rem;
+  background-color: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  padding: 1.1rem 1.2rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.prose a[data-card]:not([href^='#']):hover {
+  border-color: color-mix(in srgb, var(--color-bssh-sage) 45%, transparent);
+  background-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 26px -16px rgba(17, 22, 29, 0.16);
+}
+
+.dark .prose a[data-card]:not([href^='#']) {
+  border-color: rgba(234, 238, 244, 0.09);
+  background-color: rgba(16, 21, 29, 0.54);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dark .prose a[data-card]:not([href^='#']):hover {
+  border-color: color-mix(in srgb, var(--color-bssh-sage) 45%, transparent);
+  background-color: rgba(20, 26, 36, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 30px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* Frosted callouts & sidebar search trigger */
+#nd-sidebar {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+#nd-sidebar button[class*='border'] {
+  background-color: rgba(255, 255, 255, 0.55);
+  border-color: rgba(17, 22, 29, 0.09);
+}
+
+.dark #nd-sidebar button[class*='border'] {
+  background-color: rgba(20, 26, 36, 0.5);
+  border-color: rgba(234, 238, 244, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Cleaner Steps vertical connector */
+.fd-steps {
+  border-left-color: var(--color-bssh-hairline);
+}
+
+/* Quiet sidebar link polish — hairline active indicator instead of noisy tint bar */
+#nd-sidebar a[data-active='true'] {
+  background-color: var(--color-bssh-sage-soft);
+  color: var(--color-bssh-sage);
+  font-weight: 500;
+}
+
+#nd-sidebar p[class*='text-fd-muted-foreground'],
+#nd-sidebar div[class*='text-fd-muted-foreground'] {
+  letter-spacing: 0.04em;
+}
+
+/* Frosted glass sticky top navigation bar */
+header#nd-nav {
+  border-bottom-color: rgba(17, 22, 29, 0.08);
+  background-color: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.dark header#nd-nav {
+  border-bottom-color: rgba(234, 238, 244, 0.08);
+  background-color: rgba(10, 12, 16, 0.66);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Smooth page title block */
+#nd-page > h1 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 2.8vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+#nd-page > h1 + p {
+  font-size: 1.02rem;
+  line-height: 1.62;
+  color: var(--color-fd-muted-foreground);
+  margin-top: 0.65rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-bssh-hairline);
+}
+
+/* Keep prose tables scrollable horizontally on narrow viewports without breaking page width */
+.prose .relative.overflow-auto {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ============================================================
+ * Fluid Motion, Transitions & Native View Transitions
+ * GPU-composited transform/opacity only; respects reduced motion.
+ * ============================================================ */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bssh-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bssh-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bssh-dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.bssh-enter {
+  opacity: 0;
+  animation: bssh-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.bssh-enter-delay-1 {
+  animation-delay: 60ms;
+}
+
+.bssh-enter-delay-2 {
+  animation-delay: 140ms;
+}
+
+.bssh-enter-delay-3 {
+  animation-delay: 220ms;
+}
+
+.bssh-enter-delay-4 {
+  animation-delay: 300ms;
+}
+
+.bssh-enter-delay-5 {
+  animation-delay: 380ms;
+}
+
+.bssh-panel-in {
+  animation: bssh-panel-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bssh-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.bssh-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.bssh-flow-line {
+  stroke-dasharray: 5 7;
+  animation: bssh-dash-flow 1.4s linear infinite;
+}
+
+.bssh-flow-line-slow {
+  stroke-dasharray: 4 6;
+  animation: bssh-dash-flow 2s linear infinite;
+}
+
+/* Smooth entry when navigating between docs pages */
+#nd-page {
+  animation: bssh-panel-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle interactive sheen/lift on glass controls */
+.bssh-glass {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 240ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bssh-pillar-row {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bssh-enter,
+  .bssh-panel-in,
+  #nd-page,
+  .bssh-flow-line,
+  .bssh-flow-line-slow {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .bssh-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

@@ -1,3 +1,4 @@
+import Script from 'next/script';
 import { Provider } from '@/components/provider';
 import { locales } from '@/lib/i18n';
 import { i18nUI } from '@/lib/layout.shared';
@@ -20,10 +21,10 @@ export default async function LangLayout({
 
   return (
     <html lang={lang === 'zh-cn' ? 'zh-CN' : lang} className="dark" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased">
+        <Script id="bssh-theme-init" strategy="beforeInteractive">
+          {THEME_INIT_SCRIPT}
+        </Script>
         <Provider i18n={i18nUI.provider(lang)}>{children}</Provider>
       </body>
     </html>

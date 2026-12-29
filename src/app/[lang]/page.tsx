@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck, Terminal } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
 import { getRepoMeta, repoUrl } from '@/lib/github';
@@ -8,6 +8,8 @@ import type { Locale } from '@/lib/i18n';
 import { InstallBar } from '@/components/install-bar';
 import { WorkstationShowcase } from '@/components/workstation-showcase';
 import { ArchitectureFlow } from '@/components/architecture-flow';
+import { WebGPUBackdrop } from '@/components/webgpu-backdrop';
+import { Reveal } from '@/components/reveal';
 
 export default async function LandingPage({
   params,
@@ -21,198 +23,232 @@ export default async function LandingPage({
 
   return (
     <HomeLayout {...baseOptions(locale)}>
-      <div className="relative overflow-hidden">
-        {/* Subtle Aether Night ambient wash + hairline grid */}
-        <div className="bssh-hero-wash pointer-events-none absolute inset-x-0 top-0 h-[640px]" />
-        <div className="bssh-grid-bg pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
+      <div className="relative overflow-x-clip">
+        {/* Live WebGPU / WebGL2 ambient shader field behind frosted glass */}
+        <div className="bssh-hero-wash pointer-events-none absolute inset-x-0 top-0 h-[920px]" />
+        <WebGPUBackdrop />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[260px] left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-[var(--color-bssh-sage)]/[0.08] blur-[110px]"
+        />
 
         {/* Hero */}
-        <section className="relative mx-auto max-w-6xl px-5 pt-16 pb-14 md:pt-24 md:pb-16">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/85 px-3 py-1 font-mono text-xs text-fd-muted-foreground backdrop-blur">
-              <span className="size-1.5 rounded-full bg-[var(--color-bssh-sage)]" />
+        <section className="relative mx-auto max-w-5xl px-6 pt-20 pb-20 md:pt-28 md:pb-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <div className="bssh-enter bssh-glass mb-5 inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[11.5px] tracking-wide text-fd-muted-foreground">
+              <span className="size-1.5 animate-pulse rounded-full bg-[var(--color-bssh-sage)]" />
               <span>{copy.eyebrow}</span>
-              <span className="text-fd-border">·</span>
+              <span className="opacity-35">/</span>
               <span className="text-fd-foreground">v{version}</span>
             </div>
 
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-fd-foreground sm:text-5xl md:text-[3.5rem] md:leading-[1.08]">
+            <h1 className="bssh-enter bssh-enter-delay-1 font-display text-4xl font-semibold tracking-tight text-fd-foreground sm:text-5xl md:text-[3.6rem] md:leading-[1.06] [text-wrap:balance]">
               {copy.title}
             </h1>
 
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-fd-muted-foreground sm:text-lg">
+            <p className="bssh-enter bssh-enter-delay-2 mx-auto mt-6 max-w-xl text-[1.02rem] leading-[1.68] text-fd-muted-foreground">
               {copy.subtitle}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="bssh-enter bssh-enter-delay-3 mt-9 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={`/${locale}/docs/quick-start/`}
-                className="inline-flex items-center gap-2 rounded-lg bg-fd-foreground px-5 py-2.5 text-sm font-medium text-fd-background transition-opacity hover:opacity-90"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-fd-foreground px-5 text-sm font-medium text-fd-background transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90"
               >
                 <span>{copy.ctaPrimary}</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href={`/${locale}/docs/ai/setup-and-policies/`}
-                className="inline-flex items-center gap-2 rounded-lg border border-fd-border bg-fd-card px-5 py-2.5 text-sm font-medium text-fd-foreground transition-colors hover:bg-fd-accent"
+                className="bssh-glass inline-flex h-10 items-center gap-2 rounded-lg px-5 text-sm font-medium text-fd-foreground hover:-translate-y-0.5 hover:bg-fd-muted/70"
               >
-                <Terminal className="size-4 text-[var(--color-bssh-sage)]" aria-hidden="true" />
                 <span>{copy.ctaSecondary}</span>
               </Link>
             </div>
           </div>
 
-          <div className="mt-10">
-            <InstallBar />
+          {/* Install command bar */}
+          <div className="bssh-enter bssh-enter-delay-4 mt-14">
+            <InstallBar locale={locale} />
           </div>
 
-          {/* Interactive GPUI Workstation Showcase */}
-          <div className="mt-12">
+          {/* Workstation showcase */}
+          <div className="bssh-enter bssh-enter-delay-5 mt-16">
             <WorkstationShowcase />
-          </div>
-
-          {/* Key Architectural Metrics */}
-          <div className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-3 lg:grid-cols-4">
-            {copy.metrics.map((m) => (
-              <div
-                key={m.value}
-                className="rounded-xl border border-fd-border bg-fd-card/80 px-4 py-3.5"
-              >
-                <div className="font-mono text-base font-semibold text-fd-foreground">
-                  {m.value}
-                </div>
-                <div className="mt-1 text-xs leading-snug text-fd-muted-foreground">{m.label}</div>
-              </div>
-            ))}
           </div>
         </section>
 
-        {/* Core Pillars */}
-        <section className="mx-auto max-w-6xl border-t border-fd-border px-5 py-16">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-fd-foreground sm:text-3xl">
+        {/* Open hairline metrics strip */}
+        <section className="border-y border-[var(--color-bssh-hairline)]">
+          <Reveal className="mx-auto grid max-w-5xl grid-cols-2 divide-x divide-y divide-[var(--color-bssh-hairline)] px-6 lg:grid-cols-4 lg:divide-y-0">
+            {copy.metrics.map((m) => (
+              <div key={m.value} className="px-4 py-7 first:pl-0 last:pr-0 lg:px-7">
+                <div className="font-mono text-[0.98rem] font-medium tracking-tight text-fd-foreground">
+                  {m.value}
+                </div>
+                <div className="mt-1.5 text-[0.8125rem] leading-snug text-fd-muted-foreground">
+                  {m.label}
+                </div>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+
+        {/* Core Pillars — Swiss hairline 2x2 grid */}
+        <section className="mx-auto max-w-5xl px-6 py-24">
+          <Reveal className="max-w-xl">
+            <h2 className="text-2xl font-semibold tracking-tight text-fd-foreground sm:text-[1.9rem] sm:leading-[1.2]">
               {copy.pillarsTitle}
             </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-fd-muted-foreground sm:text-base">
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-fd-muted-foreground">
               {copy.pillarsSubtitle}
             </p>
-          </div>
+          </Reveal>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {copy.pillars.map((pillar) => (
+          <Reveal delay={90} className="mt-12 grid grid-cols-1 border-t border-[var(--color-bssh-hairline)] md:grid-cols-2">
+            {copy.pillars.map((pillar, idx) => (
               <Link
                 key={pillar.title}
                 href={`/${locale}/docs/${pillar.href}`}
-                className="group flex flex-col justify-between rounded-xl border border-fd-border bg-fd-card p-6 transition-colors hover:border-[var(--color-bssh-sage)]"
+                className={`bssh-pillar-row group flex flex-col justify-between border-b border-[var(--color-bssh-hairline)] py-8 hover:bg-fd-card/55 ${
+                  idx % 2 === 0 ? 'md:pr-10 md:border-r' : 'md:pl-10'
+                }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-lg font-semibold text-fd-foreground">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className="text-[1.08rem] font-semibold tracking-tight text-fd-foreground">
                       {pillar.title}
                     </h3>
-                    <span className="rounded-md border border-fd-border bg-fd-secondary px-2 py-0.5 font-mono text-[11px] text-fd-muted-foreground">
+                    <span className="shrink-0 font-mono text-[11px] text-fd-muted-foreground">
                       {pillar.badge}
                     </span>
                   </div>
-                  <p className="mt-2.5 text-sm leading-relaxed text-fd-muted-foreground">
+                  <p className="mt-3 text-[0.9rem] leading-[1.65] text-fd-muted-foreground">
                     {pillar.description}
                   </p>
                 </div>
-                <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-bssh-sage)]">
+                <div className="mt-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--color-bssh-sage)]">
                   <span>{copy.ctaPrimary}</span>
-                  <ArrowRight
-                    className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                  <ArrowUpRight
+                    className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     aria-hidden="true"
                   />
                 </div>
               </Link>
             ))}
-          </div>
+          </Reveal>
         </section>
 
         {/* AI Governance Highlight */}
-        <section className="mx-auto max-w-6xl border-t border-fd-border px-5 py-16">
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-secondary px-2.5 py-0.5 font-mono text-[11px] text-[var(--color-bssh-sage)]">
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                <span>bssh AI · MCP</span>
+        <section className="relative overflow-hidden border-t border-[var(--color-bssh-hairline)]">
+          <div
+            aria-hidden="true"
+            className="bssh-section-glow pointer-events-none absolute inset-0"
+          />
+          <div className="relative mx-auto max-w-5xl px-6 py-24">
+            <Reveal className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-bssh-sage)]">
+                  bssh AI · MCP
+                </p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-fd-foreground sm:text-[1.9rem] sm:leading-[1.2]">
+                  {copy.aiHeading}
+                </h2>
+                <p className="mt-4 text-[0.94rem] leading-[1.68] text-fd-muted-foreground">
+                  {copy.aiBody}
+                </p>
+                <Link
+                  href={`/${locale}/docs/ai/overview/`}
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fd-foreground underline decoration-[var(--color-bssh-sage)]/50 underline-offset-4 transition-colors hover:text-[var(--color-bssh-sage)]"
+                >
+                  <span>{copy.aiCta}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
               </div>
-              <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-fd-foreground sm:text-3xl">
-                {copy.aiHeading}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-fd-muted-foreground sm:text-base">
-                {copy.aiBody}
-              </p>
-              <Link
-                href={`/${locale}/docs/ai/overview/`}
-                className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-bssh-sage)] hover:underline"
-              >
-                <span>{copy.aiCta}</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </div>
 
-            <div className="overflow-hidden rounded-xl border border-fd-border bg-[#0A0C10] text-[#ECEFF4] lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-white/10 bg-[#11151C] px-4 py-2 font-mono text-[11px] text-[#96A0B3]">
-                <span>bssh ai explain</span>
-                <span className="text-[#9ED4CB]">AST + Landlock</span>
+              <div className="bssh-glass-dark overflow-hidden rounded-xl text-[#eaeef4] lg:col-span-7">
+                <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.025] px-4 py-2.5 font-mono text-[11px] text-[#96a2b2]">
+                  <span>bssh ai explain</span>
+                  <span>AST · Landlock</span>
+                </div>
+                <pre className="overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[1.75]">
+                  <code>
+                    <span className="text-[#67A89E]">$</span> bssh ai install claude-code{'\n'}
+                    <span className="text-[#67A89E]">$</span> bssh ai explain --host web-prod &quot;journalctl -u nginx -n 50&quot;{'\n'}
+                    <span className="text-[#78D89B]">allow</span>
+                    <span className="text-[#7f8a9b]">  every command is read-only{'\n\n'}</span>
+                    <span className="text-[#67A89E]">$</span> bssh ai explain --host web-prod &quot;systemctl reload nginx&quot;{'\n'}
+                    <span className="text-[#E5B84B]">ask</span>
+                    <span className="text-[#7f8a9b]">    profile.operate — approval required</span>
+                  </code>
+                </pre>
               </div>
-              <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed">
-                <code>
-                  <span className="text-[#67A89E]">$</span> bssh ai install claude-code{'\n'}
-                  <span className="text-[#67A89E]">$</span> bssh ai explain --host web-prod &quot;journalctl -u nginx -n 50&quot;{'\n'}
-                  <span className="text-[#86EFAC]">decision: allow</span>
-                  <span className="text-[#96A0B3]"> — analyzer: every command is read-only{'\n\n'}</span>
-                  <span className="text-[#67A89E]">$</span> bssh ai explain --host web-prod &quot;systemctl reload nginx&quot;{'\n'}
-                  <span className="text-[#FDE047]">decision: ask</span>
-                  <span className="text-[#96A0B3]">   — profile.operate: mutation requires explicit approval</span>
-                </code>
-              </pre>
-            </div>
+            </Reveal>
+
+            <Reveal delay={100} className="mt-14">
+              <ArchitectureFlow variant="ai" />
+            </Reveal>
           </div>
-
-          <ArchitectureFlow variant="ai" />
         </section>
 
-        {/* Security Architecture */}
-        <section className="mx-auto max-w-6xl border-t border-fd-border px-5 py-16">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-fd-foreground sm:text-3xl">
-            {copy.securityHeading}
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {copy.securityItems.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-xl border border-fd-border bg-fd-card p-5"
-              >
-                <h3 className="font-display text-base font-semibold text-fd-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">
-                  {item.body}
-                </p>
-              </div>
-            ))}
-          </div>
+        {/* Security Architecture — open 3-column typographic layout */}
+        <section className="border-t border-[var(--color-bssh-hairline)]">
+          <Reveal className="mx-auto max-w-5xl px-6 py-24">
+            <h2 className="max-w-xl text-2xl font-semibold tracking-tight text-fd-foreground sm:text-[1.9rem] sm:leading-[1.2]">
+              {copy.securityHeading}
+            </h2>
+            <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-3">
+              {copy.securityItems.map((item) => (
+                <div
+                  key={item.title}
+                  className="border-t border-[var(--color-bssh-hairline)] pt-5"
+                >
+                  <h3 className="text-[0.98rem] font-semibold tracking-tight text-fd-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 text-[0.875rem] leading-[1.68] text-fd-muted-foreground">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </section>
 
         {/* Footer */}
-        <footer className="border-t border-fd-border bg-fd-card/40">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 text-xs text-fd-muted-foreground sm:flex-row">
+        <footer className="border-t border-[var(--color-bssh-hairline)]">
+          <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-6 py-9 text-xs text-fd-muted-foreground sm:flex-row">
             <span>{copy.footerNote}</span>
-            <div className="flex items-center gap-4">
-              <Link href={`/${locale}/docs/installation/`} className="hover:text-fd-foreground">
-                Install
+            <div className="flex items-center gap-6">
+              <Link
+                href={`/${locale}/docs/installation/`}
+                className="transition-colors hover:text-fd-foreground"
+              >
+                {locale === 'fr'
+                  ? 'Installation'
+                  : locale === 'es'
+                    ? 'Instalación'
+                    : locale === 'zh-cn'
+                      ? '安装'
+                      : 'Install'}
               </Link>
-              <Link href={`/${locale}/docs/security/`} className="hover:text-fd-foreground">
-                Security
+              <Link
+                href={`/${locale}/docs/security/`}
+                className="transition-colors hover:text-fd-foreground"
+              >
+                {locale === 'fr'
+                  ? 'Sécurité'
+                  : locale === 'es'
+                    ? 'Seguridad'
+                    : locale === 'zh-cn'
+                      ? '安全'
+                      : 'Security'}
               </Link>
               <a
                 href={repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-fd-foreground"
+                className="transition-colors hover:text-fd-foreground"
               >
                 GitHub
               </a>

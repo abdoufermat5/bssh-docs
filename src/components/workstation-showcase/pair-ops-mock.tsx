@@ -1,56 +1,47 @@
 export function PairOpsMock() {
   const peers = [
-    { name: 'abdou (Host)', device: 'fp:8a31…c90e', role: 'Owner', color: 'text-[#9ED4CB] bg-[#67A89E]/15' },
-    { name: 'sara@ops', device: 'fp:4d19…b21a', role: 'CoPilot · 12m', color: 'text-[#FDE047] bg-[#EAB308]/15' },
-    { name: 'kenji@sre', device: 'fp:7c04…f18d', role: 'Read-Only', color: 'text-[#CBD5E1] bg-white/10' },
+    { name: 'abdou', device: 'fp:8a31…c90e', role: 'Owner', tone: 'text-[#9ED4CB]' },
+    { name: 'sara@ops', device: 'fp:4d19…b21a', role: 'CoPilot · 12m', tone: 'text-[#e5b84b]' },
+    { name: 'kenji@sre', device: 'fp:7c04…f18d', role: 'Read-only', tone: 'text-[#8f9aa9]' },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 p-4 lg:grid-cols-12">
-      <div className="rounded-xl border border-white/10 bg-[#0D1017] p-4 lg:col-span-7">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] text-[#96A0B3] uppercase">
-            Pair Ops E2E Room
-          </span>
-          <span className="rounded-full border border-[#67A89E]/40 bg-[#67A89E]/15 px-2 py-0.5 font-mono text-[10px] text-[#9ED4CB]">
-            AES-256-GCM · Blind Relay
-          </span>
+    <div className="grid grid-cols-1 divide-y divide-white/[0.06] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+      <div className="p-5 lg:col-span-7">
+        <div className="flex items-center justify-between font-mono text-[10.5px]">
+          <span className="tracking-[0.08em] text-[#7f8a9b] uppercase">Pair Ops Room</span>
+          <span className="text-[#9ED4CB]">AES-256-GCM</span>
         </div>
-        <div className="mt-3 rounded-lg border border-white/10 bg-[#11151C] px-3 py-2 font-mono text-xs text-[#ECEFF4]">
+        <p className="mt-3 font-mono text-xs text-[#eaeef4]">
           bssh-pair://team-core/room-7f2a9c
-        </div>
-        <div className="mt-3 space-y-2">
+        </p>
+        <div className="mt-4 divide-y divide-white/[0.06] border-t border-white/[0.06]">
           {peers.map((peer) => (
-            <div
-              key={peer.name}
-              className="flex items-center justify-between rounded-lg border border-white/10 bg-[#11151C] px-3 py-2 text-xs"
-            >
+            <div key={peer.name} className="flex items-center justify-between py-2.5 text-xs">
               <div>
-                <div className="font-medium text-[#ECEFF4]">{peer.name}</div>
-                <div className="font-mono text-[10px] text-[#96A0B3]">{peer.device}</div>
+                <div className="font-medium text-[#eaeef4]">{peer.name}</div>
+                <div className="font-mono text-[10.5px] text-[#7f8a9b]">{peer.device}</div>
               </div>
-              <span className={`rounded-md px-2 py-0.5 font-mono text-[10px] ${peer.color}`}>
-                {peer.role}
-              </span>
+              <span className={`font-mono text-[11px] ${peer.tone}`}>{peer.role}</span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#11151C] p-4 lg:col-span-5">
+      <div className="flex flex-col justify-between bg-white/[0.02] p-5 lg:col-span-5">
         <div>
-          <span className="font-mono text-[11px] text-[#96A0B3] uppercase">
-            Zero-Knowledge Controls
+          <span className="font-mono text-[10.5px] tracking-[0.08em] text-[#7f8a9b] uppercase">
+            Zero-knowledge controls
           </span>
-          <ul className="mt-3 space-y-2 text-xs text-[#B8C2D4]">
-            <li>• Peers join read-only by default</li>
-            <li>• CoPilot write grants auto-expire</li>
-            <li>• Relay forwards opaque ciphertext only</li>
-            <li>• Teams vault synced with hybrid PQC keys</li>
+          <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#a8b3c2]">
+            <li>Peers join read-only by default</li>
+            <li>CoPilot write grants auto-expire</li>
+            <li>Relay forwards opaque ciphertext only</li>
+            <li>Teams vault synced with hybrid PQC keys</li>
           </ul>
         </div>
-        <div className="mt-4 rounded-lg border border-[#F87171]/40 bg-[#F87171]/15 px-3 py-2 text-center font-mono text-xs font-semibold text-[#FCA5A5]">
-          Revoke All CoPilot Input
+        <div className="mt-5 border-t border-white/[0.06] pt-3 font-mono text-[11px] text-[#f07d7d]">
+          Revoke all CoPilot input →
         </div>
       </div>
     </div>

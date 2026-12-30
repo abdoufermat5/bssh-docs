@@ -4,10 +4,15 @@ import { Callout } from 'fumadocs-ui/components/callout';
 import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import type { MDXComponents } from 'mdx/types';
+import type { ComponentProps } from 'react';
 import { InstallBar } from '@/components/install-bar';
 import { ArchitectureFlow } from '@/components/architecture-flow';
+import type { Locale } from '@/lib/i18n';
 
-export function getMDXComponents(components?: MDXComponents): MDXComponents {
+export function getMDXComponents(
+  components?: MDXComponents,
+  locale: Locale = 'en',
+): MDXComponents {
   return {
     ...defaultMdxComponents,
     Card,
@@ -17,8 +22,12 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Steps,
     Tab,
     Tabs,
-    InstallBar,
-    ArchitectureFlow,
+    InstallBar: (props: ComponentProps<typeof InstallBar>) => (
+      <InstallBar locale={locale} {...props} />
+    ),
+    ArchitectureFlow: (props: ComponentProps<typeof ArchitectureFlow>) => (
+      <ArchitectureFlow locale={locale} headingLevel="h2" {...props} />
+    ),
     ...components,
   };
 }

@@ -9,13 +9,14 @@
  * Light: Atelier Porcelain (#FFFFFF base, #F6F7F9 surface, #236159 sage-teal)
  * ============================================================ */
 
-@theme {
-  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
-    'PingFang SC', 'Noto Sans SC', sans-serif;
-  --font-display: 'Archivo Variable', 'Archivo', 'IBM Plex Sans Variable', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
-    Consolas, monospace;
+@theme inline {
+  --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+    'Noto Sans SC', sans-serif;
+  --font-display: var(--font-archivo), var(--font-ibm-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
 
+@theme {
   /* Atelier Porcelain (Light) */
   --color-fd-background: #ffffff;
   --color-fd-foreground: #11161d;
@@ -88,8 +89,10 @@
   --color-fd-muted-foreground: #8792a2;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html[data-scroll-behavior='smooth']:focus-within {
+    scroll-behavior: smooth;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -149,6 +152,24 @@ kbd,
     radial-gradient(38% 44% at 78% 42%, rgba(35, 97, 89, 0.09) 0%, transparent 70%);
 }
 
+.bssh-hero-aura {
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(103, 168, 158, 0.11) 0%,
+    rgba(103, 168, 158, 0.04) 42%,
+    transparent 72%
+  );
+}
+
+:root:not(.dark) .bssh-hero-aura {
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(35, 97, 89, 0.085) 0%,
+    rgba(35, 97, 89, 0.03) 42%,
+    transparent 72%
+  );
+}
+
 .bssh-section-glow {
   background:
     radial-gradient(45% 65% at 72% 45%, rgba(103, 168, 158, 0.14) 0%, transparent 70%),
@@ -203,11 +224,9 @@ kbd,
     0 0 0 1px rgba(103, 168, 158, 0.08);
 }
 
-/* Floating capsule glass (dock, chips, bars) */
+/* Floating capsule surface (dock, chips, bars) — translucent fill + hairline rim without nested compositor blur */
 .bssh-glass-pill {
-  background-color: rgba(20, 26, 36, 0.62);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
+  background-color: rgba(20, 26, 36, 0.76);
   border: 1px solid rgba(234, 238, 244, 0.1);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
@@ -333,20 +352,18 @@ kbd,
   color: #dbe4ef;
 }
 
-/* Code block frames — frosted glass with crisp hairline rim */
+/* Code block frames — translucent surface with crisp hairline rim (no per-block backdrop-filter) */
 figure.shiki {
   margin-block: 1.35rem;
   border: 1px solid rgba(17, 22, 29, 0.09);
   border-radius: 0.7rem;
-  background-color: rgba(248, 249, 251, 0.75);
-  -webkit-backdrop-filter: blur(12px) saturate(135%);
-  backdrop-filter: blur(12px) saturate(135%);
+  background-color: rgba(248, 249, 251, 0.88);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .dark figure.shiki {
   border-color: rgba(234, 238, 244, 0.085);
-  background-color: rgba(13, 17, 24, 0.72);
+  background-color: rgba(13, 17, 24, 0.86);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
 }
 
@@ -406,13 +423,11 @@ figure.shiki {
   white-space: nowrap;
 }
 
-/* Frosted Fumadocs Cards inside MDX (never match heading #anchor links) */
+/* Fumadocs Cards inside MDX (never match heading #anchor links) — translucent fill without per-card blur */
 .prose a[data-card]:not([href^='#']) {
   border: 1px solid rgba(17, 22, 29, 0.085);
   border-radius: 0.75rem;
-  background-color: rgba(255, 255, 255, 0.62);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  background-color: rgba(255, 255, 255, 0.78);
   padding: 1.1rem 1.2rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
@@ -420,7 +435,7 @@ figure.shiki {
 
 .prose a[data-card]:not([href^='#']):hover {
   border-color: color-mix(in srgb, var(--color-bssh-sage) 45%, transparent);
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.92);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 10px 26px -16px rgba(17, 22, 29, 0.16);
@@ -428,13 +443,13 @@ figure.shiki {
 
 .dark .prose a[data-card]:not([href^='#']) {
   border-color: rgba(234, 238, 244, 0.09);
-  background-color: rgba(16, 21, 29, 0.54);
+  background-color: rgba(16, 21, 29, 0.74);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .dark .prose a[data-card]:not([href^='#']):hover {
   border-color: color-mix(in srgb, var(--color-bssh-sage) 45%, transparent);
-  background-color: rgba(20, 26, 36, 0.72);
+  background-color: rgba(20, 26, 36, 0.86);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 12px 30px -18px rgba(0, 0, 0, 0.6);
@@ -474,18 +489,18 @@ figure.shiki {
   letter-spacing: 0.04em;
 }
 
-/* Frosted glass sticky top navigation bar */
-header#nd-nav {
+/* Frosted glass sticky top navigation bar — single compositor blur on inner nav */
+header#nd-nav > nav {
   border-bottom-color: rgba(17, 22, 29, 0.08);
-  background-color: rgba(255, 255, 255, 0.72);
+  background-color: rgba(255, 255, 255, 0.76);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.6);
 }
 
-.dark header#nd-nav {
+.dark header#nd-nav > nav {
   border-bottom-color: rgba(234, 238, 244, 0.08);
-  background-color: rgba(10, 12, 16, 0.66);
+  background-color: rgba(10, 12, 16, 0.7);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03);
 }
 
@@ -530,6 +545,15 @@ header#nd-nav {
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes bssh-settle {
+  from {
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes bssh-enter {
   from {
     opacity: 0;
@@ -561,29 +585,34 @@ header#nd-nav {
   }
 }
 
+/* LCP-safe hero settle: immediately opacity: 1 from frame 0 */
+.bssh-enter-lcp {
+  animation: bssh-settle 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .bssh-enter {
   opacity: 0;
-  animation: bssh-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: bssh-enter 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .bssh-enter-delay-1 {
-  animation-delay: 60ms;
+  animation-delay: 50ms;
 }
 
 .bssh-enter-delay-2 {
-  animation-delay: 140ms;
+  animation-delay: 110ms;
 }
 
 .bssh-enter-delay-3 {
-  animation-delay: 220ms;
+  animation-delay: 180ms;
 }
 
 .bssh-enter-delay-4 {
-  animation-delay: 300ms;
+  animation-delay: 250ms;
 }
 
 .bssh-enter-delay-5 {
-  animation-delay: 380ms;
+  animation-delay: 320ms;
 }
 
 .bssh-panel-in {
@@ -604,6 +633,10 @@ header#nd-nav {
   transform: translate3d(0, 0, 0);
 }
 
+.bssh-reveal.is-settled {
+  will-change: auto;
+}
+
 .bssh-flow-line {
   stroke-dasharray: 5 7;
   animation: bssh-dash-flow 1.4s linear infinite;
@@ -614,9 +647,9 @@ header#nd-nav {
   animation: bssh-dash-flow 2s linear infinite;
 }
 
-/* Smooth entry when navigating between docs pages */
-#nd-page {
-  animation: bssh-panel-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+[data-paused='true'] .bssh-flow-line,
+[data-paused='true'] .bssh-flow-line-slow {
+  animation-play-state: paused;
 }
 
 /* Subtle interactive sheen/lift on glass controls */
@@ -636,9 +669,9 @@ header#nd-nav {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bssh-enter-lcp,
   .bssh-enter,
   .bssh-panel-in,
-  #nd-page,
   .bssh-flow-line,
   .bssh-flow-line-slow {
     animation: none !important;
@@ -649,5 +682,13 @@ header#nd-nav {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+    will-change: auto;
+  }
+}
+
+@media print {
+  .bssh-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

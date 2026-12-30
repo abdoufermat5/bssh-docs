@@ -1,6 +1,3 @@
-import '@fontsource-variable/archivo';
-import '@fontsource-variable/ibm-plex-sans';
-import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';

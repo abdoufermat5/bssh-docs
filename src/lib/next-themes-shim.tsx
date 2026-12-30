@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -59,7 +60,11 @@ function disableTransitionsTemporarily() {
   document.head.appendChild(style);
   return () => {
     window.getComputedStyle(document.body);
-    setTimeout(() => document.head.removeChild(style), 1);
+    setTimeout(() => {
+      if (style.parentNode) {
+        style.parentNode.removeChild(style);
+      }
+    }, 1);
   };
 }
 
@@ -106,13 +111,47 @@ function ThemeProviderInner({
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<string>(defaultTheme);
   const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>('dark');
+  const hydratedRef = useRef(false);
+  const suppressTransitionsRef = useRef(false);
 
   const applyTheme = useCallback(
-    (next: string) => {
+    (next: string, suppressTransitions: boolean) => {
       const resolved = next === 'system' && enableSystem ? getSystemTheme() : next;
-      const cleanup = disableTransitionOnChange ? disableTransitionsTemporarily() : null;
       const root = document.documentElement;
       const attrs = Array.isArray(attribute) ? attribute : [attribute];
+
+      let needsUpdate = false;
+      for (const attr of attrs) {
+        if (attr === 'class') {
+          const hasExpected = !resolved || root.classList.contains(resolved);
+          const hasStale = themes.some((t) => t !== resolved && root.classList.contains(t));
+          if (!hasExpected || hasStale) {
+            needsUpdate = true;
+            break;
+          }
+        } else if (attr.startsWith('data-')) {
+          const current = root.getAttribute(attr);
+          if ((resolved || null) !== current) {
+            needsUpdate = true;
+            break;
+          }
+        }
+      }
+      if (
+        !needsUpdate &&
+        enableColorScheme &&
+        (resolved === 'light' || resolved === 'dark') &&
+        root.style.colorScheme !== resolved
+      ) {
+        needsUpdate = true;
+      }
+
+      if (!needsUpdate) return;
+
+      const cleanup =
+        suppressTransitions && disableTransitionOnChange
+          ? disableTransitionsTemporarily()
+          : null;
 
       for (const attr of attrs) {
         if (attr === 'class') {
@@ -132,18 +171,27 @@ function ThemeProviderInner({
     [attribute, disableTransitionOnChange, enableColorScheme, enableSystem, themes],
   );
 
-  // Hydrate persisted preference on mount (no SSR/client mismatch, no <script> tag in client tree)
+  // Hydrate persisted preference on mount before applying any DOM mutations
+  // so we never flash defaultTheme ('dark') over a stored 'light' preference
+  // and never force a style reflow on initial hydration.
   useEffect(() => {
-    setSystemTheme(getSystemTheme());
+    const sys = getSystemTheme();
+    setSystemTheme(sys);
+
+    let initial = defaultTheme;
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
+        initial = stored;
         setThemeState(stored);
       }
     } catch {
       // Storage unavailable
     }
-  }, [storageKey]);
+
+    hydratedRef.current = true;
+    applyTheme(forcedTheme ?? initial, false);
+  }, [applyTheme, defaultTheme, forcedTheme, storageKey]);
 
   useEffect(() => {
     const mq = window.matchMedia(MEDIA);
@@ -151,7 +199,7 @@ function ThemeProviderInner({
       const sys = mq.matches ? 'dark' : 'light';
       setSystemTheme(sys);
       if (theme === 'system' && enableSystem && !forcedTheme) {
-        applyTheme('system');
+        applyTheme('system', true);
       }
     };
     mq.addEventListener('change', onChange);
@@ -161,6 +209,7 @@ function ThemeProviderInner({
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === storageKey) {
+        suppressTransitionsRef.current = true;
         setThemeState(e.newValue ?? defaultTheme);
       }
     };
@@ -169,11 +218,15 @@ function ThemeProviderInner({
   }, [defaultTheme, storageKey]);
 
   useEffect(() => {
-    applyTheme(forcedTheme ?? theme);
+    if (!hydratedRef.current) return;
+    const suppress = suppressTransitionsRef.current;
+    suppressTransitionsRef.current = false;
+    applyTheme(forcedTheme ?? theme, suppress);
   }, [applyTheme, forcedTheme, theme]);
 
   const setTheme = useCallback(
     (value: string | ((prev: string) => string)) => {
+      suppressTransitionsRef.current = true;
       setThemeState((prev) => {
         const next = typeof value === 'function' ? value(prev) : value;
         try {

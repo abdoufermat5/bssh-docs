@@ -1,5 +1,5 @@
-import Script from 'next/script';
 import { Provider } from '@/components/provider';
+import { ibmPlexSans, jetbrainsMono } from '@/lib/fonts';
 import { locales } from '@/lib/i18n';
 import { i18nUI } from '@/lib/layout.shared';
 import type { ReactNode } from 'react';
@@ -20,11 +20,19 @@ export default async function LangLayout({
   const { lang } = await params;
 
   return (
-    <html lang={lang === 'zh-cn' ? 'zh-CN' : lang} className="dark" suppressHydrationWarning>
+    <html
+      lang={lang === 'zh-cn' ? 'zh-CN' : lang}
+      className={`dark ${ibmPlexSans.variable} ${jetbrainsMono.variable}`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          id="bssh-theme-init"
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
+      </head>
       <body className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased">
-        <Script id="bssh-theme-init" strategy="beforeInteractive">
-          {THEME_INIT_SCRIPT}
-        </Script>
         <Provider i18n={i18nUI.provider(lang)}>{children}</Provider>
       </body>
     </html>

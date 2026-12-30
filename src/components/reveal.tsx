@@ -11,6 +11,7 @@ interface RevealProps {
 export function Reveal({ children, className = '', delay = 0 }: RevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -18,6 +19,7 @@ export function Reveal({ children, className = '', delay = 0 }: RevealProps) {
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setVisible(true);
+      setSettled(true);
       return;
     }
 
@@ -38,11 +40,22 @@ export function Reveal({ children, className = '', delay = 0 }: RevealProps) {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!visible || settled) return;
+    const timer = window.setTimeout(() => setSettled(true), delay + 700);
+    return () => window.clearTimeout(timer);
+  }, [visible, settled, delay]);
+
   return (
     <div
       ref={ref}
       style={delay > 0 ? { transitionDelay: `${delay}ms` } : undefined}
-      className={`bssh-reveal ${visible ? 'is-visible' : ''} ${className}`}
+      onTransitionEnd={(e) => {
+        if (e.target === ref.current && visible) {
+          setSettled(true);
+        }
+      }}
+      className={`bssh-reveal ${visible ? 'is-visible' : ''} ${settled ? 'is-settled' : ''} ${className}`}
     >
       {children}
     </div>

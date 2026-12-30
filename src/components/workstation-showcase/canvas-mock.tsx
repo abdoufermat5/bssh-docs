@@ -1,4 +1,13 @@
-export function CanvasMock() {
+import type { Locale } from '@/lib/i18n';
+
+const CANVAS_ARIA_LABEL: Record<Locale, string> = {
+  en: 'Spatial Canvas topology linking Local Workstation through Bastion EU to web-prod-01, api-pod-7f9c, and db-primary',
+  fr: 'Topologie Spatial Canvas reliant la station locale via Bastion EU à web-prod-01, api-pod-7f9c et db-primary',
+  es: 'Topología Spatial Canvas conectando la estación local a través de Bastion EU con web-prod-01, api-pod-7f9c y db-primary',
+  'zh-cn': 'Spatial Canvas 拓扑图：从本地工作站经由 Bastion EU 连接到 web-prod-01、api-pod-7f9c 和 db-primary',
+};
+
+export function CanvasMock({ locale = 'en' }: { locale?: Locale }) {
   return (
     <div className="grid grid-cols-1 divide-y divide-white/[0.06] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
       {/* Spatial Topology Graph */}
@@ -14,7 +23,7 @@ export function CanvasMock() {
           viewBox="0 0 640 228"
           className="h-auto w-full"
           role="img"
-          aria-label="Spatial Canvas topology linking Local Workstation through Bastion EU to web-prod-01, api-pod-7f9c, and db-primary"
+          aria-label={CANVAS_ARIA_LABEL[locale] ?? CANVAS_ARIA_LABEL.en}
         >
           {/* Base connection edges */}
           <path d="M126 114 L224 114" stroke="rgba(103,168,158,0.45)" strokeWidth="1.5" fill="none" />
@@ -67,7 +76,7 @@ export function CanvasMock() {
             fill="#8f9aa9"
             fontSize="9.5"
             textAnchor="middle"
-            fontFamily="JetBrains Mono Variable, monospace"
+            fontFamily="var(--font-mono)"
           >
             Jump · PQ
           </text>
@@ -77,7 +86,7 @@ export function CanvasMock() {
             fill="#9ED4CB"
             fontSize="9"
             textAnchor="middle"
-            fontFamily="JetBrains Mono Variable, monospace"
+            fontFamily="var(--font-mono)"
           >
             SSH
           </text>
@@ -87,7 +96,7 @@ export function CanvasMock() {
             fill="#9FB6D1"
             fontSize="9"
             textAnchor="middle"
-            fontFamily="JetBrains Mono Variable, monospace"
+            fontFamily="var(--font-mono)"
           >
             K8S
           </text>
@@ -97,7 +106,7 @@ export function CanvasMock() {
             fill="#D9C192"
             fontSize="9"
             textAnchor="middle"
-            fontFamily="JetBrains Mono Variable, monospace"
+            fontFamily="var(--font-mono)"
           >
             -L 5432
           </text>
@@ -111,7 +120,7 @@ export function CanvasMock() {
               fill="#67A89E"
               fontSize="9"
               fontWeight="600"
-              fontFamily="JetBrains Mono Variable, monospace"
+              fontFamily="var(--font-mono)"
             >
               LOCAL
             </text>
@@ -136,7 +145,7 @@ export function CanvasMock() {
               fill="#67A89E"
               fontSize="9"
               fontWeight="600"
-              fontFamily="JetBrains Mono Variable, monospace"
+              fontFamily="var(--font-mono)"
             >
               JUMP · PQ
             </text>
@@ -154,7 +163,7 @@ export function CanvasMock() {
               fill="#5AD48A"
               fontSize="9"
               fontWeight="600"
-              fontFamily="JetBrains Mono Variable, monospace"
+              fontFamily="var(--font-mono)"
             >
               SSH · LIVE
             </text>
@@ -172,7 +181,7 @@ export function CanvasMock() {
               fill="#9FB6D1"
               fontSize="9"
               fontWeight="600"
-              fontFamily="JetBrains Mono Variable, monospace"
+              fontFamily="var(--font-mono)"
             >
               K8S · EXEC
             </text>
@@ -190,7 +199,7 @@ export function CanvasMock() {
               fill="#D9C192"
               fontSize="9"
               fontWeight="600"
-              fontFamily="JetBrains Mono Variable, monospace"
+              fontFamily="var(--font-mono)"
             >
               SSM · ZERO-IP
             </text>

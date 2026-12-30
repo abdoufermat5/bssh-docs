@@ -1,6 +1,9 @@
 import type { Locale } from '@/lib/i18n';
 
 export interface LandingCopy {
+  metaTitle: string;
+  metaDescription: string;
+  skipToContent: string;
   eyebrow: string;
   title: string;
   subtitle: string;
@@ -20,6 +23,10 @@ export interface LandingCopy {
 
 export const landingCopy: Record<Locale, LandingCopy> = {
   en: {
+    metaTitle: 'Bayesian SSH — Native GPUI SSH Workstation, CLI & AI Governance',
+    metaDescription:
+      'Native Rust SSH session manager and GPU-accelerated Spatial Workstation with Bayesian search, cloud transports, policy-governed AI agents, post-quantum readiness, and E2E encrypted Teams.',
+    skipToContent: 'Skip to content',
     eyebrow: 'v3 · Pure Rust + Native GPUI',
     title: 'SSH for people, fleets, and AI agents.',
     subtitle:
@@ -87,6 +94,10 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     footerNote: 'MIT Licensed · Built in Rust by Abdou Yaya Sadiakhou',
   },
   fr: {
+    metaTitle: 'Bayesian SSH — Station de travail SSH GPUI native, CLI et gouvernance IA',
+    metaDescription:
+      'Gestionnaire SSH natif en Rust et station de travail GPU Spatial Canvas avec recherche bayésienne, transports cloud, agents MCP sous Landlock, posture post-quantique et Teams chiffré E2E.',
+    skipToContent: 'Aller au contenu principal',
     eyebrow: 'v3 · 100 % Rust + GPUI natif',
     title: 'SSH pour les équipes, les flottes et les agents IA.',
     subtitle:
@@ -154,6 +165,10 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     footerNote: 'Licence MIT · Conçu en Rust par Abdou Yaya Sadiakhou',
   },
   es: {
+    metaTitle: 'Bayesian SSH — Estación de trabajo SSH GPUI nativa, CLI y gobernanza IA',
+    metaDescription:
+      'Gestor SSH nativo en Rust y estación de trabajo GPU Spatial Canvas con búsqueda bayesiana, transportes cloud, agentes MCP con Landlock, postura post-cuántica y Teams cifrado E2E.',
+    skipToContent: 'Saltar al contenido principal',
     eyebrow: 'v3 · 100 % Rust + GPUI nativo',
     title: 'SSH para personas, flotas y agentes de IA.',
     subtitle:
@@ -221,6 +236,10 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     footerNote: 'Licencia MIT · Desarrollado en Rust por Abdou Yaya Sadiakhou',
   },
   'zh-cn': {
+    metaTitle: 'Bayesian SSH — 原生 GPUI SSH 工作站、CLI 与 AI 策略治理',
+    metaDescription:
+      '纯 Rust 打造的 SSH 会话管理器与 GPU 加速空间工作站，集成贝叶斯模糊搜索、多云传输、Landlock 沙箱 AI 代理治理、后量子混合加密与端到端加密团队协作。',
+    skipToContent: '跳至主要内容',
     eyebrow: 'v3 · 纯 Rust + 原生 GPUI',
     title: '面向开发者、服务器集群与 AI 代理的 SSH。',
     subtitle:

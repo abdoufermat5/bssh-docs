@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { Locale } from '@/lib/i18n';
 import { CanvasMock } from './canvas-mock';
 import { TerminalMock } from './terminal-mock';
 import { AiJailMock } from './ai-jail-mock';
@@ -17,27 +18,106 @@ type TabId = (typeof TABS)[number]['id'];
 
 const DOCK_ITEMS = ['Canvas', 'Fleet', 'Files', 'Tunnels', 'Snippets', 'AI Jail', 'Trust', 'Replay'];
 
-export function WorkstationShowcase() {
+const TABLIST_ARIA_LABEL: Record<Locale, string> = {
+  en: 'Bayesian SSH v3 Workstation Views',
+  fr: 'Vues de la station de travail Bayesian SSH v3',
+  es: 'Vistas de la estación de trabajo Bayesian SSH v3',
+  'zh-cn': 'Bayesian SSH v3 工作站视图',
+};
+
+export function WorkstationShowcase({ locale = 'en' }: { locale?: Locale }) {
+  const baseId = useId();
   const [tab, setTab] = useState<TabId>('canvas');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    let inView = true;
+    let docVisible = document.visibilityState !== 'hidden';
+
+    const syncPaused = () => {
+      if (!inView || !docVisible) {
+        el.dataset.paused = 'true';
+      } else {
+        delete el.dataset.paused;
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        inView = entry.isIntersecting;
+        syncPaused();
+      },
+      { threshold: 0 },
+    );
+    observer.observe(el);
+
+    const onVisibilityChange = () => {
+      docVisible = document.visibilityState !== 'hidden';
+      syncPaused();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIndex = (index + 1) % TABS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = TABS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setTab(TABS[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  }
+
+  const activeTabId = `${baseId}-tab-${tab}`;
+  const activePanelId = `${baseId}-panel-${tab}`;
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div ref={containerRef} className="mx-auto w-full max-w-5xl">
       {/* Quiet underline view switcher */}
       <div
         role="tablist"
-        aria-label="Bayesian SSH v3 Workstation Views"
-        className="mb-5 flex items-center justify-center gap-6 overflow-x-auto"
+        aria-label={TABLIST_ARIA_LABEL[locale] ?? TABLIST_ARIA_LABEL.en}
+        className="mb-5 flex items-center justify-center gap-4 overflow-x-auto px-1 py-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {TABS.map((item) => {
+        {TABS.map((item, index) => {
           const active = item.id === tab;
+          const tabId = `${baseId}-tab-${item.id}`;
+          const panelId = `${baseId}-panel-${item.id}`;
           return (
             <button
               key={item.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={tabId}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={panelId}
+              tabIndex={active ? 0 : -1}
               onClick={() => setTab(item.id)}
-              className={`relative shrink-0 cursor-pointer pb-2 text-[0.8125rem] font-medium transition-colors ${
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              className={`relative inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-md px-1.5 py-2 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring ${
                 active
                   ? 'text-fd-foreground'
                   : 'text-fd-muted-foreground hover:text-fd-foreground'
@@ -45,7 +125,7 @@ export function WorkstationShowcase() {
             >
               {item.label}
               {active && (
-                <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--color-bssh-sage)]" />
+                <span className="absolute inset-x-1.5 bottom-0.5 h-[1.5px] bg-[var(--color-bssh-sage)]" />
               )}
             </button>
           );
@@ -77,8 +157,15 @@ export function WorkstationShowcase() {
         </div>
 
         {/* Active Stage with smooth enter transition */}
-        <div key={tab} role="tabpanel" className="bssh-panel-in min-h-[268px]">
-          {tab === 'canvas' && <CanvasMock />}
+        <div
+          key={tab}
+          id={activePanelId}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          tabIndex={0}
+          className="bssh-panel-in min-h-[268px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fd-ring"
+        >
+          {tab === 'canvas' && <CanvasMock locale={locale} />}
           {tab === 'focus' && <TerminalMock />}
           {tab === 'ai' && <AiJailMock />}
           {tab === 'pair' && <PairOpsMock />}

@@ -195,56 +195,166 @@ export function WebGPUBackdrop() {
     let disposed = false;
     let rafId = 0;
     let cleanupGpu: (() => void) | null = null;
+    let renderFrame: ((timeSec: number) => void) | null = null;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let prefersReduced = reducedQuery.matches;
+    let isInView = true;
+    let isDocVisible = document.visibilityState !== 'hidden';
+    let animTime = 0;
+    let lastFrameNow = performance.now();
+
     const pointer = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35 };
     let isDark = document.documentElement.classList.contains('dark') ? 1 : 0;
+    let canvasRect = canvas.getBoundingClientRect();
+
+    const canRender = () => !disposed && isInView && isDocVisible && renderFrame !== null;
+    const shouldAnimate = () => canRender() && !prefersReduced;
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      if (!canRender() || !renderFrame) return;
+
+      const dt = Math.min(0.1, Math.max(0, (now - lastFrameNow) * 0.001));
+      lastFrameNow = now;
+      if (!prefersReduced) {
+        animTime += dt;
+        pointer.x += (pointer.tx - pointer.x) * 0.045;
+        pointer.y += (pointer.ty - pointer.y) * 0.045;
+      }
+
+      renderFrame(prefersReduced ? 1.2 : animTime);
+
+      if (shouldAnimate()) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const scheduleAnimation = () => {
+      if (rafId !== 0 || !shouldAnimate()) return;
+      lastFrameNow = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const scheduleSingleDraw = () => {
+      if (rafId !== 0 || !canRender()) return;
+      lastFrameNow = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const syncPlayback = () => {
+      if (!canRender()) {
+        stopLoop();
+        return;
+      }
+      if (prefersReduced) {
+        stopLoop();
+        scheduleSingleDraw();
+      } else {
+        scheduleAnimation();
+      }
+    };
+
+    const updateRect = () => {
+      canvasRect = canvas.getBoundingClientRect();
+    };
 
     const onPointerMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      pointer.tx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      pointer.ty = Math.min(1, Math.max(0, 1 - (e.clientY - rect.top) / rect.height));
+      if (prefersReduced || !isInView || !isDocVisible) return;
+      if (canvasRect.width <= 0 || canvasRect.height <= 0) return;
+      pointer.tx = Math.min(1, Math.max(0, (e.clientX - canvasRect.left) / canvasRect.width));
+      pointer.ty = Math.min(1, Math.max(0, 1 - (e.clientY - canvasRect.top) / canvasRect.height));
     };
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
+      canvasRect = canvas.getBoundingClientRect();
       const scale = Math.min(window.devicePixelRatio || 1, 1.25) * 0.75;
-      canvas.width = Math.max(2, Math.floor(rect.width * scale));
-      canvas.height = Math.max(2, Math.floor(rect.height * scale));
+      const nextWidth = Math.max(2, Math.floor(canvasRect.width * scale));
+      const nextHeight = Math.max(2, Math.floor(canvasRect.height * scale));
+      if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+        if (prefersReduced) {
+          scheduleSingleDraw();
+        }
+      }
+    };
+
+    const onReducedChange = () => {
+      prefersReduced = reducedQuery.matches;
+      syncPlayback();
+    };
+
+    const onVisibilityChange = () => {
+      isDocVisible = document.visibilityState !== 'hidden';
+      syncPlayback();
     };
 
     const themeObs = new MutationObserver(() => {
-      isDark = document.documentElement.classList.contains('dark') ? 1 : 0;
+      const nextDark = document.documentElement.classList.contains('dark') ? 1 : 0;
+      if (nextDark !== isDark) {
+        isDark = nextDark;
+        if (prefersReduced) {
+          scheduleSingleDraw();
+        }
+      }
     });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    const intersectionObs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        isInView = entry.isIntersecting;
+        if (isInView) {
+          updateRect();
+        }
+        syncPlayback();
+      },
+      { threshold: 0 },
+    );
+    intersectionObs.observe(canvas);
 
     const resizeObs = new ResizeObserver(resize);
     resizeObs.observe(canvas);
     resize();
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    const startTime = performance.now();
+    reducedQuery.addEventListener('change', onReducedChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('scroll', updateRect, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     async function initWebGPU(): Promise<boolean> {
       const nav = navigator as NavigatorGPULike;
       if (!nav.gpu || !canvas) return false;
+      let device: GPUDeviceLike | null = null;
+      let uniformBuffer: GPUBufferLike | null = null;
       try {
         const adapter = await nav.gpu.requestAdapter();
         if (!adapter || disposed) return false;
-        const device = await adapter.requestDevice();
+        device = await adapter.requestDevice();
         if (disposed) {
           device.destroy?.();
           return false;
         }
         const ctx = canvas.getContext('webgpu') as unknown as GPUCanvasContextLike | null;
-        if (!ctx) return false;
+        if (!ctx) {
+          device.destroy?.();
+          return false;
+        }
 
         const format = nav.gpu.getPreferredCanvasFormat();
         ctx.configure({ device, format, alphaMode: 'premultiplied' });
 
         const module = device.createShaderModule({ code: WGSL_SHADER });
-        const uniformBuffer = device.createBuffer({
+        uniformBuffer = device.createBuffer({
           size: 32,
           usage: GPUBufferUsage_UNIFORM | GPUBufferUsage_COPY_DST,
         });
@@ -262,21 +372,19 @@ export function WebGPUBackdrop() {
         });
 
         const uniforms = new Float32Array(8);
+        const gpuDevice = device;
+        const gpuBuffer = uniformBuffer;
 
-        const frame = (now: number) => {
-          if (disposed) return;
-          pointer.x += (pointer.tx - pointer.x) * 0.045;
-          pointer.y += (pointer.ty - pointer.y) * 0.045;
-
+        renderFrame = (timeSec: number) => {
           uniforms[0] = canvas.width;
           uniforms[1] = canvas.height;
-          uniforms[2] = prefersReduced ? 1.2 : (now - startTime) * 0.001;
+          uniforms[2] = timeSec;
           uniforms[3] = isDark;
           uniforms[4] = pointer.x;
           uniforms[5] = pointer.y;
-          device.queue.writeBuffer(uniformBuffer, 0, uniforms);
+          gpuDevice.queue.writeBuffer(gpuBuffer, 0, uniforms);
 
-          const encoder = device.createCommandEncoder();
+          const encoder = gpuDevice.createCommandEncoder();
           const pass = encoder.beginRenderPass({
             colorAttachments: [
               {
@@ -291,19 +399,19 @@ export function WebGPUBackdrop() {
           pass.setBindGroup(0, bindGroup);
           pass.draw(3);
           pass.end();
-          device.queue.submit([encoder.finish()]);
-
-          if (!prefersReduced) rafId = requestAnimationFrame(frame);
+          gpuDevice.queue.submit([encoder.finish()]);
         };
 
         canvas.dataset.renderer = 'webgpu';
-        rafId = requestAnimationFrame(frame);
         cleanupGpu = () => {
-          uniformBuffer.destroy?.();
-          device.destroy?.();
+          gpuBuffer.destroy?.();
+          gpuDevice.destroy?.();
         };
+        syncPlayback();
         return true;
       } catch {
+        uniformBuffer?.destroy?.();
+        device?.destroy?.();
         return false;
       }
     }
@@ -331,14 +439,27 @@ export function WebGPUBackdrop() {
 
       const vs = compile(gl.VERTEX_SHADER, GLSL_VERT);
       const fs = compile(gl.FRAGMENT_SHADER, GLSL_FRAG);
-      if (!vs || !fs) return false;
+      if (!vs || !fs) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        return false;
+      }
 
       const program = gl.createProgram();
-      if (!program) return false;
+      if (!program) {
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return false;
+      }
       gl.attachShader(program, vs);
       gl.attachShader(program, fs);
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return false;
+      }
 
       gl.useProgram(program);
       const uRes = gl.getUniformLocation(program, 'uRes');
@@ -348,31 +469,25 @@ export function WebGPUBackdrop() {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
 
-      const frame = (now: number) => {
-        if (disposed) return;
-        pointer.x += (pointer.tx - pointer.x) * 0.045;
-        pointer.y += (pointer.ty - pointer.y) * 0.045;
-
+      renderFrame = (timeSec: number) => {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform1f(uTime, prefersReduced ? 1.2 : (now - startTime) * 0.001);
+        gl.uniform1f(uTime, timeSec);
         gl.uniform1f(uDark, isDark);
         gl.uniform2f(uPtr, pointer.x, pointer.y);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-        if (!prefersReduced) rafId = requestAnimationFrame(frame);
       };
 
       canvas.dataset.renderer = 'webgl2';
-      rafId = requestAnimationFrame(frame);
       cleanupGpu = () => {
         gl.deleteVertexArray(vao);
         gl.deleteProgram(program);
         gl.deleteShader(vs);
         gl.deleteShader(fs);
       };
+      syncPlayback();
       return true;
     }
 
@@ -384,9 +499,14 @@ export function WebGPUBackdrop() {
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      renderFrame = null;
       themeObs.disconnect();
+      intersectionObs.disconnect();
       resizeObs.disconnect();
+      reducedQuery.removeEventListener('change', onReducedChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('scroll', updateRect);
       window.removeEventListener('pointermove', onPointerMove);
       cleanupGpu?.();
     };

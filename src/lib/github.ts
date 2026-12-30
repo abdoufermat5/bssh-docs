@@ -31,7 +31,6 @@ async function fetchGitHub<T>(path: string): Promise<T | null> {
 
 export interface RepoMeta {
   version: string;
-  stars: number | null;
 }
 
 let cachedMeta: Promise<RepoMeta> | null = null;
@@ -39,22 +38,15 @@ let cachedMeta: Promise<RepoMeta> | null = null;
 export function getRepoMeta(): Promise<RepoMeta> {
   if (cachedMeta) return cachedMeta;
   cachedMeta = (async () => {
-    const [repo, release] = await Promise.all([
-      fetchGitHub<{ stargazers_count?: number }>(`repos/${REPO}`),
-      fetchGitHub<{ tag_name?: string }>(`repos/${REPO}/releases/latest`),
-    ]);
+    const release = await fetchGitHub<{ tag_name?: string }>(`repos/${REPO}/releases/latest`);
 
     const rawTag = release?.tag_name;
     const version =
       typeof rawTag === 'string' && SEMVER_TAG_RE.test(rawTag)
         ? rawTag.slice(1)
         : LAST_KNOWN_VERSION;
-    const stars =
-      typeof repo?.stargazers_count === 'number' && repo.stargazers_count >= 0
-        ? repo.stargazers_count
-        : null;
 
-    return { version, stars };
+    return { version };
   })();
   return cachedMeta;
 }

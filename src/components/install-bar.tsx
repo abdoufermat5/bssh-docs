@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, Copy } from 'lucide-react';
 import type { Locale } from '@/lib/i18n';
 
@@ -83,8 +83,10 @@ export function InstallBar({
   compact?: boolean;
   locale?: Locale;
 }) {
+  const baseId = useId();
   const [active, setActive] = useState<string>('curl');
   const [copied, setCopied] = useState(false);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const current = OPTIONS.find((o) => o.id === active) ?? OPTIONS[0];
   const labels = UI_TEXT[locale] ?? UI_TEXT.en;
@@ -99,27 +101,59 @@ export function InstallBar({
     }
   }
 
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIndex = (index + 1) % OPTIONS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + OPTIONS.length) % OPTIONS.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = OPTIONS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setActive(OPTIONS[nextIndex].id);
+      setCopied(false);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  }
+
+  const activeTabId = `${baseId}-tab-${current.id}`;
+  const activePanelId = `${baseId}-panel-${current.id}`;
+
   return (
     <div className={compact ? 'my-5' : 'mx-auto w-full max-w-2xl'}>
       {/* Quiet underline tab bar */}
       <div
         role="tablist"
         aria-label={labels.label}
-        className="flex items-center gap-5 overflow-x-auto overflow-y-hidden border-b border-[var(--color-bssh-hairline)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-1 flex items-center gap-4 overflow-x-auto border-b border-[var(--color-bssh-hairline)] px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {OPTIONS.map((opt) => {
+        {OPTIONS.map((opt, index) => {
           const selected = opt.id === active;
+          const tabId = `${baseId}-tab-${opt.id}`;
+          const panelId = `${baseId}-panel-${opt.id}`;
           return (
             <button
               key={opt.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={tabId}
               type="button"
               role="tab"
               aria-selected={selected}
+              aria-controls={panelId}
+              tabIndex={selected ? 0 : -1}
               onClick={() => {
                 setActive(opt.id);
                 setCopied(false);
               }}
-              className={`relative shrink-0 pb-2.5 text-xs font-medium transition-colors cursor-pointer ${
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              className={`relative inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-md px-1.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring ${
                 selected
                   ? 'text-fd-foreground'
                   : 'text-fd-muted-foreground hover:text-fd-foreground'
@@ -127,7 +161,7 @@ export function InstallBar({
             >
               {opt.label}
               {selected && (
-                <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[var(--color-bssh-sage)]" />
+                <span className="absolute inset-x-1.5 -bottom-1 h-[1.5px] bg-[var(--color-bssh-sage)]" />
               )}
             </button>
           );
@@ -137,35 +171,41 @@ export function InstallBar({
       {/* Single calm frosted glass command line */}
       <div
         key={current.id}
-        className="bssh-glass bssh-panel-in mt-3 flex items-center gap-3 rounded-xl px-4 py-3"
+        id={activePanelId}
+        role="tabpanel"
+        aria-labelledby={activeTabId}
+        tabIndex={0}
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring rounded-xl"
       >
-        <span className="select-none font-mono text-xs text-[var(--color-bssh-sage)]">$</span>
-        <code className="flex-1 overflow-x-auto whitespace-nowrap font-mono text-[0.8rem] text-fd-foreground">
-          {current.cmd}
-        </code>
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label={copied ? labels.copied : labels.copy}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-fd-muted-foreground transition-colors hover:bg-fd-muted hover:text-fd-foreground"
-        >
-          {copied ? (
-            <>
-              <Check className="size-3.5 text-[var(--color-bssh-ok)]" aria-hidden="true" />
-              <span className="text-[var(--color-bssh-ok)]">{labels.copied}</span>
-            </>
-          ) : (
-            <>
-              <Copy className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{labels.copy}</span>
-            </>
-          )}
-        </button>
-      </div>
+        <div className="bssh-glass bssh-panel-in mt-3 flex items-center gap-3 rounded-xl px-4 py-2.5">
+          <span className="select-none font-mono text-xs text-[var(--color-bssh-sage)]">$</span>
+          <code className="flex-1 overflow-x-auto whitespace-nowrap font-mono text-[0.8rem] text-fd-foreground">
+            {current.cmd}
+          </code>
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label={copied ? labels.copied : labels.copy}
+            className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium text-fd-muted-foreground transition-colors hover:bg-fd-muted hover:text-fd-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+          >
+            {copied ? (
+              <>
+                <Check className="size-3.5 text-[var(--color-bssh-ok)]" aria-hidden="true" />
+                <span className="text-[var(--color-bssh-ok)]">{labels.copied}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="size-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">{labels.copy}</span>
+              </>
+            )}
+          </button>
+        </div>
 
-      <p className="mt-2.5 text-center text-xs leading-relaxed text-fd-muted-foreground">
-        {current.note[locale] ?? current.note.en}
-      </p>
+        <p className="mt-2.5 text-center text-xs leading-relaxed text-fd-muted-foreground">
+          {current.note[locale] ?? current.note.en}
+        </p>
+      </div>
     </div>
   );
 }

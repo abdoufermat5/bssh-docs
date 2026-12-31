@@ -7,6 +7,7 @@ import type { MDXComponents } from 'mdx/types';
 import type { ComponentProps } from 'react';
 import { InstallBar } from '@/components/install-bar';
 import { ArchitectureFlow } from '@/components/architecture-flow';
+import { WorkflowDiagram } from '@/components/workflow-diagram';
 import type { Locale } from '@/lib/i18n';
 
 export function getMDXComponents(
@@ -27,6 +28,9 @@ export function getMDXComponents(
     ),
     ArchitectureFlow: (props: ComponentProps<typeof ArchitectureFlow>) => (
       <ArchitectureFlow locale={locale} headingLevel="h2" {...props} />
+    ),
+    WorkflowDiagram: (props: ComponentProps<typeof WorkflowDiagram>) => (
+      <WorkflowDiagram locale={locale} {...props} />
     ),
     ...components,
   };

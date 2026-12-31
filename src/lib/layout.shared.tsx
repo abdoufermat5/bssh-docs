@@ -236,7 +236,7 @@ const navLabels: Record<Locale, { docs: string; workstation: string; ai: string;
   'zh-cn': { docs: '文档', workstation: '工作站', ai: 'bssh AI', teams: 'Teams' },
 };
 
-function BrandTitle() {
+function BrandTitle({ version }: { version: string }) {
   return (
     <span className="inline-flex items-center gap-2.5 text-[0.92rem] font-semibold tracking-tight text-fd-foreground">
       <svg
@@ -268,20 +268,53 @@ function BrandTitle() {
         <rect x="276" y="168" width="96" height="176" rx="18" fill="#67A89E" />
       </svg>
       <span>Bayesian SSH</span>
-      <span className="font-mono text-[10.5px] font-normal text-fd-muted-foreground">v3</span>
+      <span className="rounded-md border border-[var(--color-bssh-hairline)] bg-[var(--color-bssh-sage-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-[var(--color-bssh-sage)]">
+        v{version}
+      </span>
     </span>
   );
 }
 
+const RELEASE_LABEL: Record<Locale, string> = {
+  en: 'Latest release',
+  fr: 'Dernière version',
+  es: 'Última versión',
+  'zh-cn': '最新版本',
+};
+
+/** Subtle sidebar pill showing the latest GitHub release version with direct link. */
+export function SidebarVersionBanner({ lang, version }: { lang: string; version: string }) {
+  const locale = (lang in RELEASE_LABEL ? lang : 'en') as Locale;
+  return (
+    <a
+      href={`${repoUrl}/releases/tag/v${version}`}
+      target="_blank"
+      rel="noreferrer"
+      className="group mb-1 flex items-center justify-between gap-2 rounded-lg border border-[var(--color-bssh-hairline)] bg-[var(--color-bssh-surface)] px-2.5 py-1.5 text-[11.5px] transition-colors hover:border-[var(--color-bssh-sage)]"
+    >
+      <span className="inline-flex items-center gap-2 text-fd-muted-foreground">
+        <span className="size-1.5 shrink-0 rounded-full bg-[var(--color-bssh-sage)]" />
+        <span>{RELEASE_LABEL[locale]}</span>
+      </span>
+      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-fd-foreground group-hover:text-[var(--color-bssh-sage)]">
+        <span>v{version}</span>
+        <span aria-hidden="true" className="opacity-60">
+          ↗
+        </span>
+      </span>
+    </a>
+  );
+}
+
 /** Shared options for the docs layout — no duplicate top links in the sidebar. */
-export function docsOptions(lang: string): BaseLayoutProps {
+export function docsOptions(lang: string, version = '3.0.0'): BaseLayoutProps {
   const locale = (lang in navLabels ? lang : 'en') as Locale;
 
   return {
     githubUrl: repoUrl,
     nav: {
       url: `/${locale}/`,
-      title: <BrandTitle />,
+      title: <BrandTitle version={version} />,
     },
     slots: {
       themeSwitch: AccessibleThemeSwitch,
@@ -291,7 +324,7 @@ export function docsOptions(lang: string): BaseLayoutProps {
 }
 
 /** Options for the landing page header. */
-export function baseOptions(lang: string): BaseLayoutProps {
+export function baseOptions(lang: string, version = '3.0.0'): BaseLayoutProps {
   const locale = (lang in navLabels ? lang : 'en') as Locale;
   const labels = navLabels[locale];
 
@@ -299,7 +332,7 @@ export function baseOptions(lang: string): BaseLayoutProps {
     githubUrl: repoUrl,
     nav: {
       url: `/${locale}/`,
-      title: <BrandTitle />,
+      title: <BrandTitle version={version} />,
     },
     slots: {
       themeSwitch: AccessibleThemeSwitch,

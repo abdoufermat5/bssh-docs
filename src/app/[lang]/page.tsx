@@ -53,7 +53,7 @@ export default async function LandingPage({ params }: LandingProps) {
       >
         {copy.skipToContent}
       </a>
-      <HomeLayout {...baseOptions(locale)}>
+      <HomeLayout {...baseOptions(locale, version)}>
         <div
           id="main-content"
           tabIndex={-1}

@@ -5,6 +5,25 @@ const REPO = 'abdoufermat5/bayesian-ssh';
 const LAST_KNOWN_VERSION = '3.0.0';
 const SEMVER_TAG_RE = /^v[0-9]+\.[0-9]+\.[0-9]+(?:[0-9A-Za-z.+-]*)?$/;
 
+function parseCoreSemver(v: string): [number, number, number] {
+  const [core] = v.split('-', 1);
+  const parts = core.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0];
+}
+
+function isNewerOrEqual(candidate: string, baseline: string): boolean {
+  const a = parseCoreSemver(candidate);
+  const b = parseCoreSemver(baseline);
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i];
+  }
+  // Prefer stable over prerelease for identical major.minor.patch
+  const aPre = candidate.includes('-');
+  const bPre = baseline.includes('-');
+  if (aPre !== bPre) return !aPre;
+  return true;
+}
+
 export const repoUrl = `https://github.com/${REPO}`;
 export const docsRepoUrl = 'https://github.com/abdoufermat5/bssh-docs';
 export const siteUrl = process.env.DOCS_SITE || 'https://bssh.abdoufermat.dev';
@@ -41,10 +60,10 @@ export function getRepoMeta(): Promise<RepoMeta> {
     const release = await fetchGitHub<{ tag_name?: string }>(`repos/${REPO}/releases/latest`);
 
     const rawTag = release?.tag_name;
+    const fetched =
+      typeof rawTag === 'string' && SEMVER_TAG_RE.test(rawTag) ? rawTag.slice(1) : null;
     const version =
-      typeof rawTag === 'string' && SEMVER_TAG_RE.test(rawTag)
-        ? rawTag.slice(1)
-        : LAST_KNOWN_VERSION;
+      fetched && isNewerOrEqual(fetched, LAST_KNOWN_VERSION) ? fetched : LAST_KNOWN_VERSION;
 
     return { version };
   })();

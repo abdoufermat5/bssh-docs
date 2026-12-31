@@ -1,0 +1,67 @@
+---
+title: Scheduler & Automation
+description: Run unattended cron, preset, and one-time jobs across your SSH fleet with OS timers, production guardrails, encrypted webhooks, and AI failure diagnosis.
+---
+
+Bayesian SSH ships a SQLite-backed **Scheduler** across the GPUI workstation (`Ctrl+8`), the CLI (`bssh schedule`), OS-native periodic timers (`systemd --user` / `launchd`), and 6 policy-governed MCP tools.
+
+## GPUI Scheduler Workbench (`Ctrl+8`)
+
+Open **Scheduler** (`Ctrl+8`) to manage unattended fleet automation from a calm master-detail workbench:
+
+- **One-Click Starter Templates**: Start immediately from ready-to-save templates—*Nightly PQC Audit*, *Daily Vault Backup*, *Hourly Disk & Uptime*, or *Tunnel Watchdog*—or create a blank custom job.
+- **Visual Action Cards**: Choose between **Shell Command**, **Saved Snippet**, **PQC Audit**, **Inventory Sync**, **Vault Backup**, **Tunnel Health**, and **AI Digest**.
+- **Interactive Fleet Target Pickers**: Select **Workspace Local**, **All Hosts**, **By Tag**, **By Group**, or **Specific Hosts** directly from your live Fleet inventory (with inline `PROD` indicators—no manual UUID entry).
+- **Mode-Aware Scheduling & Live Preview**: Pick a **Quick Preset** (`every_5m`, `every_15m`, `every_30m`, `hourly`, `daily_0200`, `weekly_sun`), a 5-field **Cron Expression**, or a **One-Time** timestamp/relative offset (`+15m`, `+2h`) in `Local` or `UTC` time, with a live preview of the next 5 scheduled runs.
+- **Split Run History & AI Diagnosis**: Inspect the chronological run timeline alongside auto-loaded per-target `STDOUT`/`STDERR` logs (with 1-click copy buttons) and redacted AI root-cause diagnosis.
+- **Safe Destructive Controls**: Pause/resume jobs via inline toggle switches, trigger **Dry Run** or **Run Now** from the list or header, duplicate drafts in 1 click, and confirm deletions through the built-in confirmation modal.
+
+## CLI Workflow (`bssh schedule`)
+
+Every job created in the CLI is immediately live in the GPUI workstation and vice versa:
+
+```bash
+# Nightly Post-Quantum KEX audit across all saved SSH hosts
+bssh schedule add nightly-pqc --preset daily_0200 --pqc-audit --all
+
+# Hourly disk check on hosts tagged "web" with AI diagnosis on failure
+bssh schedule add web-disk --cron "0 * * * *" --cmd "df -hT && uptime" --tag web --ai-analysis on_failure
+
+# One-time encrypted workspace backup in 15 minutes
+bssh schedule add pre-upgrade-backup --at "+15m" --backup --encrypt-export --local
+
+# Inspect jobs, simulate a dry run, and inspect per-target logs
+bssh schedule list
+bssh schedule show nightly-pqc
+bssh schedule run web-disk --dry-run
+bssh schedule history web-disk -n 10
+bssh schedule logs <RUN_ID>
+```
+
+## Unattended Runners & OS Timers
+
+Jobs run automatically while `bayesian-ssh-gpui` is open (the top bar shows **In-App Runner**). To keep jobs running when the desktop app is closed, install the native OS periodic timer or run the standalone daemon:
+
+```bash
+# Install systemd --user timer (Linux) or launchd agent (macOS)
+bssh schedule install-timer
+
+# Remove the installed OS timer
+bssh schedule install-timer --uninstall
+
+# Or run the foreground daemon loop manually
+bssh schedule daemon --interval 5
+```
+
+You can also click **Install OS Timer** directly from the Scheduler top bar in the GPUI workstation.
+
+## Safety Guardrails, Execution Policy & Webhooks
+
+- **Production lock (`--allow-prod`)**: Hosts flagged or tagged as production are skipped unless explicitly permitted on the job.
+- **Destructive lock (`--allow-destructive`)**: Snippets or actions classified as destructive require explicit opt-in.
+- **Overlap & sleep catch-up**: Configure `--concurrency` (`skip`, `queue`, `cancel_previous`), `--missed` (`skip`, `run_once_on_wake`), `--timeout`, and `--retries`.
+- **Notifications & Webhooks**: Enable native desktop notifications and optional **Generic JSON**, **Slack**, **Discord**, or **ntfy** webhooks. Webhook URLs and masked bearer tokens are stored encrypted in the workspace credential vault—never in plaintext SQLite or logs.
+
+## MCP Automation Tools
+
+External AI agents connected via `bssh ai mcp` can inspect and operate scheduled jobs under your AI policy using 6 dedicated tools: `schedule_list`, `schedule_get`, `schedule_history`, `schedule_create`, `schedule_toggle`, and `schedule_trigger`.

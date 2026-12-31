@@ -1,9 +1,9 @@
 ---
-title: bssh AI 治理体系与会话内助手
-description: 策略受控的 MCP 服务器（28 个结构化工具、Landlock V6 沙箱、精确 diff 审批与签名审计），以及内置于终端的会话内 AI 助手。
+title: MCP 服务器与 AI Jail
+description: 策略受控的 MCP 服务器，提供 28 个结构化工具、Landlock V6 本地沙箱、精确 diff 审批、签名审计与实时终端接管。
 ---
 
-**bssh AI** 包含两大核心能力：面向外部 AI 编程与运维代理（Claude Code、Codex、Cursor、VS Code、omp、Antigravity）的本地 **Model Context Protocol (MCP)** 治理服务器，以及直接内置于 GPUI 工作站的**会话内 AI 助手**——全程绝不暴露您的 SSH 密钥，也不允许未受控的变更操作。
+**bssh AI** 为外部 AI 编程与运维代理（Claude Code、Codex、Cursor、VS Code、omp、Antigravity）提供本地 **Model Context Protocol (MCP)** 治理服务器，结合 AST 解析、Landlock V6 沙箱与精确 diff 审批，全程零密钥暴露。如需了解内置于终端的交互式助手，请参阅 [会话内 AI 助手](/zh-cn/docs/ai/assistant/)。
 
 <ArchitectureFlow variant="ai" />
 
@@ -27,22 +27,6 @@ description: 策略受控的 MCP 服务器（28 个结构化工具、Landlock V6
 | **受控变更** | `run`、`run_many`、`edit_file`、`push_file`、`propose_change`、`apply_change`、`undo`、`service` |
 | **隧道与审批** | `open_tunnel`、`close_tunnel`、`request_access`、`wait_approval`、`handoff_session` |
 | **计划任务自动化** | `schedule_list`、`schedule_get`、`schedule_history`、`schedule_create`、`schedule_toggle`、`schedule_trigger` |
-
-## 会话内 AI 助手（`Ctrl+Shift+I` / `Cmd+Shift+I`）
-
-无需离开终端，即可直接针对当前远程会话发起诊断、问答与多步只读排查：
-
-- **多种唤起方式**：点击 Focus 工具栏中的 **`AI`** 按钮、按 `Ctrl+Shift+I` / `Cmd+Shift+I` 唤起行内快捷面板，或在终端中右键选择 **`Explain with AI`**。
-- **右侧可调宽折叠面板**：拖拽分隔条自由调整宽度（双击分隔条复位至 **`400 px`**），内置流式富文本 Markdown 渲染器（支持标题、表格、列表、行内代码，以及带一键 **Copy** 与 **Insert** 按钮的围栏代码块），提供可折叠的推理过程（Reasoning）区域、智能自动滚动与 `↓ Latest` 悬浮胶囊，并支持导出为 Markdown。
-- **由 `genai 0.7` 驱动**：统一基于单个 `reqwest 0.13` / `rustls`（`ring`）传输层，支持 SSE 流式输出、原生工具调用（以及 JSON 回退模式）。内置提供商包括 OpenAI、Anthropic、Gemini、OpenRouter、Groq、DeepSeek、Ollama、**LM Studio**、Custom OpenAI-compatible 以及 Offline Heuristics（离线启发式）。
-- **双会话执行模式**：
-  - **Current Session（当前会话）**：直接在当前终端交互；您随时手动输入时，仅会暂停正在执行的 PTY 命令，不会中断 AI 的思考与流式输出。
-  - **Dedicated Agent Session（独立代理会话）**：在同一主机上开辟并行的独立 PTY 标签页，与人工终端互不干扰。
-- **分层安全闸门（`ShellAnalyzer` + `DefaultPolicyEngine`）**：
-  - 严格的 `ReadOnly` 命令可自动执行，单轮最多连续执行 **6 步**。
-  - 需要确认的命令以行内 **Approval Card** 呈现，支持 **Execute**、**Edit**、**Insert**、**Reframe** 与 **Ignore**。
-  - 对 `Destructive` / `Deny` 级命令实施硬阻断（仅允许 **Insert** 到输入框供人工审阅，禁止直接执行）。
-- **实时凭据脱敏**：上下文发送至模型前，会自动通过正则规则脱敏，同时精准屏蔽当前激活的 BYOK API Key 以及当前主机已解锁在内存中的 SSH / 跳板机密码。
 
 ## 在接入代理前测试策略判定
 

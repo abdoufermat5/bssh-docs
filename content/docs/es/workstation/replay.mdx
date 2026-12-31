@@ -1,0 +1,37 @@
+---
+title: Replay y Runbooks
+description: Graba sesiones de terminal en asciicast v2, navega por la línea temporal OSC 133, verifica firmas PQC, revisa el historial de conexiones y exporta runbooks Markdown.
+---
+
+Cada sesión SSH interactiva y ejecución asistida por IA puede grabarse localmente en formato estándar **asciicast v2** (`~/.local/share/bayesian-ssh/recordings/`), reproducirse en el workstation GPU y convertirse en un runbook Markdown limpio.
+
+## Grabación de sesiones
+
+- **Grabación manual**: Haz clic en **Record** (`REC`) en la barra de herramientas de Terminal Focus en cualquier momento.
+- **Grabación automática**: Activa **Auto-record sessions** en **Settings → Terminal & Logs** (`Ctrl+,`) para capturar todas las sesiones automáticamente.
+- **Integridad firmada con PQC**: Las firmas híbridas `Ed25519 + ML-DSA-65` comprueban que las transcripciones no han sido manipuladas.
+
+## Reproductor Replay GPU (`Ctrl+7`)
+
+Abre **Replay** (`Ctrl+7`) para explorar tus grabaciones:
+
+- **Insignias y filtros instantáneos**: Filtra por **All | SSH | AI** con títulos limpios y duraciones precisas de subsegundos (`<0.1s`, `0.4s`, `MM:SS`, `HH:MM:SS`).
+- **Desplazamiento horizontal fiel**: Conserva el ancho original de columnas sin partir líneas largas a mitad de palabra.
+- **Línea temporal GPU con arrastre (drag-to-seek)**: Busca rápidamente con marcas clicables de comandos **OSC 133 / OSC 633**.
+- **Controles completos de transporte**: **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** y velocidades **`0.5×`**, **`1×`**, **`2×`**, **`4×`**, totalmente accesibles por teclado.
+
+## Exportación de Runbooks Markdown
+
+Haz clic en **Export Runbook (MD)** en GPUI —o usa la CLI— para sintetizar un runbook Markdown estructurado y redactado:
+
+```bash
+# Reproducir una grabación en la terminal
+bssh replay <RECORDING_ID> --speed 2
+
+# Sintetizar un runbook Markdown redactado
+bssh replay <RECORDING_ID> --runbook -o ./incident-runbook.md
+```
+
+## Historial de conexiones
+
+Cambia a la pestaña **Connection History** junto a Replay (o ejecuta `bssh history`) para revisar conexiones pasadas, duraciones y códigos de salida en el entorno activo.

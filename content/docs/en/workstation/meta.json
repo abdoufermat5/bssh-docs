@@ -1,4 +1,4 @@
 {
   "title": "GPUI Workstation",
-  "pages": ["spatial-canvas", "terminals-and-files", "settings-and-vault"]
+  "pages": ["spatial-canvas", "terminals-and-files", "replay", "settings-and-vault"]
 }

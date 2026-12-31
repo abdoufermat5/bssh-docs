@@ -1,9 +1,9 @@
 ---
-title: Gouvernance bssh AI
-description: Serveur MCP gouverné par politiques (28 outils, Landlock V6, audit signé) et Assistant IA en session propulsé par genai 0.7 avec exécution double session et garde-fous stricts.
+title: Serveur MCP & AI Jail
+description: Serveur MCP gouverné par politiques avec 28 outils structurés, confinement Landlock V6, approbations sur diff exact, audit signé et reprise en direct.
 ---
 
-**bssh AI** combine deux capacités complémentaires : la gouvernance **MCP / AI Jail** pour piloter vos agents externes (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) sans jamais exposer vos clés SSH, et un **Assistant IA en session** intégré directement dans le terminal GPU.
+**bssh AI** expose un serveur **Model Context Protocol (MCP)** local pour vos agents externes (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) avec analyse AST, confinement Landlock, approbations sur diff exact et zéro exposition de clés SSH. Pour l'assistant intégré au terminal GPUI, consultez l'[Assistant IA en session](/fr/docs/ai/assistant/).
 
 <ArchitectureFlow variant="ai" />
 
@@ -17,19 +17,6 @@ description: Serveur MCP gouverné par politiques (28 outils, Landlock V6, audit
 6. **Rapports et transcriptions signés** : Chaque appel d'outil, décision, diff et sortie est consigné dans une piste d'audit inviolable (`bssh ai report`).
 
 Dans la station de travail GPUI, la vue **AI Jail** (`Ctrl+6`) s'articule autour de **3 onglets** : `Live Gate & Runs`, `MCP Clients` et `Signed Audit` (la simulation de règles se fait directement en CLI via `bssh ai explain`).
-
-## Assistant IA en session (`Ctrl+Shift+I` / `Cmd+Shift+I`)
-
-Interagissez avec un assistant contextuel directement depuis votre terminal Focus, sans copier-coller manuel :
-
-- **Accès immédiat** : Cliquez sur le bouton **`AI`** de la barre d'outils Focus, ouvrez la palette rapide en ligne avec `Ctrl+Shift+I` (`Cmd+Shift+I` sur macOS), ou faites un clic droit → **Explain with AI** sur une sortie de commande.
-- **Panneau latéral redimensionnable** : Un volet droit repliable (double-clic sur le séparateur pour réinitialiser à `400 px`) offre un rendu Markdown enrichi en streaming (titres, tableaux, listes, code en ligne, blocs de code avec boutons **Copy** et **Insérer** en 1 clic), le raisonnement dépliable, un défilement automatique intelligent avec pastille `↓ Latest`, et l'export de la conversation en Markdown.
-- **Multi-providers `genai 0.7`** : Prend en charge OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, les points de terminaison compatibles OpenAI personnalisés et **Offline Heuristics** via un transport unifié `reqwest 0.13` / `rustls` (`ring`), avec streaming SSE et appel d'outils natif (repli JSON automatique).
-- **Exécution double session** :
-  - **Session courante** : L'assistant observe et agit dans l'onglet actif ; si vous tapez au clavier, seule l'exécution PTY active de la commande est mise en pause, jamais la réflexion ni le streaming du modèle.
-  - **Session agent dédiée** : Lance un onglet PTY parallèle sur le même hôte afin de laisser votre terminal interactif totalement libre.
-- **Garde-fou d'exécution (`ShellAnalyzer` + `DefaultPolicyEngine`)** : Exécution automatique limitée aux commandes strictement `ReadOnly` (maximum **6 étapes consécutives**). Toute mutation affiche une carte d'approbation en ligne proposant **Exécuter**, **Éditer**, **Insérer**, **Recadrer** ou **Ignorer**. Les commandes classées `Destructive` ou `Deny` subissent un blocage strict (**Insérer seulement**).
-- **Masquage réel des secrets** : Avant tout envoi au modèle, `bssh` anonymise les sorties à l'aide d'expressions régulières combinées à la clé BYOK active et aux mots de passe SSH/bastion déverrouillés en mémoire pour l'hôte courant.
 
 ## 28 outils MCP structurés
 

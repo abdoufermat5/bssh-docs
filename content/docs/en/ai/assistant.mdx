@@ -1,0 +1,37 @@
+---
+title: In-Session AI Assistant
+description: Built-in multi-provider BYOK AI panel inside Terminal Focus with SSE streaming, dual-session execution, AST/policy approval cards, and mandatory secret redaction.
+---
+
+Work directly with an AI assistant alongside any live SSH or local shell session—without configuring an external MCP client or pasting sensitive terminal output into a browser.
+
+## Instant Access (`Ctrl+Shift+I` / `⌘⇧I`)
+
+- **Toolbar toggle**: Click the **`AI`** button in the Terminal Focus toolbar to open or collapse the right-hand streaming drawer.
+- **Inline quick palette**: Press `Ctrl+Shift+I` (`Cmd+Shift+I` on macOS) to ask a quick question from anywhere in the workstation.
+- **Context menu & OSC 133**: Right-click terminal output and choose **Explain with AI**, or click **1-Click Diagnose** on any failed OSC 133 / OSC 633 command block.
+
+## Resizable Streaming Panel
+
+- **Drag to resize**: Adjust the drawer width freely (double-click the divider to reset to `400 px`).
+- **Rich streaming Markdown**: Renders headings, tables, lists, inline code, and fenced code blocks with 1-click **Copy** and **Insert** actions for shell commands.
+- **Reasoning & navigation**: Includes collapsible reasoning blocks, smart auto-scroll with a **`↓ Latest`** pill, and 1-click Markdown thread export.
+
+## Multi-Provider BYOK Engine (`genai 0.7`)
+
+Configure your providers once under **Settings → AI & LLM** (`Ctrl+,`):
+
+- **Cloud & Local providers**: OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, Custom OpenAI-compatible endpoints, plus an **Offline (Heuristics)** fallback.
+- **Unified transport**: Runs over a single `reqwest 0.13` / `rustls` (`ring`) stack with SSE streaming and native tool calling (plus automatic JSON fallback for smaller local models).
+- **Encrypted key storage**: API keys are stored in the OS keyring or encrypted `providers.enc` vault (`0600`)—never in plaintext config files.
+
+## Dual-Session Execution Modes
+
+- **Current Session**: Streams approved commands directly into your active PTY. Typing manually pauses active command execution cleanly while model thinking and streaming continue uninterrupted.
+- **Dedicated Agent Session**: Opens a parallel PTY tab on the same host so your interactive shell stays completely free.
+
+## Shared Safety Gate & Mandatory Redaction
+
+- **AST & Policy enforcement**: Reuses `ShellAnalyzer` and `DefaultPolicyEngine`. Strict `ReadOnly` commands can auto-run (capped at **6 consecutive steps**).
+- **Inline Approval Cards**: Mutating or unknown commands pause with **Execute**, **Edit**, **Insert**, **Reframe**, and **Ignore** controls. Commands classified as `Destructive` or `Deny` are hard-blocked from one-click execution (**Insert only**).
+- **Real-time secret scrubbing**: Before any context leaves the terminal, `bssh` redacts extended secret patterns, the active BYOK API key, and already-unlocked in-memory SSH/bastion passwords for the current host (never prompting for vault passphrases or reading other hosts' credentials).

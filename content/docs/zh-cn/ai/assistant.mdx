@@ -1,0 +1,37 @@
+---
+title: 会话内 AI 助手
+description: 内置于 Terminal Focus 的多提供商 BYOK 流式 AI 侧边栏，支持双会话执行、AST/策略审批卡片与强制凭据脱敏。
+---
+
+无需配置外部 MCP 客户端，也不必将敏感终端输出复制到浏览器，直接在任意 SSH 或本地终端旁与 AI 助手协同排障。
+
+## 即时唤起（`Ctrl+Shift+I` / `⌘⇧I`）
+
+- **工具栏开关**：点击 Terminal Focus 工具栏中的 **`AI`** 按钮，展开或收起右侧流式对话抽屉。
+- **行内快捷面板**：按下 `Ctrl+Shift+I`（macOS 为 `Cmd+Shift+I`）随时呼出快捷提问框。
+- **右键菜单与 OSC 133**：在终端输出上右键选择 **Explain with AI**，或在任意失败的 OSC 133 / OSC 633 命令块上点击 **1-Click Diagnose**。
+
+## 可调宽流式侧边栏
+
+- **自由拖拽宽度**：拖动分隔条调整侧边栏宽度（双击分隔条复位至 `400 px`）。
+- **流式富文本 Markdown**：实时渲染标题、表格、列表、行内代码以及带一键 **Copy** 与 **Insert** 按钮的围栏代码块。
+- **推理折叠与导出**：内置可折叠的推理过程区域、带 **`↓ Latest`** 胶囊的智能自动滚动，以及一键导出 Markdown 会话记录。
+
+## 多提供商 BYOK 引擎（`genai 0.7`）
+
+在 **Settings → AI & LLM**（`Ctrl+,`）中一次性配置您的模型与凭据：
+
+- **云端与本地模型全支持**：OpenAI、Anthropic、Gemini、OpenRouter、Groq、DeepSeek、Ollama、**LM Studio**、自定义 OpenAI 兼容端点，以及 **Offline (Heuristics)** 离线启发式回退。
+- **统一传输层**：基于单一 `reqwest 0.13` / `rustls`（`ring`）栈实现 SSE 流式响应与原生工具调用（并为小型本地模型提供 JSON 回退）。
+- **加密密钥存储**：API Key 加密保存在操作系统密钥链或 `providers.enc` 凭据库（`0600`）中，绝不明文落盘。
+
+## 双会话执行模式
+
+- **Current Session（当前会话）**：将获批命令直接流式输入当前 PTY。若您在终端手动输入，仅会安全暂停正在运行的 PTY 命令，模型思考与流式输出不会中断。
+- **Dedicated Agent Session（独立代理会话）**：在同一主机上开启并行的独立 PTY 标签页，让您的交互终端始终畅通。
+
+## 共享安全闸门与强制脱敏
+
+- **AST 与策略强制执行**：复用 `ShellAnalyzer` 与 `DefaultPolicyEngine`。仅严格判定为 `ReadOnly` 的命令允许自动执行（单轮上限 **6 步**）。
+- **行内审批卡片**：变更型或未知命令会暂停并展示 **Execute**、**Edit**、**Insert**、**Reframe** 与 **Ignore** 操作；`Destructive` / `Deny` 级命令严禁一键执行（仅允许 **Insert**）。
+- **实时凭据脱敏**：在上下文发送至模型前，`bssh` 会自动脱敏常见密钥模式、当前激活的 BYOK API Key 以及当前主机已在内存中解锁的 SSH / 跳板机密码。

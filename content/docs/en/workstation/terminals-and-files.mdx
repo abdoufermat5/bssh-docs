@@ -1,6 +1,6 @@
 ---
-title: Terminal Focus, Files & Replay
-description: Multi-split GPU terminals, Smart Broadcast with prod locks, OSC 133/633 in-session AI assistant, SFTP browser, and asciicast session replay.
+title: Terminals, Broadcast & SFTP
+description: Multi-split GPU terminals, Smart Broadcast with prod locks, OSC 133/633 tracking, Fleet Batch Exec, and native SFTP file browser.
 ---
 
 ## Multi-Split Terminal Focus
@@ -41,18 +41,4 @@ Send keystrokes to multiple panes at once while protecting production hosts:
 - Upload, download, inline **Rename**, and confirmation-guarded **Delete** with live transfer progress.
 - Automatically uses unlocked environment password vault credentials (falling back to SCP when native SFTP rejects password auth).
 
-## Live Recording, Replay & Connection History
-
-- Click **Record** (`REC`) in the Terminal Focus toolbar—or enable **Auto-record sessions** in Settings—to capture standard **asciicast v2** recordings in `~/.local/share/bayesian-ssh/recordings/`.
-- Open **Replay** (`Ctrl+7`) to browse clean recording titles tagged with **`AI`** / **`SSH`** badges and filter pills (**All | SSH | AI**), displaying accurate sub-second durations (`<0.1s`, `0.4s`, `MM:SS`, `HH:MM:SS`).
-- Inspect sessions inside a non-wrapping horizontal terminal viewport with a smooth GPU-painted drag-to-seek timeline and command tick markers. Use **Restart**, **`-10%`**, **Play/Pause**, **`+10%`**, and speed pills (**`0.5×`–`4×`**) to control playback, verify hybrid PQC recording signatures, and click **Export Runbook (MD)** to synthesize a clean Markdown runbook.
-- Switch to the **Connection History** tab alongside Replay to browse past sessions, durations, and exit codes.
-
-## Scheduler Workbench (`Ctrl+8`)
-
-Automate recurring SSH checks, PQC audits, encrypted vault backups, inventory syncs, and tunnel health watchdogs without leaving the workstation:
-
-- **One-click Starter Templates**: Pick from pre-built templates (*Nightly PQC Audit*, *Daily Vault Backup*, *Hourly Disk & Uptime*, *Tunnel Watchdog*) or build custom jobs.
-- **Interactive Target Pickers**: Select specific hosts, tags, or groups directly from your Fleet inventory, with explicit **Allow production hosts** and **Allow destructive commands** guardrails.
-- **Flexible Scheduling & OS Timers**: Switch between *Quick Preset*, *Cron Expression*, and *One-Time* runs with a live next-5-runs preview, desktop alerts, vault-backed webhooks, and one-click `systemd --user` / `launchd` timer installation (`Install OS Timer`).
-- **Split Run History & AI Diagnosis**: Inspect execution timelines, auto-loaded per-host stdout/stderr logs with copy buttons, and redacted AI root-cause diagnosis.
+Looking for session recording or unattended jobs? See [Replay & Runbooks](/en/docs/workstation/replay/) (`Ctrl+7`) and [Scheduler & Automation](/en/docs/automation/scheduler/) (`Ctrl+8`).

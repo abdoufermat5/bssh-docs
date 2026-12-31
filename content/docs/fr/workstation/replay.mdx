@@ -1,0 +1,37 @@
+---
+title: Replay & Runbooks
+description: Enregistrez vos sessions terminal en asciicast v2, parcourez la timeline OSC 133, vérifiez les signatures PQC, consultez l'historique et exportez des runbooks Markdown.
+---
+
+Chaque session SSH interactive et chaque exécution assistée par IA peut être enregistrée localement au format **asciicast v2** (`~/.local/share/bayesian-ssh/recordings/`), relue dans la station de travail GPU et convertie en runbook Markdown propre.
+
+## Enregistrer vos sessions
+
+- **Enregistrement manuel** : Cliquez sur **Record** (`REC`) dans la barre d'outils Terminal Focus à tout moment pendant une session.
+- **Enregistrement automatique** : Activez **Auto-record sessions** dans **Settings → Terminal & Logs** (`Ctrl+,`) pour capturer chaque session automatiquement.
+- **Intégrité signée PQC** : Les signatures hybrides `Ed25519 + ML-DSA-65` vérifient que les transcriptions enregistrées n'ont pas été altérées.
+
+## Lecteur Replay GPU (`Ctrl+7`)
+
+Ouvrez **Replay** (`Ctrl+7`) pour explorer et analyser vos enregistrements :
+
+- **Badges d'origine & filtres** : Filtrez instantanément par **All | SSH | AI** avec des titres épurés et des durées précises à la sub-seconde (`<0.1s`, `0.4s`, `MM:SS`, `HH:MM:SS`).
+- **Défilement horizontal fidèle** : Préserve la largeur d'origine du terminal sans couper les longues lignes au milieu des mots.
+- **Timeline GPU à glisser-déposer** : Naviguez au pixel près avec des repères de commandes **OSC 133 / OSC 633** cliquables.
+- **Contrôles complets au clavier** : **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** et vitesses **`0.5×`**, **`1×`**, **`2×`**, **`4×`**.
+
+## Export de Runbooks Markdown
+
+Cliquez sur **Export Runbook (MD)** dans GPUI — ou passez par la CLI — pour synthétiser un runbook Markdown structuré et anonymisé :
+
+```bash
+# Relire un enregistrement dans votre terminal
+bssh replay <RECORDING_ID> --speed 2
+
+# Générer un runbook Markdown anonymisé depuis un enregistrement
+bssh replay <RECORDING_ID> --runbook -o ./incident-runbook.md
+```
+
+## Historique des connexions
+
+Basculez sur l'onglet **Connection History** aux côtés de Replay (ou lancez `bssh history`) pour consulter vos sessions passées, leurs durées et leurs codes de sortie dans l'environnement actif.

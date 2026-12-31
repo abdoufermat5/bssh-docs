@@ -1,6 +1,6 @@
 ---
-title: Terminal Focus, Fichiers & Relecture
-description: Terminaux GPU multi-volets, Smart Broadcast avec verrouillage de production, Assistant IA en session, suivi OSC 133/633, navigateur SFTP et lecteur Replay revu.
+title: Terminaux, Broadcast & SFTP
+description: Terminaux GPU multi-volets, Smart Broadcast avec verrouillage production, suivi OSC 133/633, exécution par lot Fleet et navigateur SFTP natif.
 ---
 
 ## Terminal Focus multi-volets
@@ -46,22 +46,4 @@ Envoyez des frappes clavier vers plusieurs volets simultanément tout en protég
 - Envoi, téléchargement, **Renommage** en ligne et **Suppression** protégée par confirmation, avec suivi de progression des transferts en direct.
 - Utilise automatiquement les identifiants du coffre-fort de mots de passe déverrouillé de l'environnement (avec repli sur SCP lorsque le SFTP natif rejette l'authentification par mot de passe).
 
-## Enregistrement en direct, Relecture & Historique des connexions
-
-- Cliquez sur **Record** (`REC`) dans la barre d'outils Terminal Focus — ou activez **Auto-record sessions** dans les paramètres — pour capturer des enregistrements **asciicast v2** standard dans `~/.local/share/bayesian-ssh/recordings/`.
-- Ouvrez **Replay** (`Ctrl+7`) pour inspecter vos sessions avec un lecteur entièrement repensé :
-  - **Durées précises à la sub-seconde** (`<0.1s`, `0.4s`, `MM:SS`, `HH:MM:SS`) et titres épurés.
-  - **Badges & filtres par origine** : pastilles **`AI`** / **`SSH`** avec filtre instantané (**All | SSH | AI**).
-  - **Défilement horizontal** fidèle à la largeur d'origine (sans coupure au milieu des mots).
-  - **Timeline GPU fluide à glisser-déposer** ponctuée de repères de commandes OSC 133 cliquables, accompagnée des contrôles **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** et des pastilles de vitesse (`0.5×` à `4×`).
-  - Vérification des signatures PQC hybrides et bouton **Export Runbook (MD)** pour synthétiser un runbook Markdown propre.
-- Basculez sur l'onglet **Connection History** aux côtés de Replay pour consulter les sessions passées, leurs durées et leurs codes de sortie.
-
-## Atelier Scheduler (`Ctrl+8`)
-
-Automatisez vos vérifications SSH récurrentes, audits PQC, sauvegardes chiffrées du coffre-fort, synchronisations d'inventaire et surveillance de tunnels directement depuis la station de travail :
-
-- **Modèles de démarrage en 1 clic** : Démarrez à partir de modèles prêts à l'emploi (*Nightly PQC Audit*, *Daily Vault Backup*, *Hourly Disk & Uptime*, *Tunnel Watchdog*) ou créez une tâche sur mesure.
-- **Sélecteurs de cibles interactifs** : Choisissez des hôtes, tags ou groupes directement depuis votre Fleet, avec garde-fous explicites (**Allow production hosts**, **Allow destructive commands**).
-- **Planification flexible & Timers OS** : Basculez entre *Quick Preset*, *Cron Expression* et *One-Time* avec aperçu en direct des 5 prochaines exécutions, notifications bureau, webhooks chiffrés dans le coffre-fort et installation en 1 clic du timer `systemd --user` / `launchd` (**Install OS Timer**).
-- **Historique scindé & Diagnostic IA** : Consultez la timeline d'exécution, les journaux `stdout`/`stderr` chargés automatiquement par cible (avec bouton Copier) et le diagnostic IA anonymisé.
+Pour l'enregistrement de sessions ou les tâches automatisées, consultez [Replay & Runbooks](/fr/docs/workstation/replay/) (`Ctrl+7`) et [Scheduler & Automatisation](/fr/docs/automation/scheduler/) (`Ctrl+8`).

@@ -1,0 +1,67 @@
+---
+title: Scheduler 计划任务与自动化
+description: 通过原生工作台、CLI、系统定时器、生产安全闸门、加密 Webhook 与 AI 根因诊断，在 SSH 集群上运行无人值守的 Cron、预设及一次性任务。
+---
+
+Bayesian SSH 内置基于 SQLite 的 **Scheduler 自动化引擎**，完整贯通 GPUI 工作站（`Ctrl+8`）、CLI（`bssh schedule`）、操作系统定时器（`systemd --user` / `launchd`）以及 6 个受策略管控的 MCP 工具。
+
+## GPUI Scheduler 工作台（`Ctrl+8`）
+
+按下 `Ctrl+8` 打开 **Scheduler**，在清晰的主从双栏界面中管理所有无人值守任务：
+
+- **一键入门模板**：直接选用内置模板——*Nightly PQC Audit*、*Daily Vault Backup*、*Hourly Disk & Uptime* 与 *Tunnel Watchdog*——或从空白草稿开始自定义。
+- **可视化操作卡片**：支持 **Shell Command**、**Saved Snippet**、**PQC Audit**、**Inventory Sync**、**Vault Backup**、**Tunnel Health** 与 **AI Digest** 七种动作类型。
+- **交互式 Fleet 目标选择器**：直接从实时 Fleet 资产中点选 **Workspace Local**、**All Hosts**、**By Tag**、**By Group** 或 **Specific Hosts**（内联标注 `PROD` 主机，告别手动输入 UUID）。
+- **按模式切换调度与实时预览**：支持 **Quick Preset**（`every_5m`、`every_15m`、`every_30m`、`hourly`、`daily_0200`、`weekly_sun`）、5 字段 **Cron Expression** 与 **One-Time**（ISO 时间戳或相对延迟 `+15m`、`+2h`），自由切换 `Local` / `UTC` 时区并实时预览未来 5 次运行时间。
+- **分栏执行历史与 AI 诊断**：顶部为时间轴列表，下方独立滚动展示自动加载的单机 `STDOUT`/`STDERR` 日志（一键复制）以及脱敏后的 AI 根因诊断与修复建议。
+- **安全防误触操作**：支持卡片内联开关启停、一键 **Dry Run** / **Run Now**、快速复制草稿，以及受确认弹窗保护的安全删除。
+
+## CLI 工作流（`bssh schedule`）
+
+通过 CLI 创建或修改的计划任务会即时同步到 GPUI 工作站：
+
+```bash
+# 每日凌晨对所有已保存 SSH 主机执行后量子 KEX 审计
+bssh schedule add nightly-pqc --preset daily_0200 --pqc-audit --all
+
+# 每小时检查带 "web" 标签主机的磁盘与负载，失败时自动触发 AI 诊断
+bssh schedule add web-disk --cron "0 * * * *" --cmd "df -hT && uptime" --tag web --ai-analysis on_failure
+
+# 15 分钟后执行一次加密的工作区密码库备份
+bssh schedule add pre-upgrade-backup --at "+15m" --backup --encrypt-export --local
+
+# 查看任务、演练（dry-run）以及检索单机日志
+bssh schedule list
+bssh schedule show nightly-pqc
+bssh schedule run web-disk --dry-run
+bssh schedule history web-disk -n 10
+bssh schedule logs <RUN_ID>
+```
+
+## 无人值守运行器与系统定时器
+
+只要 `bayesian-ssh-gpui` 处于运行状态，内置运行器（**In-App Runner**）会自动调度到期任务。若需在关闭桌面端后持续执行，可安装系统级定时器或运行独立守护进程：
+
+```bash
+# 安装 systemd --user 定时器（Linux）或 launchd 代理（macOS）
+bssh schedule install-timer
+
+# 卸载系统定时器
+bssh schedule install-timer --uninstall
+
+# 或手动在前台运行守护循环
+bssh schedule daemon --interval 5
+```
+
+也可直接在 GPUI 工作站 Scheduler 顶部栏点击 **Install OS Timer** 一键安装。
+
+## 安全闸门、执行策略与 Webhook 通知
+
+- **生产主机锁（`--allow-prod`）**：默认跳过带有生产标记或标签的主机，除非在任务中显式放行。
+- **高危操作锁（`--allow-destructive`）**：标记为破坏性的命令片段必须显式授权后才允许无人值守执行。
+- **并发与休眠补跑策略**：可配置 `--concurrency`（`skip`、`queue`、`cancel_previous`）、`--missed`（`skip`、`run_once_on_wake`）、`--timeout` 与 `--retries`。
+- **桌面通知与加密 Webhook**：支持原生桌面提醒及 **Generic JSON**、**Slack**、**Discord**、**ntfy** Webhook。Webhook 地址与掩码显示的 Bearer Token 均加密存储于工作区凭据库，绝不明文落盘。
+
+## MCP 自动化工具
+
+接入 `bssh ai mcp` 的外部 AI 代理可在策略审批框架下使用 6 个专属工具管理计划任务：`schedule_list`、`schedule_get`、`schedule_history`、`schedule_create`、`schedule_toggle` 与 `schedule_trigger`。

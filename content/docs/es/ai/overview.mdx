@@ -1,27 +1,11 @@
 ---
-title: Gobernanza de bssh AI
-description: Asistente IA en sesión con genai 0.7 y servidor MCP gobernado por políticas con 28 herramientas estructuradas, jaulas Landlock, aprobaciones de diff exacto, auditoría firmada y traspaso en vivo.
+title: Servidor MCP y AI Jail
+description: Servidor MCP gobernado por políticas con 28 herramientas estructuradas, jaulas Landlock V6, aprobaciones de diff exacto, auditoría firmada y traspaso en vivo.
 ---
 
-**bssh AI** combina un **Asistente IA en sesión** integrado directamente en el terminal GPUI con un servidor local de **Model Context Protocol (MCP)** para agentes de programación y operaciones externos (Claude Code, Codex, Cursor, VS Code, omp, Antigravity), sin exponer jamás tus claves SSH ni permitir mutaciones sin control.
+**bssh AI** expone un servidor local **Model Context Protocol (MCP)** para agentes externos (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) con análisis AST, jaula Landlock V6, aprobaciones de diff exacto y cero exposición de claves SSH. Para el asistente integrado en GPUI, consulta el [Asistente IA en sesión](/es/docs/ai/assistant/).
 
 <ArchitectureFlow variant="ai" />
-
-## Asistente IA en sesión (`Ctrl+Shift+I` / `Cmd+Shift+I`)
-
-Habla con un modelo directamente sobre el contexto vivo de tu terminal sin cambiar de ventana ni copiar y pegar salidas sensibles:
-
-- **Tres puntos de acceso**: botón **`AI`** directo en la barra de herramientas de Focus, paleta rápida en línea (`Ctrl+Shift+I` / `Cmd+Shift+I`) y menú contextual con clic derecho **`Explain with AI`**.
-- **Panel lateral redimensionable y plegable**: se despliega a la derecha del terminal (haz doble clic en el divisor para restablecerlo a `400 px`). Incluye renderizador Markdown en streaming (encabezados, tablas, listas, código en línea y bloques cercados con **Copy** e **Insert** en 1 clic), razonamiento plegable, auto-scroll inteligente con píldora **`↓ Latest`** y exportación a Markdown.
-- **Impulsado por `genai 0.7`**: compatibilidad unificada con OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, proveedores personalizados compatibles con OpenAI y **Offline Heuristics** sobre un único transporte `reqwest 0.13` / `rustls` (`ring`), con streaming SSE y llamadas a herramientas nativas (más respaldo JSON).
-- **Ejecución de doble sesión**:
-  - **Current Session**: el agente trabaja sobre la pestaña actual; si escribes manualmente en el terminal, solo se pausa la ejecución activa del comando PTY, nunca la generación ni el streaming de respuesta.
-  - **Dedicated Agent Session**: abre una pestaña PTY paralela en el mismo host para que puedas seguir operando sin interrupciones.
-- **Puerta de seguridad (`ShellAnalyzer` + `DefaultPolicyEngine`)**:
-  - Auto-ejecución estricta únicamente para comandos `ReadOnly` (máximo **6 pasos consecutivos**).
-  - Tarjeta de aprobación en línea para acciones que requieren confirmación con **Execute**, **Edit**, **Insert**, **Reframe** e **Ignore**.
-  - Bloqueo estricto en comandos `Destructive` / `Deny` (solo permite **Insert** para revisión manual).
-- **Censura real de secretos**: redacta secretos antes de enviar contexto al proveedor mediante expresiones regulares, la clave BYOK activa y las contraseñas SSH/bastión desbloqueadas en memoria para el host actual.
 
 ## Gobernanza MCP y vista AI Jail (`Ctrl+6`)
 

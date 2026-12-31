@@ -1,0 +1,37 @@
+---
+title: Assistant IA en session
+description: Panneau IA BYOK multi-fournisseurs intégré à Terminal Focus avec streaming SSE, exécution double session, cartes d'approbation AST/politiques et masquage des secrets.
+---
+
+Interagissez avec un assistant IA contextuel directement à côté de n'importe quelle session SSH ou locale — sans configurer de client MCP externe ni copier-coller de sorties sensibles dans un navigateur.
+
+## Accès instantané (`Ctrl+Shift+I` / `⌘⇧I`)
+
+- **Bouton barre d'outils** : Cliquez sur **`AI`** dans la barre d'outils Terminal Focus pour ouvrir ou replier le volet latéral droit.
+- **Palette rapide en ligne** : Appuyez sur `Ctrl+Shift+I` (`Cmd+Shift+I` sur macOS) pour poser une question rapide depuis le terminal.
+- **Menu contextuel & OSC 133** : Faites un clic droit sur une sortie → **Explain with AI**, ou cliquez sur **1-Click Diagnose** sur tout bloc de commande OSC 133 / OSC 633 en échec.
+
+## Panneau de streaming redimensionnable
+
+- **Redimensionnement libre** : Glissez le séparateur pour ajuster la largeur (double-clic pour réinitialiser à `400 px`).
+- **Markdown enrichi en streaming** : Affiche titres, tableaux, listes, code en ligne et blocs de code avec boutons **Copy** et **Insert** en 1 clic.
+- **Raisonnement & export** : Inclut des blocs de raisonnement dépliables, un défilement automatique intelligent avec pastille **`↓ Latest`** et l'export complet de la conversation en Markdown.
+
+## Moteur BYOK multi-providers (`genai 0.7`)
+
+Configurez vos fournisseurs dans **Settings → AI & LLM** (`Ctrl+,`) :
+
+- **Fournisseurs Cloud & Locaux** : OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, points de terminaison compatibles OpenAI personnalisés et **Offline (Heuristics)**.
+- **Transport unifié** : Repose sur un unique transport `reqwest 0.13` / `rustls` (`ring`) avec streaming SSE et appel d'outils natif (avec repli JSON automatique pour les modèles locaux plus petits).
+- **Stockage chiffré des clés** : Les clés API sont enregistrées dans le trousseau OS ou le coffre chiffré `providers.enc` (`0600`), jamais en clair.
+
+## Modes d'exécution double session
+
+- **Current Session** : L'assistant agit directement dans l'onglet actif. Si vous tapez au clavier, seule l'exécution PTY active est mise en pause — la réflexion et le streaming continuent sans interruption.
+- **Dedicated Agent Session** : Ouvre un onglet PTY parallèle sur le même hôte afin de laisser votre terminal interactif totalement libre.
+
+## Garde-fou partagé & Masquage obligatoire
+
+- **Analyse AST & Politiques** : Réutilise `ShellAnalyzer` et `DefaultPolicyEngine`. Seules les commandes strictement `ReadOnly` peuvent s'exécuter automatiquement (plafonnées à **6 étapes consécutives**).
+- **Cartes d'approbation en ligne** : Toute commande mutatrice ou inconnue se met en pause avec **Execute**, **Edit**, **Insert**, **Reframe** et **Ignore**. Les commandes `Destructive` / `Deny` subissent un blocage strict (**Insert uniquement**).
+- **Masquage temps réel des secrets** : Avant tout envoi au modèle, `bssh` anonymise les motifs secrets, la clé BYOK active et les mots de passe SSH/bastion déverrouillés en mémoire pour l'hôte courant.

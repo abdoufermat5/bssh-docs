@@ -1,0 +1,37 @@
+---
+title: Asistente IA en sesión
+description: Panel IA BYOK multiproveedor integrado en Terminal Focus con streaming SSE, ejecución de doble sesión, tarjetas de aprobación AST/políticas y censura obligatoria de secretos.
+---
+
+Trabaja directamente con un asistente de IA junto a cualquier sesión SSH o shell local, sin configurar un cliente MCP externo ni pegar salidas sensibles en un navegador.
+
+## Acceso instantáneo (`Ctrl+Shift+I` / `⌘⇧I`)
+
+- **Botón en barra de herramientas**: Haz clic en **`AI`** en Terminal Focus para abrir o plegar el panel lateral derecho.
+- **Paleta rápida en línea**: Pulsa `Ctrl+Shift+I` (`Cmd+Shift+I` en macOS) para consultar al instante desde cualquier pestaña.
+- **Menú contextual y OSC 133**: Haz clic derecho sobre la salida → **Explain with AI**, o usa **1-Click Diagnose** en cualquier bloque de comando fallido detectado por OSC 133 / OSC 633.
+
+## Panel de streaming redimensionable
+
+- **Arrastra para redimensionar**: Ajusta el ancho del panel libremente (doble clic en el divisor para restablecer a `400 px`).
+- **Markdown enriquecido en streaming**: Renderiza encabezados, tablas, listas, código en línea y bloques cercados con acciones **Copy** e **Insert** en 1 clic.
+- **Razonamiento y exportación**: Incluye bloques de razonamiento plegables, auto-scroll inteligente con píldora **`↓ Latest`** y exportación completa de la conversación a Markdown.
+
+## Motor BYOK multiproveedor (`genai 0.7`)
+
+Configura tus proveedores en **Settings → AI & LLM** (`Ctrl+,`):
+
+- **Proveedores Cloud y Locales**: OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, endpoints personalizados compatibles con OpenAI y **Offline (Heuristics)**.
+- **Transporte unificado**: Funciona sobre `reqwest 0.13` / `rustls` (`ring`) con streaming SSE y llamadas a herramientas nativas (más respaldo JSON automático para modelos locales pequeños).
+- **Almacenamiento cifrado**: Las claves API se guardan en el llavero del SO o en la bóveda cifrada `providers.enc` (`0600`), nunca en texto plano.
+
+## Ejecución de doble sesión
+
+- **Current Session**: Envía comandos aprobados al PTY activo. Si escribes manualmente, solo se pausa la ejecución activa del PTY mientras el pensamiento y el streaming continúan sin interrupciones.
+- **Dedicated Agent Session**: Abre una pestaña PTY paralela en el mismo host para mantener libre tu sesión interactiva.
+
+## Puerta de seguridad y censura obligatoria
+
+- **Análisis AST y Políticas**: Reutiliza `ShellAnalyzer` y `DefaultPolicyEngine`. Solo los comandos estrictamente `ReadOnly` pueden auto-ejecutarse (con límite de **6 pasos consecutivos**).
+- **Tarjetas de aprobación en línea**: Las mutaciones o comandos desconocidos se pausan con **Execute**, **Edit**, **Insert**, **Reframe** e **Ignore**. Los comandos `Destructive` / `Deny` quedan bloqueados para ejecución directa (**solo Insert**).
+- **Censura real de secretos**: Antes de enviar contexto al proveedor, `bssh` redacta patrones secretos, la clave BYOK activa y las contraseñas SSH/bastión desbloqueadas en memoria para el host actual.

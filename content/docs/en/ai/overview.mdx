@@ -1,9 +1,9 @@
 ---
-title: bssh AI Governance
-description: Policy-governed MCP server with 28 structured tools, Landlock jails, exact-diff approvals, signed audit logs, and an in-session AI assistant.
+title: MCP Server & AI Jail
+description: Policy-governed MCP server with 28 structured tools, Landlock V6 jails, exact-diff approvals, signed audit logs, and live terminal handoff.
 ---
 
-**bssh AI** combines two complementary workflows: a local **Model Context Protocol (MCP)** server for external coding and operations agents (Claude Code, Codex, Cursor, VS Code, omp, Antigravity), and a built-in **In-Session AI Assistant** right inside Terminal Focus—both enforcing strict AST analysis, secret redaction, and explicit mutation approvals without exposing your SSH keys.
+**bssh AI** exposes a local **Model Context Protocol (MCP)** server for external coding and operations agents (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) with strict AST analysis, Landlock sandboxing, exact-diff approvals, and zero SSH key exposure. For interactive terminal assistance inside GPUI, see the [In-Session AI Assistant](/en/docs/ai/assistant/).
 
 <ArchitectureFlow variant="ai" />
 
@@ -37,14 +37,3 @@ bssh ai explain --host web-prod "journalctl -u nginx -n 50"
 bssh ai explain --host web-prod "systemctl reload nginx"
 # decision: ask - profile.operate: mutation requires explicit approval
 ```
-
-## In-Session AI Assistant (`Ctrl+Shift+I` / `Cmd+Shift+I`)
-
-Work directly with an AI assistant alongside any live SSH or local shell session—without setting up an external MCP client:
-
-- **Instant access**: Click the **`AI`** toggle button in the Terminal Focus toolbar, press `Ctrl+Shift+I` (`Cmd+Shift+I` on macOS) to open the inline quick palette, or right-click terminal output and select **Explain with AI**.
-- **Resizable streaming panel**: Opens as a collapsible right-side drawer (double-click the divider to reset to `400 px`). Features a rich streaming Markdown renderer (headings, tables, lists, inline code, and fenced code blocks with 1-click **Copy** and **Insert** for shell blocks), collapsible reasoning blocks, smart auto-scroll with a **`↓ Latest`** pill, and Markdown thread export.
-- **Multi-provider BYOK engine (`genai 0.7`)**: Connects to Cloud and Local providers—OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Ollama, **LM Studio**, Custom OpenAI-compatible endpoints, plus an **Offline (Heuristics)** fallback—over a single `reqwest 0.13` / `rustls` (`ring`) transport with SSE streaming and native tool calling (plus a JSON fallback for smaller local models).
-- **Dual-session execution**: Toggle between **Current Session** (streams commands directly into your active PTY; typing manually during *active* command execution pauses automation cleanly while thinking/streaming keeps running uninterrupted) and **Dedicated Agent Session** (runs in a parallel PTY tab on the same host).
-- **Shared safety gate**: Reuses `ShellAnalyzer` and `DefaultPolicyEngine`. Strict `ReadOnly` commands auto-run (capped at **6 consecutive steps**). Mutating or unknown commands pause with an inline **Approval Card** offering **Execute**, **Edit**, **Insert**, **Reframe**, and **Ignore**. `Destructive` / `Deny` commands are blocked from one-click execution (**Insert only**).
-- **Mandatory secret redaction**: Before any prompt leaves the terminal, `bssh` scrubs extended secret regex patterns, the active BYOK API key, and already-unlocked in-memory SSH/bastion passwords for the current host (never prompting for a vault passphrase or reading other hosts' secrets).

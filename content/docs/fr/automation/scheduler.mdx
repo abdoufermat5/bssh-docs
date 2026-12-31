@@ -1,0 +1,67 @@
+---
+title: Scheduler & Automatisation
+description: Exécutez des tâches cron, préréglées ou ponctuelles sur votre flotte SSH avec timers OS, garde-fous production, webhooks chiffrés et diagnostic IA.
+---
+
+Bayesian SSH intègre un **Scheduler** persisté en SQLite disponible dans la station de travail GPUI (`Ctrl+8`), en CLI (`bssh schedule`), via des timers natifs de l'OS (`systemd --user` / `launchd`) et à travers 6 outils MCP gouvernés par politiques.
+
+## Atelier Scheduler GPUI (`Ctrl+8`)
+
+Ouvrez **Scheduler** (`Ctrl+8`) pour piloter vos automatisations sans surveillance depuis un espace maître-détail épuré :
+
+- **Modèles de démarrage en 1 clic** : Démarrez instantanément depuis des modèles prêts à enregistrer — *Nightly PQC Audit*, *Daily Vault Backup*, *Hourly Disk & Uptime* ou *Tunnel Watchdog* — ou créez une tâche personnalisée.
+- **Cartes d'action visuelles** : Choisissez entre **Shell Command**, **Saved Snippet**, **PQC Audit**, **Inventory Sync**, **Vault Backup**, **Tunnel Health** et **AI Digest**.
+- **Sélecteurs de cibles Fleet interactifs** : Ciblez **Workspace Local**, **All Hosts**, **By Tag**, **By Group** ou **Specific Hosts** directement depuis votre inventaire Fleet (avec indicateurs `PROD` intégrés, sans jamais taper d'UUID).
+- **Planification contextuelle & aperçu en direct** : Sélectionnez un **Quick Preset** (`every_5m`, `every_15m`, `every_30m`, `hourly`, `daily_0200`, `weekly_sun`), une **Cron Expression** à 5 champs ou une exécution **One-Time** (horodatage ISO ou délai relatif `+15m`, `+2h`) en heure `Local` ou `UTC`, avec aperçu immédiat des 5 prochaines exécutions.
+- **Historique scindé & Diagnostic IA** : Parcourez la timeline des exécutions avec chargement automatique des journaux `STDOUT`/`STDERR` par cible (avec bouton Copier en 1 clic) et diagnostic IA anonymisé.
+- **Contrôles sûrs** : Activez/mettez en pause via un switch visuel, lancez un **Dry Run** ou **Run Now** depuis la liste ou l'en-tête, dupliquez un job en 1 clic et supprimez sous modale de confirmation.
+
+## Flux CLI (`bssh schedule`)
+
+Chaque tâche créée en CLI est immédiatement visible dans la station de travail GPUI et inversement :
+
+```bash
+# Audit KEX post-quantique nocturne sur tous les hôtes SSH enregistrés
+bssh schedule add nightly-pqc --preset daily_0200 --pqc-audit --all
+
+# Vérification disque horaire sur les hôtes tagués "web" avec diagnostic IA en cas d'échec
+bssh schedule add web-disk --cron "0 * * * *" --cmd "df -hT && uptime" --tag web --ai-analysis on_failure
+
+# Sauvegarde chiffrée ponctuelle du workspace dans 15 minutes
+bssh schedule add pre-upgrade-backup --at "+15m" --backup --encrypt-export --local
+
+# Lister les jobs, simuler un dry run et consulter les journaux par cible
+bssh schedule list
+bssh schedule show nightly-pqc
+bssh schedule run web-disk --dry-run
+bssh schedule history web-disk -n 10
+bssh schedule logs <RUN_ID>
+```
+
+## Exécution sans surveillance & Timers OS
+
+Les tâches s'exécutent automatiquement tant que `bayesian-ssh-gpui` est ouvert (la barre supérieure indique **In-App Runner**). Pour poursuivre les exécutions lorsque l'application est fermée, installez le timer natif de votre OS ou lancez le démon :
+
+```bash
+# Installer le timer systemd --user (Linux) ou l'agent launchd (macOS)
+bssh schedule install-timer
+
+# Supprimer le timer OS installé
+bssh schedule install-timer --uninstall
+
+# Ou lancer manuellement la boucle démon au premier plan
+bssh schedule daemon --interval 5
+```
+
+Vous pouvez aussi cliquer sur **Install OS Timer** directement dans la barre supérieure du Scheduler dans l'interface GPUI.
+
+## Garde-fous, Politique d'exécution & Webhooks
+
+- **Verrou production (`--allow-prod`)** : Les hôtes marqués ou tagués production sont ignorés tant que l'option n'est pas explicitement activée sur la tâche.
+- **Verrou destructif (`--allow-destructive`)** : Les snippets ou actions classés destructifs exigent une autorisation explicite.
+- **Chevauchement & rattrapage au réveil** : Configurez `--concurrency` (`skip`, `queue`, `cancel_previous`), `--missed` (`skip`, `run_once_on_wake`), `--timeout` et `--retries`.
+- **Notifications & Webhooks** : Activez les alertes bureau natives et des webhooks **Generic JSON**, **Slack**, **Discord** ou **ntfy**. Les URLs et jetons Bearer (masqués à l'écran) sont stockés chiffrés dans le coffre-fort du workspace, jamais en clair dans SQLite ni dans les logs.
+
+## Outils MCP d'automatisation
+
+Les agents IA connectés via `bssh ai mcp` peuvent consulter et piloter vos tâches planifiées sous contrôle de vos politiques grâce à 6 outils dédiés : `schedule_list`, `schedule_get`, `schedule_history`, `schedule_create`, `schedule_toggle` et `schedule_trigger`.

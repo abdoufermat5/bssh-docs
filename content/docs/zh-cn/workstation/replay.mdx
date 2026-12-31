@@ -1,0 +1,37 @@
+---
+title: 回放与运维手册（Replay & Runbooks）
+description: 以 asciicast v2 格式录制终端会话，通过 OSC 133 命令刻度拖拽回放，校验 PQC 签名，查看连接历史并导出 Markdown 运维手册。
+---
+
+每一场交互式 SSH 会话与 AI 辅助排查均可本地保存为标准 **asciicast v2** 录制文件（`~/.local/share/bayesian-ssh/recordings/`），在 GPU 工作站中随时回放，并一键提炼为整洁的 Markdown 运维手册。
+
+## 录制会话
+
+- **手动录制**：在 Terminal Focus 工具栏中随时点击 **Record**（`REC`）。
+- **自动录制**：在 **Settings → Terminal & Logs**（`Ctrl+,`）中开启 **Auto-record sessions**，自动记录每次会话。
+- **PQC 混合签名校验**：采用 `Ed25519 + ML-DSA-65` 混合签名验证录制内容未被篡改。
+
+## GPU 回放播放器（`Ctrl+7`）
+
+按下 `Ctrl+7` 打开 **Replay** 视图：
+
+- **来源徽章与快速筛选**：按 **All | SSH | AI** 即时过滤，展示简洁标题与亚秒级精确时长（`<0.1s`、`0.4s`、`MM:SS`、`HH:MM:SS`）。
+- **水平滚动原宽视图**：完整保留终端原始列宽，绝不在单词中间强行折行。
+- **GPU 拖拽时间轴**：支持直接拖拽定位（Drag-to-seek），并提供可点击跳转的 **OSC 133 / OSC 633** 命令刻度标记。
+- **完整键盘播放控制**：支持 **Restart**、`-10%`、**Play/Pause**、`+10%` 与倍速胶囊（`0.5×`、`1×`、`2×`、`4×`）。
+
+## 导出 Markdown 运维手册
+
+在 GPUI 中点击 **Export Runbook (MD)**，或使用 CLI 将录制提炼为脱敏后的 Markdown 手册：
+
+```bash
+# 在终端内回放录制文件
+bssh replay <RECORDING_ID> --speed 2
+
+# 自动提炼生成脱敏的 Markdown 运维手册
+bssh replay <RECORDING_ID> --runbook -o ./incident-runbook.md
+```
+
+## 连接历史
+
+切换至 Replay 旁的 **Connection History** 标签页（或运行 `bssh history`），即可按当前环境查看历史连接主机、持续时长与退出码。

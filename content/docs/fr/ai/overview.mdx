@@ -1,6 +1,6 @@
 ---
 title: Gouvernance bssh AI
-description: Serveur MCP gouverné par politiques (22 outils, Landlock V6, audit signé) et Assistant IA en session propulsé par genai 0.7 avec exécution double session et garde-fous stricts.
+description: Serveur MCP gouverné par politiques (28 outils, Landlock V6, audit signé) et Assistant IA en session propulsé par genai 0.7 avec exécution double session et garde-fous stricts.
 ---
 
 **bssh AI** combine deux capacités complémentaires : la gouvernance **MCP / AI Jail** pour piloter vos agents externes (Claude Code, Codex, Cursor, VS Code, omp, Antigravity) sans jamais exposer vos clés SSH, et un **Assistant IA en session** intégré directement dans le terminal GPU.
@@ -31,7 +31,7 @@ Interagissez avec un assistant contextuel directement depuis votre terminal Focu
 - **Garde-fou d'exécution (`ShellAnalyzer` + `DefaultPolicyEngine`)** : Exécution automatique limitée aux commandes strictement `ReadOnly` (maximum **6 étapes consécutives**). Toute mutation affiche une carte d'approbation en ligne proposant **Exécuter**, **Éditer**, **Insérer**, **Recadrer** ou **Ignorer**. Les commandes classées `Destructive` ou `Deny` subissent un blocage strict (**Insérer seulement**).
 - **Masquage réel des secrets** : Avant tout envoi au modèle, `bssh` anonymise les sorties à l'aide d'expressions régulières combinées à la clé BYOK active et aux mots de passe SSH/bastion déverrouillés en mémoire pour l'hôte courant.
 
-## 22 outils MCP structurés
+## 28 outils MCP structurés
 
 | Catégorie | Outils |
 | --- | --- |
@@ -39,6 +39,7 @@ Interagissez avec un assistant contextuel directement depuis votre terminal Focu
 | **Observation en lecture seule** | `observe`, `run_readonly`, `read_file`, `search_logs`, `fetch_artifact` |
 | **Mutations encadrées** | `run`, `run_many`, `edit_file`, `push_file`, `propose_change`, `apply_change`, `undo`, `service` |
 | **Tunnels & Approbations** | `open_tunnel`, `close_tunnel`, `request_access`, `wait_approval`, `handoff_session` |
+| **Automatisation planifiée** | `schedule_list`, `schedule_get`, `schedule_history`, `schedule_create`, `schedule_toggle`, `schedule_trigger` |
 
 ## Tester les décisions avant de connecter un agent
 

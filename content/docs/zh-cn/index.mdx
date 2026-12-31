@@ -18,7 +18,7 @@ description: 纯 Rust 编写的 SSH 会话管理器、GPU 加速空间工作站�
 - **贝叶斯模糊搜索**：输入任意主机片段即可连接（`bssh connect webprod`）。系统会结合最近访问时间、使用频率、连接成功率、当前 Git 仓库/分支、时段以及上一步跳转上下文对主机进行排序（可通过 `bssh why` 查看）。
 - **原生 GPUI 空间工作站**：交互式拓扑画布、1/2/3 分栏终端专注模式（Terminal Focus）、带生产环境锁的智能广播（Smart Broadcast）、OSC 133 一键错误诊断、SFTP 文件浏览器、asciicast 录制/回放，以及支持按需启停各个模块的自定义 Floating Dock。
 - **多云与基础设施路由**：原生支持直连 SSH、跳板机、Kerberos、AWS SSM (`ssm://`)、GCP IAP (`iap://`)、Cloudflare Access (`cloudflared://`)、Azure Bastion (`az-bastion://`)、Proxmox (`pve://`)、vSphere (`vsphere://`)、Kubernetes (`k8s://`) 和 Docker (`docker://`)。
-- **bssh AI**：为 Claude Code、Codex、Cursor、VS Code、omp 与 Antigravity 提供 22 个结构化 MCP 工具。只读检查运行在 Landlock 沙箱中；变更操作会暂停等待精确 diff 审批；实时终端接管（Live Terminal Handoff）可让您随时接手任意会话。
+- **bssh AI**：为 Claude Code、Codex、Cursor、VS Code、omp 与 Antigravity 提供 28 个结构化 MCP 工具（包含计划任务自动化）。只读检查运行在 Landlock 沙箱中；变更操作会暂停等待精确 diff 审批；实时终端接管（Live Terminal Handoff）可让您随时接手任意会话。
 - **bssh Teams 与 Pair Ops 端到端加密**：零知识加密主机库、带外（Out-of-Band）指纹校验、带签名的审计日志、无人值守团队代理以及基于 AES-256-GCM 的协作式 Pair Ops 会话。
 
 <Cards>

@@ -56,3 +56,12 @@ Envoyez des frappes clavier vers plusieurs volets simultanément tout en protég
   - **Timeline GPU fluide à glisser-déposer** ponctuée de repères de commandes OSC 133 cliquables, accompagnée des contrôles **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** et des pastilles de vitesse (`0.5×` à `4×`).
   - Vérification des signatures PQC hybrides et bouton **Export Runbook (MD)** pour synthétiser un runbook Markdown propre.
 - Basculez sur l'onglet **Connection History** aux côtés de Replay pour consulter les sessions passées, leurs durées et leurs codes de sortie.
+
+## Atelier Scheduler (`Ctrl+8`)
+
+Automatisez vos vérifications SSH récurrentes, audits PQC, sauvegardes chiffrées du coffre-fort, synchronisations d'inventaire et surveillance de tunnels directement depuis la station de travail :
+
+- **Modèles de démarrage en 1 clic** : Démarrez à partir de modèles prêts à l'emploi (*Nightly PQC Audit*, *Daily Vault Backup*, *Hourly Disk & Uptime*, *Tunnel Watchdog*) ou créez une tâche sur mesure.
+- **Sélecteurs de cibles interactifs** : Choisissez des hôtes, tags ou groupes directement depuis votre Fleet, avec garde-fous explicites (**Allow production hosts**, **Allow destructive commands**).
+- **Planification flexible & Timers OS** : Basculez entre *Quick Preset*, *Cron Expression* et *One-Time* avec aperçu en direct des 5 prochaines exécutions, notifications bureau, webhooks chiffrés dans le coffre-fort et installation en 1 clic du timer `systemd --user` / `launchd` (**Install OS Timer**).
+- **Historique scindé & Diagnostic IA** : Consultez la timeline d'exécution, les journaux `stdout`/`stderr` chargés automatiquement par cible (avec bouton Copier) et le diagnostic IA anonymisé.

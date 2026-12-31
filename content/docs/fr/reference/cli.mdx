@@ -27,6 +27,7 @@ description: Référence complète des commandes pour bssh, bssh credentials, bs
 | `bssh upload <LOCAL> <TARGET:REMOTE>` | Envoie des fichiers ou répertoires en parallèle sur plusieurs hôtes. |
 | `bssh tunnel add\|start\|stop\|status\|remove` | Gère les tunnels SSH persistants `-L`, `-R` et `-D`. |
 | `bssh snippet add\|list\|run\|remove` | Enregistre et exécute des snippets de commandes paramétrés `{{var}}`. |
+| `bssh schedule list\|show\|add\|edit\|enable\|disable\|remove\|run\|history\|logs\|daemon\|install-timer` | Gère les tâches planifiées sans surveillance, dry runs, journaux par cible et timers OS (`systemd`/`launchd`). |
 | `bssh history [-c HOST] [--days N] [--failed]` | Inspecte l'historique des connexions et les codes de sortie. |
 | `bssh replay <ID> [--speed N] [--runbook -o FILE]` | Relit un enregistrement asciicast v2 ou synthétise un runbook Markdown. |
 | `bssh sessions list` | Inspecte les sessions distantes `bssh-mux` actives. |

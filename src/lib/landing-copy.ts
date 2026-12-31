@@ -35,7 +35,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     ctaSecondary: 'Connect an AI agent',
     metrics: [
       { value: '100% Rust', label: 'Native GPUI — zero Electron or WebKit' },
-      { value: '22 Tools', label: 'Policy-governed MCP server for AI agents' },
+      { value: '28 Tools', label: 'Policy-governed MCP server for AI agents' },
       { value: '10 Sources', label: 'SSH, AWS, GCP, Azure, K8s, Proxmox & more' },
       { value: 'ML-KEM-768', label: 'Post-quantum hybrid readiness & audits' },
     ],
@@ -106,7 +106,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     ctaSecondary: 'Connecter un agent IA',
     metrics: [
       { value: '100 % Rust', label: 'GPUI natif — zéro Electron ni WebKit' },
-      { value: '22 outils', label: 'Serveur MCP gouverné par politiques' },
+      { value: '28 outils', label: 'Serveur MCP gouverné par politiques' },
       { value: '10 sources', label: 'SSH, AWS, GCP, Azure, K8s, Proxmox…' },
       { value: 'ML-KEM-768', label: 'Préparation post-quantique & audits' },
     ],
@@ -177,7 +177,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     ctaSecondary: 'Conectar un agente IA',
     metrics: [
       { value: '100 % Rust', label: 'GPUI nativo — sin Electron ni WebKit' },
-      { value: '22 herramientas', label: 'Servidor MCP gobernado por políticas' },
+      { value: '28 herramientas', label: 'Servidor MCP gobernado por políticas' },
       { value: '10 fuentes', label: 'SSH, AWS, GCP, Azure, K8s, Proxmox…' },
       { value: 'ML-KEM-768', label: 'Postura post-cuántica y auditorías' },
     ],
@@ -248,7 +248,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     ctaSecondary: '接入 AI 代理',
     metrics: [
       { value: '100% Rust', label: '原生 GPUI — 无 Electron 或 WebKit' },
-      { value: '22 个工具', label: '策略驱动的 MCP AI 代理网关' },
+      { value: '28 个工具', label: '策略驱动的 MCP AI 代理网关' },
       { value: '10 种来源', label: 'SSH、AWS、GCP、Azure、K8s、Proxmox' },
       { value: 'ML-KEM-768', label: '后量子混合密钥就绪与安全审计' },
     ],

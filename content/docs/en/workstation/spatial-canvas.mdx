@@ -20,17 +20,17 @@ Every component and dock slot can be configured under **Settings → Workspace &
 | Preset | Included Modules & Deck Focus |
 | --- | --- |
 | **Minimal SSH** | `Canvas`, `Fleet`, `Focus` — distraction-free SSH terminal & host inventory. |
-| **Operator** *(default)* | `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `AI Jail`, `Trust`, `Replay`. |
-| **Full Enterprise** | All 11 modules enabled, including `Pair Ops`, `Credentials Vault`, `Kerberos`, `Cloud Sources`, and `Teams`. |
+| **Operator** *(default)* | `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `AI Jail`, `Trust`, `Replay`, `Scheduler`. |
+| **Full Enterprise** | All 12 modules enabled, including `Pair Ops`, `Scheduler`, `Credentials Vault`, `Kerberos`, `Cloud Sources`, and `Teams`. |
 
-You can independently toggle any of the 11 modules (`files`, `tunnels`, `snippets`, `pair_ops`, `ai_jail`, `trust`, `teams`, `replay`, `credentials_vault`, `kerberos`, `cloud_sources`) and reorder pinned dock items with `←` / `→`.
+You can independently toggle any of the 12 modules (`files`, `tunnels`, `snippets`, `pair_ops`, `ai_jail`, `trust`, `teams`, `replay`, `scheduler`, `credentials_vault`, `kerberos`, `cloud_sources`) and reorder pinned dock items with `←` / `→`.
 
-## Command Palette (`Ctrl+K` / `⌘K`)
+## Command Palette (`⌘K` / `Ctrl+Shift+P`)
 
 Spotlight searches across three live sections simultaneously:
 
 - **Saved Hosts**: Ranked by the Bayesian engine with route badges and 1-keystroke connect.
-- **Workspaces**: Jump directly to any enabled mode (`Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Replay`, `Settings`, `Focus`).
+- **Workspaces**: Jump directly to any enabled mode (`Focus`, `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Replay`, `Scheduler`, `Settings`).
 - **Actions**: Run instant commands (`New Host`, `Import ~/.ssh/config`, `Unlock / Lock Vault`, `Run Security Audit`, `Toggle Dock Pin`, `Keyboard Shortcuts`, etc.) even when a module is unpinned from the dock.
 
 ## Spatial Canvas & Bayesian Radar
@@ -56,7 +56,9 @@ Press `Ctrl+/` (or pick **Keyboard Shortcuts** from `^K`) to view the categorize
 
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl+K` / `⌘K` | Toggle Spotlight Command Palette |
+| `⌘K` / `Ctrl+Shift+P` | Toggle Spotlight Command Palette |
+| `Ctrl+Shift+I` / `⌘⇧I` | Toggle In-Session AI Quick Palette |
 | `Esc` | Close active overlay or dismiss toast |
-| `Ctrl+1` … `Ctrl+7` | Switch between `Canvas`, `Fleet`, `Files`, `AI Jail`, `Trust`, `Replay`, `Settings` |
-| `Ctrl+Shift+F` | Enter Terminal Focus / inline Find inside terminal |
+| `Ctrl+1` … `Ctrl+8` | Switch between `Focus`, `Canvas`, `Fleet`, `Files`, `Trust`, `AI Jail`, `Replay`, `Scheduler` |
+| `Ctrl+,` | Open `Settings` |
+| `Ctrl+Shift+F` / `⌘F` | Open inline scrollback Find inside terminal |

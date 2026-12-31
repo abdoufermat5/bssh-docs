@@ -1,6 +1,6 @@
 ---
 title: bssh AI 治理体系与会话内助手
-description: 策略受控的 MCP 服务器（22 个结构化工具、Landlock V6 沙箱、精确 diff 审批与签名审计），以及内置于终端的会话内 AI 助手。
+description: 策略受控的 MCP 服务器（28 个结构化工具、Landlock V6 沙箱、精确 diff 审批与签名审计），以及内置于终端的会话内 AI 助手。
 ---
 
 **bssh AI** 包含两大核心能力：面向外部 AI 编程与运维代理（Claude Code、Codex、Cursor、VS Code、omp、Antigravity）的本地 **Model Context Protocol (MCP)** 治理服务器，以及直接内置于 GPUI 工作站的**会话内 AI 助手**——全程绝不暴露您的 SSH 密钥，也不允许未受控的变更操作。
@@ -18,7 +18,7 @@ description: 策略受控的 MCP 服务器（22 个结构化工具、Landlock V6
 
 在 GPUI 工作站中，**AI Jail** 视图（`Ctrl+6`）精简为 **3 个标签页**：`Live Gate & Runs`、`MCP Clients` 与 `Signed Audit`（原 Sandbox Tester 标签页已移除，请直接使用 CLI 命令 `bssh ai explain` 测试策略）。
 
-## 22 个结构化 MCP 工具
+## 28 个结构化 MCP 工具
 
 | 类别 | 工具列表 |
 | --- | --- |
@@ -26,6 +26,7 @@ description: 策略受控的 MCP 服务器（22 个结构化工具、Landlock V6
 | **只读观测** | `observe`、`run_readonly`、`read_file`、`search_logs`、`fetch_artifact` |
 | **受控变更** | `run`、`run_many`、`edit_file`、`push_file`、`propose_change`、`apply_change`、`undo`、`service` |
 | **隧道与审批** | `open_tunnel`、`close_tunnel`、`request_access`、`wait_approval`、`handoff_session` |
+| **计划任务自动化** | `schedule_list`、`schedule_get`、`schedule_history`、`schedule_create`、`schedule_toggle`、`schedule_trigger` |
 
 ## 会话内 AI 助手（`Ctrl+Shift+I` / `Cmd+Shift+I`）
 

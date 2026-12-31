@@ -61,3 +61,12 @@ Envía pulsaciones de teclado a varios paneles a la vez mientras proteges los ho
 - La vista de reproducción utiliza **desplazamiento horizontal** (sin cortes artificiales a mitad de palabra) y una línea de tiempo fluida acelerada por GPU con **arrastre para buscar (drag-to-seek)** y marcas de comandos OSC 133/633.
 - Controles de transporte completos: **Restart**, **`-10%`**, **Play/Pause**, **`+10%`** y píldoras de velocidad (**`0.5×`–`4×`**), además de verificación de firmas híbridas PQC y **Export Runbook (MD)**.
 - Cambia a la pestaña **Connection History** junto a Replay para explorar sesiones pasadas, duraciones y códigos de salida.
+
+## Banco de trabajo Scheduler (`Ctrl+8`)
+
+Automatiza comprobaciones SSH periódicas, auditorías PQC, copias de seguridad cifradas de la bóveda, sincronizaciones de inventario y vigilancia de túneles directamente desde el workstation:
+
+- **Plantillas iniciales en 1 clic**: Empieza con plantillas listas (*Nightly PQC Audit*, *Daily Vault Backup*, *Hourly Disk & Uptime*, *Tunnel Watchdog*) o crea tareas personalizadas.
+- **Selectores interactivos de objetivos**: Elige hosts, etiquetas o grupos directamente desde tu Fleet, con guardarraíles explícitos (**Allow production hosts**, **Allow destructive commands**).
+- **Programación flexible y temporizadores del SO**: Alterna entre *Quick Preset*, *Cron Expression* y *One-Time* con vista previa de las próximas 5 ejecuciones, notificaciones de escritorio, webhooks cifrados en la bóveda e instalación en 1 clic de `systemd --user` / `launchd` (**Install OS Timer**).
+- **Historial dividido y diagnóstico IA**: Inspecciona la línea temporal, los registros `stdout`/`stderr` cargados automáticamente por objetivo (con botón de copia) y el diagnóstico de causa raíz con IA redactada.

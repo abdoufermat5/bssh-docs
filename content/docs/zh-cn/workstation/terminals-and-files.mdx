@@ -56,3 +56,12 @@ description: 多分栏 GPU 终端、全局快捷键、会话内 AI 助手、OSC 
   - **完整播放控制栏**：提供重新开始（Restart）、`-10%`、`Play/Pause`、`+10%` 以及倍速胶囊切换（`0.5×`–`4×`）。
   - **签名校验与手册导出**：支持校验混合 PQC 录制签名，并点击 **Export Runbook (MD)** 自动提炼生成整洁的 Markdown 运维手册（Runbook）。
 - 切换至 Replay 旁的 **Connection History** 标签页，可浏览历史会话记录、持续时长及退出码。
+
+## Scheduler 自动化工作台（`Ctrl+8`）
+
+无需离开工作站，即可自动执行周期性 SSH 巡检、PQC 审计、加密密码库备份、资产源同步与隧道健康自愈：
+
+- **一键入门模板**：内置 *Nightly PQC Audit*、*Daily Vault Backup*、*Hourly Disk & Uptime* 与 *Tunnel Watchdog* 四套模板，也可自定义任务。
+- **交互式目标选择器**：直接从 Fleet 资产列表中点选特定主机、标签或分组，并配备 **Allow production hosts** 与 **Allow destructive commands** 安全闸门。
+- **多模式调度与系统定时器**：支持 *Quick Preset*、*Cron Expression* 与 *One-Time* 三种模式，实时预览未来 5 次执行时间，支持桌面通知、密码库加密 Webhook 以及一键安装 `systemd --user` / `launchd` 定时器（**Install OS Timer**）。
+- **分栏执行历史与 AI 诊断**：顶部时间轴与下方目标日志独立滚动，自动加载每台主机的 `stdout`/`stderr`（支持一键复制）以及脱敏后的 AI 根因诊断。

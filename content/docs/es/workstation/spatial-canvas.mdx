@@ -20,17 +20,17 @@ Cada componente y ranura del dock puede configurarse en **Settings → Workspace
 | Preajuste | Módulos incluidos y enfoque del Deck |
 | --- | --- |
 | **Minimal SSH** | `Canvas`, `Fleet`, `Focus` — terminal SSH sin distracciones e inventario de hosts. |
-| **Operator** *(predeterminado)* | `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `AI Jail`, `Trust`, `Replay`. |
-| **Full Enterprise** | Los 11 módulos habilitados, incluidos `Pair Ops`, `Credentials Vault`, `Kerberos`, `Cloud Sources` y `Teams`. |
+| **Operator** *(predeterminado)* | `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `AI Jail`, `Trust`, `Replay`, `Scheduler`. |
+| **Full Enterprise** | Los 12 módulos habilitados, incluidos `Pair Ops`, `Scheduler`, `Credentials Vault`, `Kerberos`, `Cloud Sources` y `Teams`. |
 
-Puedes activar o desactivar de forma independiente cualquiera de los 11 módulos (`files`, `tunnels`, `snippets`, `pair_ops`, `ai_jail`, `trust`, `teams`, `replay`, `credentials_vault`, `kerberos`, `cloud_sources`) y reordenar los elementos fijados en el dock con `←` / `→`.
+Puedes activar o desactivar de forma independiente cualquiera de los 12 módulos (`files`, `tunnels`, `snippets`, `pair_ops`, `ai_jail`, `trust`, `teams`, `replay`, `scheduler`, `credentials_vault`, `kerberos`, `cloud_sources`) y reordenar los elementos fijados en el dock con `←` / `→`.
 
-## Paleta de comandos (`Ctrl+K` / `⌘K`)
+## Paleta de comandos (`⌘K` / `Ctrl+Shift+P`)
 
 Spotlight busca simultáneamente en tres secciones en vivo:
 
 - **Saved Hosts**: Clasificados por el motor bayesiano con insignias de ruta y conexión en 1 pulsación.
-- **Workspaces**: Salta directamente a cualquier modo habilitado (`Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Replay`, `Settings`, `Focus`).
+- **Workspaces**: Salta directamente a cualquier modo habilitado (`Focus`, `Canvas`, `Fleet`, `Files`, `Tunnels`, `Snippets`, `Pair Ops`, `AI Jail`, `Trust`, `Replay`, `Scheduler`, `Settings`).
 - **Actions**: Ejecuta comandos instantáneos (`New Host`, `Import ~/.ssh/config`, `Unlock / Lock Vault`, `Run Security Audit`, `Toggle Dock Pin`, `Keyboard Shortcuts`, etc.) incluso cuando un módulo no está fijado en el dock.
 
 ## Spatial Canvas y Radar Bayesiano
@@ -56,7 +56,9 @@ Pulsa `Ctrl+/` (o elige **Keyboard Shortcuts** desde `^K`) para ver la referenci
 
 | Atajo | Acción |
 | --- | --- |
-| `Ctrl+K` / `⌘K` | Alternar Paleta de comandos Spotlight |
+| `⌘K` / `Ctrl+Shift+P` | Alternar Paleta de comandos Spotlight |
+| `Ctrl+Shift+I` / `⌘⇧I` | Abrir la paleta rápida del Asistente IA en sesión |
 | `Esc` | Cerrar la superposición activa o descartar aviso |
-| `Ctrl+1` … `Ctrl+7` | Cambiar entre `Canvas`, `Fleet`, `Files`, `AI Jail`, `Trust`, `Replay`, `Settings` |
-| `Ctrl+Shift+F` | Entrar en Terminal Focus / búsqueda en línea dentro de la terminal |
+| `Ctrl+1` … `Ctrl+8` | Cambiar entre `Focus`, `Canvas`, `Fleet`, `Files`, `Trust`, `AI Jail`, `Replay`, `Scheduler` |
+| `Ctrl+,` | Abrir `Settings` |
+| `Ctrl+Shift+F` / `⌘F` | Búsqueda en línea dentro de la terminal |

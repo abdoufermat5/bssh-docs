@@ -1,6 +1,6 @@
 ---
 title: Gobernanza de bssh AI
-description: Asistente IA en sesión con genai 0.7 y servidor MCP gobernado por políticas con 22 herramientas estructuradas, jaulas Landlock, aprobaciones de diff exacto, auditoría firmada y traspaso en vivo.
+description: Asistente IA en sesión con genai 0.7 y servidor MCP gobernado por políticas con 28 herramientas estructuradas, jaulas Landlock, aprobaciones de diff exacto, auditoría firmada y traspaso en vivo.
 ---
 
 **bssh AI** combina un **Asistente IA en sesión** integrado directamente en el terminal GPUI con un servidor local de **Model Context Protocol (MCP)** para agentes de programación y operaciones externos (Claude Code, Codex, Cursor, VS Code, omp, Antigravity), sin exponer jamás tus claves SSH ni permitir mutaciones sin control.
@@ -36,7 +36,7 @@ En el workstation GPUI, la vista **AI Jail** (`Ctrl+6`) se organiza ahora en **3
 5. **Traspaso de terminal en vivo**: Haz clic en **Take Over Terminal** en el workstation GPUI en cualquier momento para conectarte directamente a la sesión en vivo y terminar la tarea por tu cuenta.
 6. **Informes y transcripciones firmadas**: Cada llamada a herramienta, decisión, diff y salida queda registrada en **Signed Audit** y en un rastro de auditoría a prueba de manipulaciones (`bssh ai report`).
 
-## 22 Herramientas MCP estructuradas
+## 28 Herramientas MCP estructuradas
 
 | Categoría | Herramientas |
 | --- | --- |
@@ -44,6 +44,7 @@ En el workstation GPUI, la vista **AI Jail** (`Ctrl+6`) se organiza ahora en **3
 | **Observación de solo lectura** | `observe`, `run_readonly`, `read_file`, `search_logs`, `fetch_artifact` |
 | **Mutaciones supervisadas** | `run`, `run_many`, `edit_file`, `push_file`, `propose_change`, `apply_change`, `undo`, `service` |
 | **Túneles y aprobaciones** | `open_tunnel`, `close_tunnel`, `request_access`, `wait_approval`, `handoff_session` |
+| **Automatización programada** | `schedule_list`, `schedule_get`, `schedule_history`, `schedule_create`, `schedule_toggle`, `schedule_trigger` |
 
 ## Prueba decisiones antes de conectar un agente
 

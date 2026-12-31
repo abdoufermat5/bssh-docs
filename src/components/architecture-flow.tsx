@@ -33,7 +33,7 @@ const FLOW_COPY: Record<Locale, Record<'ai' | 'teams', FlowNode[]>> = {
       {
         num: '01',
         title: 'MCP Agent',
-        meta: '22 tools',
+        meta: '28 tools',
         detail: 'Claude Code, Codex, Cursor, VS Code, omp, Antigravity — zero key access.',
       },
       {
@@ -75,7 +75,7 @@ const FLOW_COPY: Record<Locale, Record<'ai' | 'teams', FlowNode[]>> = {
       {
         num: '01',
         title: 'Agent MCP',
-        meta: '22 outils',
+        meta: '28 outils',
         detail: 'Claude Code, Codex, Cursor, VS Code, omp, Antigravity — aucun accès aux clés.',
       },
       {
@@ -117,7 +117,7 @@ const FLOW_COPY: Record<Locale, Record<'ai' | 'teams', FlowNode[]>> = {
       {
         num: '01',
         title: 'Agente MCP',
-        meta: '22 herramientas',
+        meta: '28 herramientas',
         detail: 'Claude Code, Codex, Cursor, VS Code, omp, Antigravity — sin acceso a claves.',
       },
       {
@@ -159,7 +159,7 @@ const FLOW_COPY: Record<Locale, Record<'ai' | 'teams', FlowNode[]>> = {
       {
         num: '01',
         title: 'MCP 代理',
-        meta: '22 个工具',
+        meta: '28 个工具',
         detail: '支持 Claude Code、Codex、Cursor、VS Code、omp 与 Antigravity，零私钥接触。',
       },
       {

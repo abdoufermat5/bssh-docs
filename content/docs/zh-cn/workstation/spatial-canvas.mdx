@@ -20,17 +20,17 @@ Floating Dock 默认保持收起以减少干扰（**悬停展开 / hover-to-expa
 | 预设方案 | 包含模块与面板定位 |
 | --- | --- |
 | **Minimal SSH** | `Canvas`、`Fleet`、`Focus` —— 专注无干扰的 SSH 终端与主机资产清单。 |
-| **Operator** *(默认)* | `Canvas`、`Fleet`、`Files`、`Tunnels`、`Snippets`、`AI Jail`、`Trust`、`Replay`。 |
-| **Full Enterprise** | 启用全部 11 个模块，包括 `Pair Ops`、`Credentials Vault`、`Kerberos`、`Cloud Sources` 与 `Teams`。 |
+| **Operator** *(默认)* | `Canvas`、`Fleet`、`Files`、`Tunnels`、`Snippets`、`AI Jail`、`Trust`、`Replay`、`Scheduler`。 |
+| **Full Enterprise** | 启用全部 12 个模块，包括 `Pair Ops`、`Scheduler`、`Credentials Vault`、`Kerberos`、`Cloud Sources` 与 `Teams`。 |
 
-您可以独立开关 11 个模块中的任意一项（`files`、`tunnels`、`snippets`、`pair_ops`、`ai_jail`、`trust`、`teams`、`replay`、`credentials_vault`、`kerberos`、`cloud_sources`），并使用 `←` / `→` 调整已固定 Dock 项的排列顺序。
+您可以独立开关 12 个模块中的任意一项（`files`、`tunnels`、`snippets`、`pair_ops`、`ai_jail`、`trust`、`teams`、`replay`、`scheduler`、`credentials_vault`、`kerberos`、`cloud_sources`），并使用 `←` / `→` 调整已固定 Dock 项的排列顺序。
 
-## 命令面板（`Ctrl+K` / `⌘K`）
+## 命令面板（`⌘K` / `Ctrl+Shift+P`）
 
 Spotlight 可同时在三个实时分区中进行检索：
 
 - **Saved Hosts（已保存主机）**：由贝叶斯引擎排序，附带路由徽章，支持一键快速连接。
-- **Workspaces（工作区视图）**：直接跳转至任意已启用的模式（`Canvas`、`Fleet`、`Files`、`Tunnels`、`Snippets`、`Pair Ops`、`AI Jail`、`Trust`、`Replay`、`Settings`、`Focus`）。
+- **Workspaces（工作区视图）**：直接跳转至任意已启用的模式（`Focus`、`Canvas`、`Fleet`、`Files`、`Tunnels`、`Snippets`、`Pair Ops`、`AI Jail`、`Trust`、`Replay`、`Scheduler`、`Settings`）。
 - **Actions（快捷操作）**：执行即时指令（如 `New Host`、`Import ~/.ssh/config`、`Unlock / Lock Vault`、`Run Security Audit`、`Toggle Dock Pin`、`Keyboard Shortcuts` 等），即使对应模块未固定在 Dock 上也可直接调用。
 
 ## Spatial Canvas 与贝叶斯雷达
@@ -56,7 +56,9 @@ Spotlight 可同时在三个实时分区中进行检索：
 
 | 快捷键 | 操作 |
 | --- | --- |
-| `Ctrl+K` / `⌘K` | 打开 / 关闭 Spotlight 命令面板 |
+| `⌘K` / `Ctrl+Shift+P` | 打开 / 关闭 Spotlight 命令面板 |
+| `Ctrl+Shift+I` / `⌘⇧I` | 打开会话内 AI 助手快捷面板 |
 | `Esc` | 关闭当前浮层或隐藏提示消息 |
-| `Ctrl+1` … `Ctrl+7` | 在 `Canvas`、`Fleet`、`Files`、`AI Jail`、`Trust`、`Replay`、`Settings` 之间切换 |
-| `Ctrl+Shift+F` | 进入 Terminal Focus 模式 / 在终端内打开行内搜索 |
+| `Ctrl+1` … `Ctrl+8` | 在 `Focus`、`Canvas`、`Fleet`、`Files`、`Trust`、`AI Jail`、`Replay`、`Scheduler` 之间切换 |
+| `Ctrl+,` | 打开 `Settings` |
+| `Ctrl+Shift+F` / `⌘F` | 在终端内打开行内回滚搜索 |

@@ -2,7 +2,7 @@
 // Falls back cleanly offline so static builds never fail without network.
 
 const REPO = 'abdoufermat5/bayesian-ssh';
-const LAST_KNOWN_VERSION = '3.0.0-rc.1';
+const LAST_KNOWN_VERSION = '3.0.0';
 const SEMVER_TAG_RE = /^v[0-9]+\.[0-9]+\.[0-9]+(?:[0-9A-Za-z.+-]*)?$/;
 
 export const repoUrl = `https://github.com/${REPO}`;

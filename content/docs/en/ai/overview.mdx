@@ -1,6 +1,6 @@
 ---
 title: bssh AI Governance
-description: Policy-governed MCP server with 22 structured tools, Landlock jails, exact-diff approvals, signed audit logs, and an in-session AI assistant.
+description: Policy-governed MCP server with 28 structured tools, Landlock jails, exact-diff approvals, signed audit logs, and an in-session AI assistant.
 ---
 
 **bssh AI** combines two complementary workflows: a local **Model Context Protocol (MCP)** server for external coding and operations agents (Claude Code, Codex, Cursor, VS Code, omp, Antigravity), and a built-in **In-Session AI Assistant** right inside Terminal Focus—both enforcing strict AST analysis, secret redaction, and explicit mutation approvals without exposing your SSH keys.
@@ -18,7 +18,7 @@ description: Policy-governed MCP server with 22 structured tools, Landlock jails
 
 In the GPUI workstation, **AI Jail** (`Ctrl+6`) is organized into **3 focused tabs**: **Live Gate & Runs**, **MCP Clients**, and **Signed Audit**. To dry-run policy decisions without connecting an agent, use `bssh ai explain` in the CLI.
 
-## 22 Structured MCP Tools
+## 28 Structured MCP Tools
 
 | Category | Tools |
 | --- | --- |
@@ -26,6 +26,7 @@ In the GPUI workstation, **AI Jail** (`Ctrl+6`) is organized into **3 focused ta
 | **Read-Only Observation** | `observe`, `run_readonly`, `read_file`, `search_logs`, `fetch_artifact` |
 | **Guarded Mutations** | `run`, `run_many`, `edit_file`, `push_file`, `propose_change`, `apply_change`, `undo`, `service` |
 | **Tunnels & Approvals** | `open_tunnel`, `close_tunnel`, `request_access`, `wait_approval`, `handoff_session` |
+| **Scheduled Automation** | `schedule_list`, `schedule_get`, `schedule_history`, `schedule_create`, `schedule_toggle`, `schedule_trigger` |
 
 ## Test decisions before connecting an agent
 

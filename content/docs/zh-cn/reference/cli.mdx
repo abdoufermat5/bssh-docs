@@ -27,6 +27,7 @@ description: bssh、bssh credentials、bssh ai、bssh teams 与 bssh-mux 的完�
 | `bssh upload <LOCAL> <TARGET:REMOTE>` | 跨主机并行上传文件或目录。 |
 | `bssh tunnel add\|start\|stop\|status\|remove` | 管理持久化 `-L`、`-R` 与 `-D` SSH 隧道。 |
 | `bssh snippet add\|list\|run\|remove` | 保存并执行带 `{{var}}` 参数占位符的命令片段。 |
+| `bssh schedule list\|show\|add\|edit\|enable\|disable\|remove\|run\|history\|logs\|daemon\|install-timer` | 管理无人值守计划任务、演练（dry-run）、目标日志与操作系统定时器（`systemd`/`launchd`）。 |
 | `bssh history [-c HOST] [--days N] [--failed]` | 检查连接历史记录与退出码。 |
 | `bssh replay <ID> [--speed N] [--runbook -o FILE]` | 回放 asciicast v2 录制文件，或提炼生成 Markdown 运维手册。 |
 | `bssh sessions list` | 查看活动的 `bssh-mux` 远程会话。 |
